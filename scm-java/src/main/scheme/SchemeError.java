@@ -62,9 +62,12 @@ public class SchemeError extends RuntimeException {
         return result.toString();
     }
 
+    /** The message and the Scheme call stack, on standard error (as scm-native;
+     *  standard output stays the program's own). */
     public void printStackTrace()
     {
-        printStackTrace(System.out);
+        System.out.flush();
+        printStackTrace(System.err);
     }
 
     @Override

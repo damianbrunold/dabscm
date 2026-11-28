@@ -286,8 +286,13 @@ case \"$1\" in
 
     mkdir -p \"/etc/$PKG\"
     if [ ! -e \"$CONF\" ]; then
+      # a failing gen-secret leaves the placeholder: the services then stay
+      # stopped until the admin sets the secret
+      secret=\"\"
       if [ -e \"$APP/app/bin/gen-secret.scm\" ]; then
-        secret=$(\"$APP/bin/scm\" \"$APP/app/bin/gen-secret.scm\")
+        secret=$(\"$APP/bin/scm\" \"$APP/app/bin/gen-secret.scm\") || secret=\"\"
+      fi
+      if [ -n \"$secret\" ]; then
         sed \"s|REPLACE_WITH_BASE64_SECRET|$secret|\" \\
             \"/usr/share/$PKG/config.default.scm\" > \"$CONF.new\"
         note=\" (with a fresh secret)\"

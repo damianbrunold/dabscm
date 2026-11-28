@@ -1,7 +1,8 @@
 (define-library (scm native eval)
   (export eval
           environment
-          load)
+          load
+          named-module-environment)
   (import (scheme base)
           (scheme cxr)
           (scheme file)
@@ -70,9 +71,13 @@
             (env (cond ((pair? env) env)
                        ((current-eval-environment) => list)
                        (else (list (program-environment))))))
-        ;; an include in the file resolves against its directory
+        ;; an include in the file resolves against its directory. The value
+        ;; is the last form's (scm-native: a script's integer result is its
+        ;; exit code, as on the JVM)
         (with-expanding-file file
-          (lambda () (for-each (lambda (f) (apply eval f env)) forms)))))
+          (lambda ()
+            (let loop ((forms forms) (v (if #f #f)))
+              (if (null? forms) v (loop (cdr forms) (apply eval (car forms) env))))))))
 
     (define the-program-environment #f)
 

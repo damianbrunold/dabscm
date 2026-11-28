@@ -207,6 +207,15 @@ scm-native script.scm arg ...  # run a script; it is interpreted, not compiled
 scm-native fmt|lint|new-app    # the built-in tools, as on the JVM
 ```
 
+The command line is the JVM and .NET `scm`'s: `--version`/`-v`; `-e`, `-b` and `-f`
+with an expression (printed) or alone (a REPL), in the same environments
+(`-e`: `(scheme base)` and `(scheme write)`; `-b`: a bare program; `-f` and the REPL:
+`(user main)`'s libraries); `--sysadmin` and `--geiser` anywhere; a script's integer
+result (or `set-exit-code!`) is its exit code. `--strict` is accepted but not
+implemented natively (a note says so). Errors go to standard error, as on the JVM
+and .NET since 2.32.1; natively without the source location and call stack.
+`scm scm-native/cli-test.scm` compares both command lines case by case.
+
 The common libraries are compiled into it, so they load instantly. A script that imports
 another library loads it from source and interprets it, which is slower than the JVM's JIT
 for heavy work. A program that should run fast is better compiled with `scmc`.

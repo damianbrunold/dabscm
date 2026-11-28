@@ -186,7 +186,8 @@ public class SchemeTests {
                 try {
                     scheme.evalString(content, file);
                 } catch (SchemeError e) {
-                    e.printStackTrace();
+                    // the error's text is what the .expected file holds
+                    e.printStackTrace(System.out);
                 }
             } finally {
                 System.setOut(originalOut);

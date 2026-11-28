@@ -281,6 +281,7 @@ public class Scheme implements IEvaluator {
                 flushOutputPorts();
                 System.out.println(Value.printRep(value));
             } catch (SchemeError e) {
+                flushOutputPorts();
                 e.printStackTrace();
             }
             if (interactive) { System.out.print("> "); System.out.flush(); }
@@ -303,8 +304,8 @@ public class Scheme implements IEvaluator {
                 flushOutputPorts();
                 System.out.println(Value.printRep(value));
             } catch (SchemeError e) {
-                e.printStackTrace();
                 flushOutputPorts();
+                e.printStackTrace();
             }
             System.out.print("> ");
             System.out.flush();
@@ -335,8 +336,8 @@ public class Scheme implements IEvaluator {
                     flushOutputPorts();
                     System.out.println(Value.printRep(v));
                 } catch (SchemeError e) {
-                    e.printStackTrace();
                     flushOutputPorts();
+                    e.printStackTrace();
                 } finally {
                     term.enterRaw();
                 }
@@ -413,9 +414,9 @@ public class Scheme implements IEvaluator {
                 var result = scheme.evalString(args[1], "{-e}");
                 System.out.println(Value.printRep(result));
             } catch (SchemeError e) {
-                e.printStackTrace();
                 if (scheme != null) scheme.flushOutputPorts();
                 System.out.flush();
+                e.printStackTrace();
                 System.exit(1);
             }
             if (scheme != null) scheme.flushOutputPorts();
@@ -428,9 +429,9 @@ public class Scheme implements IEvaluator {
                 var result = scheme.evalString(args[1], "{-b}");
                 System.out.println(Value.printRep(result));
             } catch (SchemeError e) {
-                e.printStackTrace();
                 if (scheme != null) scheme.flushOutputPorts();
                 System.out.flush();
+                e.printStackTrace();
                 System.exit(1);
             }
             if (scheme != null) scheme.flushOutputPorts();
@@ -443,9 +444,9 @@ public class Scheme implements IEvaluator {
                 var result = scheme.evalString(args[1], "{-f}");
                 System.out.println(Value.printRep(result));
             } catch (SchemeError e) {
-                e.printStackTrace();
                 if (scheme != null) scheme.flushOutputPorts();
                 System.out.flush();
+                e.printStackTrace();
                 System.exit(1);
             }
             if (scheme != null) scheme.flushOutputPorts();
@@ -494,9 +495,9 @@ public class Scheme implements IEvaluator {
                     System.exit(IntegerMath.toInt(result));
                 }
             } catch (SchemeError e) {
-                e.printStackTrace();
                 if (scheme != null) scheme.flushOutputPorts();
                 System.out.flush();
+                e.printStackTrace();
                 System.exit(1);
             }
             if (scheme != null) scheme.flushOutputPorts();

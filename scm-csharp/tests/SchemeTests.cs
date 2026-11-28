@@ -205,7 +205,8 @@ public class SchemeTests
                 }
                 catch (SchemeError e)
                 {
-                    e.PrintStackTrace();
+                    // the error's text is what the .expected file holds
+                    e.PrintStackTrace(Console.Out);
                 }
             }
             finally
@@ -350,7 +351,7 @@ public class SchemeTests
                     var sw = new StringWriter();
                     var prev = Console.Out;
                     Console.SetOut(sw);
-                    e.PrintStackTrace();
+                    e.PrintStackTrace(Console.Out);
                     Console.SetOut(prev);
                     Console.Write(sw.ToString());
                     success = false;
@@ -397,7 +398,7 @@ public class SchemeTests
                     var sw = new StringWriter();
                     var prev = Console.Out;
                     Console.SetOut(sw);
-                    e.PrintStackTrace();
+                    e.PrintStackTrace(Console.Out);
                     Console.SetOut(prev);
                     Console.Write(sw.ToString());
                     success = false;

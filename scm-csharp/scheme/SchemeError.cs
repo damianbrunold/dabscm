@@ -75,9 +75,12 @@ public class SchemeError : Exception
         return result.ToString();
     }
 
+    /// The message and the Scheme call stack, on standard error (as scm-native;
+    /// standard output stays the program's own).
     public void PrintStackTrace()
     {
-        PrintStackTrace(Console.Out);
+        Console.Out.Flush();
+        PrintStackTrace(Console.Error);
     }
 
     public void PrintStackTrace(TextWriter writer)
