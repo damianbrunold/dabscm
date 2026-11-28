@@ -95,6 +95,11 @@
         (scheme read) (scheme time) (scheme write)))
 
     (define (named-environment name)
+      ;; installed first: whether the program has a module of its own is
+      ;; only known then, and the first (user main) must already be the
+      ;; same environment as every later one (else a program's first eval'd
+      ;; definition went into another environment than the next evals')
+      (ensure-installed!)
       (cond ((and (member name '((user main) (user program)))
                   (or (current-eval-environment)
                       (and (program-eval-module) (program-environment)))))
@@ -150,7 +155,54 @@
            (cond ((not b) #f)
                  ((eq? (car b) 'global) (global-bound? (cdr b)))
                  (else #t))))
+        ;; introspection, as the JVM implementation's primitives; a module is
+        ;; an environment (as current-module returns) or a library's name
+        ((module-bindings) (module-symbols (module-arg (car args) "%module-bindings")))
+        ((module-defined-bindings)
+         (module-defined-symbols (module-arg (car args) "%module-defined-bindings")))
+        ((current-module) (or (current-eval-environment) (named-environment '(user main))))
+        ((module-ref) (module-value (module-arg (car args) "%module-ref") (cadr args)))
         (else (error "primitive not implemented in dabscm native:" op))))
+
+    ;; "scheme base", 'scheme base' (a symbol), (scheme base), (srfi :1)
+    ;; -> the library name as a list, as Modules.asModuleName on the JVM
+    (define (module-name-list x)
+      (define (part s)
+        (let ((n (string->number s)))
+          (cond (n n)
+                ((and (> (string-length s) 1) (char=? (string-ref s 0) #\:)
+                      (string->number (substring s 1 (string-length s))))
+                 => (lambda (n) n))
+                (else (string->symbol s)))))
+      (define (split s)
+        (let loop ((cs (string->list s)) (cur '()) (acc '()))
+          (define (push) (if (null? cur) acc (cons (part (list->string (reverse cur))) acc)))
+          (cond ((null? cs) (reverse (push)))
+                ((char=? (car cs) #\space) (loop (cdr cs) '() (push)))
+                (else (loop (cdr cs) (cons (car cs) cur) acc)))))
+      (cond ((string? x) (split x))
+            ((symbol? x) (split (symbol->string x)))
+            ((list? x) (map (lambda (p) (if (symbol? p) (part (symbol->string p)) p)) x))
+            (else #f)))
+
+    (define (module-arg x who)
+      (cond ((eval-environment? x) (environment-module x))
+            ((and (pair? x) (member x '((user main) (user program))))
+             (environment-module (named-environment x)))
+            ((let ((name (module-name-list x))) (and name (find-module-named name))) => (lambda (m) m))
+            (else (error (string-append who ": module not found") x))))
+
+    ;; the value of sym in module m: a variable's value, a primitive, or
+    ;; for syntax the symbol macro (core forms: syntax)
+    (define (module-value m sym)
+      (let ((b (module-binding-of m sym)))
+        (cond ((not b) (error (string-append (symbol->string sym) " is not bound")))
+              ((eq? (car b) 'global) ((global-getter (cdr b)) '()))
+              ((eq? (car b) 'primitive)
+               (or ((%primitive "%primitive-ref") (cdr b))
+                   (error "primitive not implemented in dabscm native:" (cdr b))))
+              ((eq? (car b) 'macro) 'macro)
+              (else 'syntax))))
 
     (define (global-bound? g)
       (let ((c (glob-cell g)))

@@ -211,6 +211,10 @@ The common libraries are compiled into it, so they load instantly. A script that
 another library loads it from source and interprets it, which is slower than the JVM's JIT
 for heavy work. A program that should run fast is better compiled with `scmc`.
 
+Tab completes the name before the cursor from the REPL's environment (its
+definitions, the imported libraries' names and the core forms); with several candidates
+and nothing more to add, a second Tab lists them.
+
 `eval`, `environment` and `load` work in compiled programs too, through the same
 interpreter. A program that imports `(scheme eval)` gets the expander compiled in. Libraries
 it links are its own compiled ones. Libraries it does not link are loaded from source, over
@@ -283,7 +287,18 @@ needs a Java runtime.
   - bytecode introspection: `(scm compile)`, `disassemble`, `compile`;
   - the syntax-object procedures `datum->syntax`, `syntax->datum`, `identifier?`,
     `generate-temporaries`, `bound-identifier=?` and `free-identifier=?`;
-  - `current-module`.
+  - of `(scm module)`: `%module-bind`, `%module-import-bindings`,
+    `set-current-module` and `%reset-modules` (rebinding a compiled global could not
+    reach call sites the compiler inlined, so the profiler of `(scm profiling)` does
+    not work either).
+- **Module introspection** works over the expander's state (see eval below):
+  `current-module` is the environment `eval` uses by default (an environment
+  object, not a name; `eval` and the primitives take it), `%module-bindings` and
+  `%module-defined-bindings` take it, an environment or a library's name, and
+  `%module-ref` of an environment gives the real value (of a library's name, as
+  before, a stand-in describing the export). So `(scm repl)`'s completion and doc
+  lookup and `(scm geiser)` work. `(modules)` lists the libraries linked into the
+  program.
 - **Running out of memory:** `make-vector`, `make-string`, `make-bytevector` and
   `random-bytes` raise an "out of memory (object too large)" error that `guard` catches
   for an object larger than a quarter of the computer's memory, as the JVM and .NET do
@@ -307,8 +322,9 @@ and process functions. A difference not listed here is a bug.
 | Linux arm64 | the test suites under qemu (2026-11-23) |
 | macOS (arm64, x86-64) | cross-compiled only, not run yet |
 
-On every tested platform, the library tests are clean in 110 of 111 files (`tests_geiser`
-needs `current-module`). The core tests fail only in `tests_compiler` (bytecode
+On every tested platform, the library tests were clean in 110 of 111 files
+(`tests_geiser` needed `current-module`; with 2.32.0 it passes on Linux x86-64, the other
+platforms not rerun yet). The core tests fail only in `tests_compiler` (bytecode
 introspection), `tests_tspl3ed` (1 test) and `tests_vm` (1 test).
 
 Windows notes:

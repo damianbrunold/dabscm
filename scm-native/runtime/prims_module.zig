@@ -128,7 +128,18 @@ fn moduleRef(t: *Thread) Err!Word {
     for (l.exports) |e| if (std.mem.eql(u8, e.name, name)) return standin(e);
     return raise(t, std.fmt.allocPrint(pa, "{s} is not bound", .{name}) catch rt.oom(), &.{});
 }
-pub const @"%%module-ref" = WN("%module-ref", moduleRef, 2, 2);
+const moduleRefStatic = WN("%module-ref", moduleRef, 2, 2);
+
+/// %module-ref: of a library's name, from the table above (stand-ins); of
+/// an environment (a record, as current-module and environment return,
+/// only in a program with (scm native eval)), the real value through the
+/// expander
+fn moduleRefCode(t: *Thread) callconv(.c) void {
+    if (t.argc == 2 and data.isRecord(t.args[0]))
+        return @call(.always_tail, evalHook("module-ref").code, .{t});
+    return @call(.always_tail, moduleRefStatic, .{t});
+}
+pub const @"%%module-ref": rt.Code = &moduleRefCode;
 
 // --- procedure-doc ---------------------------------------------------------------
 
@@ -298,3 +309,9 @@ fn evalHook(comptime op: []const u8) type {
 }
 pub const @"%macroexpand": rt.Code = &evalHook("macroexpand").code;
 pub const @"%bound?": rt.Code = &evalHook("bound?").code;
+// introspection (in programs with eval: the expander's binding table; not
+// listed in the driver's eval-hook-primitives, so that a program does not
+// link the expander only because it imports (scm module))
+pub const @"%%module-bindings": rt.Code = &evalHook("module-bindings").code;
+pub const @"%%module-defined-bindings": rt.Code = &evalHook("module-defined-bindings").code;
+pub const @"%current-module": rt.Code = &evalHook("current-module").code;

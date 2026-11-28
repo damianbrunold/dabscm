@@ -231,7 +231,7 @@ Example:
 Library: (scm geiser)
 Description: Geiser protocol entry point for the module browser. Returns the
 exported bindings of module grouped into procs/syntax/vars."
-      (let ((exports (guard (e (#t '())) (%module-export-bindings module))))
+      (let ((exports (guard (e (#t '())) (%module-exports module))))
         (list (list "modules")
               (cons "procs" (map (lambda (s) (list (->string s))) exports))
               (list "syntax")

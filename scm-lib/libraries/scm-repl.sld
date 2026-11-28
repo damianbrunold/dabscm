@@ -77,7 +77,10 @@
 
     ;; ---------- visible-names + completions ----------
 
-    (define (defined-names) (map ->str (%module-bindings (current-module))))
+    ;; no names (only the core forms) where the module cannot be listed
+    (define (defined-names)
+      (guard (exn (#t '()))
+        (map ->str (%module-bindings (current-module)))))
 
     (define (visible-names)
       (str-sort (append (defined-names) repl-core-form-names)))

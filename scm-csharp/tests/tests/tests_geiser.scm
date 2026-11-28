@@ -65,4 +65,12 @@
   (test-equal '() (geiser:symbol-location 'car))
   (test-equal '() (geiser:module-location '(scheme base))))
 
+(test-group "geiser:module-exports"
+  ;; the module browser lists a library's exports as procs
+  (let ((r (geiser:module-exports '(scheme cxr))))
+    (test-equal '("modules") (car r))
+    (test-assert (member '("caddr") (cdr (assoc "procs" r)))))
+  ;; an unknown module: empty lists, no error
+  (test-equal '() (cdr (assoc "procs" (geiser:module-exports '(no such module))))))
+
 (test-end "geiser")

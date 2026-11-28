@@ -31,6 +31,7 @@
         (srfi 132)
         (scm fs)
         (scm io)
+        (scm module)
         (scm string)
         (scm system)
         (scm terminal))
@@ -93,6 +94,52 @@
 
 (define (out s) (write-string s) (flush-output-port))
 
+;; --- completion ---------------------------------------------------------------
+
+;; the identifier being typed: the characters before pos up to a delimiter
+(define (word-start text pos)
+  (let loop ((i pos))
+    (if (and (> i 0)
+             (not (memv (string-ref text (- i 1))
+                        '(#\space #\tab #\( #\) #\[ #\] #\' #\` #\, #\" #\;))))
+        (loop (- i 1))
+        i)))
+
+;; the names bound in the REPL's environment (its definitions, imports and
+;; the core forms) that start with prefix, sorted
+(define (completions prefix)
+  (filter (lambda (n) (string-prefix? prefix n))
+          (map symbol->string
+               (guard (e (#t '())) (%module-bindings (interaction-environment))))))
+
+(define (common-prefix names)
+  (fold (lambda (n p)
+          (let ((k (string-prefix-length n p)))
+            (substring p 0 k)))
+        (car names) (cdr names)))
+
+;; Tab: complete the word before the cursor as far as the candidates agree;
+;; with several and nothing more to add, list them below the line. Returns
+;; the new text and cursor position.
+(define (complete-word text pos prompt)
+  (let* ((start (word-start text pos))
+         (prefix (substring text start pos))
+         (names (if (string=? prefix "") '() (completions prefix))))
+    (cond ((null? names) (values text pos))
+          (else
+           (let ((common (common-prefix names)))
+             (cond ((> (string-length common) (string-length prefix))
+                    (let ((add (substring common (string-length prefix) (string-length common))))
+                      (values (string-append (substring text 0 pos) add
+                                             (substring text pos (string-length text)))
+                              (+ pos (string-length add)))))
+                   (else
+                    (out "\r\n")
+                    (out (string-join (if (> (length names) 60) (append (take names 60) '("...")) names)
+                                      "  "))
+                    (out "\r\n")
+                    (values text pos))))))))
+
 ;; Read one line with editing; #f at end of input (ctrl-d on an empty line)
 (define (edit-line prompt)
   (let loop ((text "") (pos 0) (hist -1) (saved ""))
@@ -123,6 +170,9 @@
             ((memq k '(home ctrl-a)) (loop text 0 hist saved))
             ((memq k '(end ctrl-e)) (loop text (string-length text) hist saved))
             ((eq? k 'ctrl-k) (loop (substring text 0 pos) pos hist saved))
+            ((eq? k 'tab)
+             (let-values (((text pos) (complete-word text pos prompt)))
+               (loop text pos hist saved)))
             ((and (memq k '(up ctrl-p)) (< (+ hist 1) (length history)))
              (let ((l (list-ref history (+ hist 1))))
                (loop l (string-length l) (+ hist 1) (if (= hist -1) text saved))))

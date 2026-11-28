@@ -20,7 +20,12 @@
           set-runtime-search-path!
           with-expanding-file
           macroexpand-datum
-          user-library-exports)
+          user-library-exports
+          find-module-named
+          eval-module-name
+          module-symbols
+          module-defined-symbols
+          module-binding-of)
   (import (scheme base)
           (scheme char)
           (scheme cxr)
@@ -1090,6 +1095,51 @@
     (define (program-eval-module) program-module)
 
     ;; The binding of the name sym in the program, or #f
+;; --- introspection (eval hooks: %module-bindings, current-module …) --
+
+    ;; The module of a library loaded in this program (linked, or loaded by
+    ;; eval since), by its name; #f if there is none
+    (define (find-module-named name)
+      (let ((e (assoc name modules)))
+        (and e (cdr e))))
+
+    (define (eval-module-name m) (module-name m))
+
+    (define (symbol<? a b) (string<? (symbol->string a) (symbol->string b)))
+
+    ;; Every symbol bound in module m (its imports, definitions, macros and
+    ;; the core forms), sorted: the bindings under m's scope alone
+    (define (module-symbols m)
+      (let ((scopes (list (module-scope m))))
+        (list-sort symbol<?
+                   (filter-map (lambda (e)
+                                 (and (any (lambda (sb) (equal? (car sb) scopes)) (cdr e))
+                                      (car e)))
+                               (binding-table-entries)))))
+
+    ;; What module m defines itself, sorted: its variables, and the macros
+    ;; bound under its scope that are no other module's exports (an import
+    ;; binds the exporting module's binding object itself)
+    (define (module-defined-symbols m)
+      (let* ((scopes (list (module-scope m)))
+             (imported (append-map (lambda (e)
+                                     (if (eq? (cdr e) m) '() (map cdr (module-exports (cdr e)))))
+                                   modules))
+             (macros (filter-map
+                      (lambda (e)
+                        (let ((sb (find (lambda (sb) (equal? (car sb) scopes)) (cdr e))))
+                          (and sb
+                               (pair? (cdr sb))
+                               (eq? (cadr sb) 'macro)
+                               (not (memq (cdr sb) imported))
+                               (car e))))
+                      (binding-table-entries))))
+        (list-sort symbol<? (delete-duplicates (append (map car (module-globals m)) macros)))))
+
+    ;; The binding of sym in module m, or #f
+    (define (module-binding-of m sym)
+      (resolve (make-ident sym (list (module-scope m)))))
+
     (define (program-binding sym)
       (and program-scope (resolve (make-ident sym (list program-scope)))))
 
@@ -1167,6 +1217,19 @@
 
     ;; extra-forms: forms the program gets before its own (the driver's
     ;; implicit import of (scm native eval))
+    ;; (modules) of (scm core) lists the loaded libraries: on the JVM its
+    ;; module loader keeps *modules* up to date; here the libraries are
+    ;; known when the program is compiled, so (scm core)'s initialization
+    ;; ends by setting *modules* to the linked ones (and the program)
+    (define (note-linked-modules!)
+      (let ((core (find-module-named '(scm core))))
+        (when (and core (assq '*modules* (module-globals core)))
+          (let ((g (module-glob core '*modules*)))
+            (set-glob-assigned! g #t)
+            (add-body! core
+                       (list `(gset ,g (const ,(append (map module-name (reverse completed))
+                                                       '((user program)))))))))))
+
     (define (expand-program file paths feature-list prims core-file . extra-forms)
       ;; a fresh library registry per program: the modules of an earlier
       ;; program (in the same process) must not end up in this one
@@ -1215,6 +1278,7 @@
                      (append (if (pair? extra-forms) (car extra-forms) '())
                              (with-script-globals (read-file file))))))
         (unless seen-code? (set! eager-modules (length completed)))
+        (note-linked-modules!)
         ;; the modules in initialization order: (name . body), the program last
         (values (append (map (lambda (m) (cons (module-name m) `(seq ,@(reverse (module-body m)) ,unspecified)))
                              (reverse completed))
