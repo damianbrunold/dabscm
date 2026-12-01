@@ -58,6 +58,9 @@ pub const Port = struct {
     /// for appending the offset of the next write
     enc: Encoding = .utf8,
     deflate: bool = false,
+    /// a 'deflate port's compressor: the text is compressed as it is
+    /// flushed (64 KB at a time), as Java's DeflaterOutputStream
+    zout: ?*@import("compress.zig").EntryDeflater = null,
     offset: ?u64 = null,
     /// UTF-16 output: the byte order mark is written
     started: bool = false,
@@ -234,7 +237,7 @@ pub const Port = struct {
     fn flushLocked(p: *Port) void {
         switch (p.kind) {
             .stdout => os.flush(),
-            .file_out => if (p.file != null and !p.deflate) {
+            .file_out => if (p.file != null) {
                 p.writeEncoded(p.out.items);
                 p.out.clearRetainingCapacity();
             },
@@ -252,13 +255,21 @@ pub const Port = struct {
 
     /// The buffered UTF-8 text in the port's encoding, to its file
     fn writeEncoded(p: *Port, utf8: []const u8) void {
-        if (p.enc == .utf8) return p.writeRaw(utf8);
+        if (p.enc == .utf8) return p.writeOut(utf8);
         var buf: std.ArrayList(u8) = .empty;
         defer buf.deinit(pa);
         if (p.enc == .utf16 and !p.started) buf.appendSlice(pa, &.{ 0xfe, 0xff }) catch rt.oom();
         p.started = true;
         encode(&buf, utf8, p.enc);
-        p.writeRaw(buf.items);
+        p.writeOut(buf.items);
+    }
+
+    /// bytes to the file, compressed for a 'deflate port
+    fn writeOut(p: *Port, bytes: []const u8) void {
+        const z = p.zout orelse return p.writeRaw(bytes);
+        const c = z.deflate(bytes, false) catch rt.oom();
+        defer if (c.len > 0) pa.free(c);
+        p.writeRaw(c);
     }
 
     fn writeRaw(p: *Port, bytes: []const u8) void {
@@ -269,21 +280,22 @@ pub const Port = struct {
         } else _ = os.writeFile(f, bytes);
     }
 
-    /// A DEFLATE port: its text, encoded and compressed (as Java's
-    /// DeflaterOutputStream with a raw Deflater), once
+    /// A DEFLATE port: the rest of its text, and the end of the stream
+    /// (as Java's DeflaterOutputStream with a raw Deflater), once
     fn finishDeflate(p: *Port) void {
-        if (!p.deflate or p.file == null) return;
+        if (!p.deflate) return;
         p.deflate = false;
-        var buf: std.ArrayList(u8) = .empty;
-        defer buf.deinit(pa);
-        if (p.enc == .utf8) buf.appendSlice(pa, p.out.items) catch rt.oom() else {
-            if (p.enc == .utf16) buf.appendSlice(pa, &.{ 0xfe, 0xff }) catch rt.oom();
-            encode(&buf, p.out.items, p.enc);
+        const z = p.zout orelse return;
+        p.flushLocked();
+        p.zout = null;
+        defer {
+            z.deinit();
+            pa.destroy(z);
         }
-        p.out.clearRetainingCapacity();
-        const z = @import("compress.zig").compress(buf.items, .raw, -1) catch rt.oom();
-        defer if (z.len > 0) pa.free(z);
-        p.writeRaw(z);
+        if (p.file == null) return;
+        const c = z.deflate(&.{}, true) catch rt.oom();
+        defer if (c.len > 0) pa.free(c);
+        p.writeRaw(c);
     }
 
     pub fn close(p: *Port) void {

@@ -366,6 +366,11 @@ fn openOutput(t: *Thread, binary: bool) Err!Word {
     p.file = f;
     p.enc = o.enc;
     p.deflate = o.deflate;
+    if (o.deflate) {
+        const z = pa.create(@import("compress.zig").EntryDeflater) catch rt.oom();
+        z.* = @import("compress.zig").EntryDeflater.init() catch rt.oom();
+        p.zout = z;
+    }
     p.offset = offset;
     // a UTF-8 byte order mark only at the start of the file (C#'s
     // StreamWriter, the JVM implementation): not when appending to a
