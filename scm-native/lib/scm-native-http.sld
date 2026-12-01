@@ -826,15 +826,21 @@
                                                     "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))))
 
     ;; after an error response: let the client read it before the close
+    ;; After an error status: read and drop what the client still sends (up
+    ;; to 16 MB, 2 s) before closing, so that closing with unread data does
+    ;; not reset the connection while the client writes its body (it would
+    ;; see a broken pipe instead of the status), as the JVM's lingerClose.
+    ;; Counts the bytes read (a read gives up to 64 KB, often less).
     (define (linger-close socket r)
       (shutdown-output socket)
       (let ((deadline (+ (now-ms) 2000)))
-        (let loop ((total 0))
-          (when (< total 16777216)
+        (let loop ((left 16777216))
+          (when (> left 0)
             (let ((f (reader-fill! r deadline)))
               (when (eq? f #t)
-                (set-reader-pos! r (bytevector-length (reader-buf r)))
-                (loop (+ total 65536)))))))
+                (let ((n (reader-available r)))
+                  (set-reader-pos! r (bytevector-length (reader-buf r)))
+                  (loop (- left n))))))))
       (socket-close socket))
 
     (define (serve-connection s socket)
