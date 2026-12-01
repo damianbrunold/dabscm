@@ -7,6 +7,7 @@ const std = @import("std");
 const rt = @import("rt.zig");
 const data = @import("data.zig");
 const os = @import("os.zig");
+const ports = @import("ports.zig");
 const tower = @import("tower.zig");
 const printer = @import("printer.zig");
 const sys = @import("prims_sys.zig");
@@ -489,19 +490,39 @@ pub const JObject = struct {
 const JError = error{Json};
 
 const Lexer = struct {
-    in: []const u8, // UTF-8
-    /// the parser's arena, for the tokens (object names and strings point
-    /// into them)
+    /// the text (UTF-8): all of it for a string; for a file what was read
+    /// from src and not yet dropped (as the JVM's reader over a stream, a
+    /// large file is not held whole)
+    in: std.ArrayList(u8) = .empty,
+    src: ?*ports.Source = null,
+    /// the current object's arena, for the tokens (object names and
+    /// strings point into them)
     alloc: std.mem.Allocator = pa,
     pos: usize = 0,
     tokens: std.ArrayList([]const u8) = .empty,
     err: []const u8 = "",
 
+    /// more text from the file, dropping what was read (but a few bytes
+    /// for unread) once 64 KB were read; false at its end
+    fn more(l: *Lexer) bool {
+        const src = l.src orelse return false;
+        if (l.pos >= 65536) {
+            const drop = l.pos - 8;
+            const rest = l.in.items.len - drop;
+            std.mem.copyForwards(u8, l.in.items[0..rest], l.in.items[drop..]);
+            l.in.items.len = rest;
+            l.pos -= drop;
+        }
+        return src.readMore(&l.in);
+    }
+
     fn read(l: *Lexer) ?u21 {
-        if (l.pos >= l.in.len) return null;
-        const len = std.unicode.utf8ByteSequenceLength(l.in[l.pos]) catch 1;
-        const end = @min(l.pos + len, l.in.len);
-        const c = std.unicode.utf8Decode(l.in[l.pos..end]) catch 0xFFFD;
+        while (l.pos + 4 > l.in.items.len and l.more()) {}
+        const in = l.in.items;
+        if (l.pos >= in.len) return null;
+        const len = std.unicode.utf8ByteSequenceLength(in[l.pos]) catch 1;
+        const end = @min(l.pos + len, in.len);
+        const c = std.unicode.utf8Decode(in[l.pos..end]) catch 0xFFFD;
         l.pos = end;
         return c;
     }
@@ -621,19 +642,46 @@ const Lexer = struct {
     }
 };
 
-/// A JSON reader. Its text, tokens and objects are in its arena, freed
-/// when the reader and every object read from it are unreachable (refs:
-/// the reader's native object and each JSON object's)
+/// The memory of one object json-next-object read: its tokens and
+/// objects, freed when every JSON object from it is unreachable and the
+/// reader has gone on to the next (refs), as the JVM collects each object
+/// on its own
+const Chunk = struct {
+    arena: std.heap.ArenaAllocator,
+    refs: std.atomic.Value(u32) = .init(1),
+
+    fn create() *Chunk {
+        const c = pa.create(Chunk) catch rt.oom();
+        c.* = .{ .arena = .init(pa) };
+        return c;
+    }
+};
+
+/// A holder of the chunk is gone (the collector, every thread stopped)
+pub fn releaseChunk(o: *anyopaque) void {
+    const c: *Chunk = @ptrCast(@alignCast(o));
+    if (c.refs.fetchSub(1, .acq_rel) != 1) return;
+    c.arena.deinit();
+    pa.destroy(c);
+}
+
+/// A JSON reader: its text (see Lexer), and the chunk of the object it
+/// reads (one reference)
 const Parser = struct {
     lexer: Lexer,
     list_id: []const u8 = "data",
     status: enum { start, reading, end } = .start,
-    arena: std.heap.ArenaAllocator,
-    text: []const u8,
-    refs: std.atomic.Value(u32) = .init(1),
+    chunk: *Chunk,
 
     fn alloc(p: *Parser) std.mem.Allocator {
-        return p.arena.allocator();
+        return p.chunk.arena.allocator();
+    }
+
+    /// The next object goes into a chunk of its own
+    fn newChunk(p: *Parser) void {
+        releaseChunk(p.chunk);
+        p.chunk = Chunk.create();
+        p.lexer.alloc = p.alloc();
     }
 
     fn fail(p: *Parser, m: []const u8) JError {
@@ -732,49 +780,53 @@ const Parser = struct {
     }
 };
 
-/// text: owned by the reader
-fn openJson(t: *Thread, text: []const u8) Err!Word {
-    var list_id: []const u8 = "data";
-    if (t.argc == 2) {
-        const id = arg(t, 1);
-        list_id = if (data.isSymbol(id)) data.symbolName(id) else data.toUtf8(P.stringArg(t, 1) catch |e| {
-            pa.free(text);
-            return e;
-        });
-    }
+/// The list id argument (1), or "data"
+fn listId(t: *Thread) Err![]const u8 {
+    if (t.argc < 2) return "data";
+    const id = arg(t, 1);
+    return if (data.isSymbol(id)) data.symbolName(id) else data.toUtf8(try P.stringArg(t, 1));
+}
+
+/// A reader of the text (owned) or of the file src
+fn openJson(t: *Thread, text: []u8, src: ?*ports.Source, list_id: []const u8) Word {
     const p = pa.create(Parser) catch rt.oom();
-    p.* = .{ .lexer = .{ .in = text }, .arena = .init(pa), .text = text };
+    p.* = .{ .lexer = .{ .in = .fromOwnedSlice(text), .src = src }, .chunk = Chunk.create() };
     p.lexer.alloc = p.alloc();
-    p.list_id = p.alloc().dupe(u8, list_id) catch rt.oom();
+    p.list_id = pa.dupe(u8, list_id) catch rt.oom();
     return sys.wrapNativeOf(t, .json_reader, p);
 }
 
-/// A holder of the parser is gone (the collector, every thread stopped)
+/// The reader is unreachable (the collector, every thread stopped); the
+/// objects it read keep their chunks
 pub fn releaseParser(o: *anyopaque) void {
     const p: *Parser = @ptrCast(@alignCast(o));
-    if (p.refs.fetchSub(1, .acq_rel) != 1) return;
     p.lexer.tokens.deinit(pa);
-    p.arena.deinit();
-    pa.free(p.text);
+    p.lexer.in.deinit(pa);
+    if (p.lexer.src) |src| src.deinit();
+    releaseChunk(p.chunk);
+    pa.free(p.list_id);
     pa.destroy(p);
 }
 
-/// A JSON object read by parser p, keeping p alive; reserve 3 words first
-fn wrapObject(t: *Thread, p: *Parser, o: *JObject) Word {
-    _ = p.refs.fetchAdd(1, .monotonic);
-    return sys.allocNativeSlots(t, .json_object, o, p, 0);
+/// A JSON object of chunk c, keeping c alive; reserve 3 words first
+fn wrapObject(t: *Thread, c: *Chunk, o: *JObject) Word {
+    _ = c.refs.fetchAdd(1, .monotonic);
+    return sys.allocNativeSlots(t, .json_object, o, c, 0);
 }
 
 fn openJsonString(t: *Thread) Err!Word {
-    return openJson(t, data.toUtf8Owned(try P.stringArg(t, 0)));
+    const id = try listId(t);
+    return openJson(t, data.toUtf8Owned(try P.stringArg(t, 0)), null, id);
 }
 pub const @"%open-json-string" = WN("open-json-string", openJsonString, 1, 2);
 
 fn openJsonFile(t: *Thread) Err!Word {
     const name = data.toUtf8(try P.stringArg(t, 0));
     if (!os.fileExists(name)) return raise(t, msg("open-json-file {s}: file not found", .{name}), &.{});
-    const text = os.readFile(name) orelse return raise(t, msg("open-json-file {s}: io error", .{name}), &.{});
-    return openJson(t, text);
+    const id = try listId(t);
+    // read as it is parsed: the bytes as they are (UTF-8)
+    const src = ports.Source.open(name, null, false, false) orelse return raise(t, msg("open-json-file {s}: io error", .{name}), &.{});
+    return openJson(t, pa.alloc(u8, 0) catch rt.oom(), src, id);
 }
 pub const @"%open-json-file" = WN("open-json-file", openJsonFile, 1, 2);
 
@@ -785,9 +837,11 @@ fn parserArg(t: *Thread) Err!*Parser {
 
 fn jsonNextObject(t: *Thread) Err!Word {
     const p = try parserArg(t);
+    p.newChunk();
     const o = p.nextObject() catch return raise(t, msg("json-next-object failed: {s}", .{p.lexer.err}), &.{});
+    rt.externalAlloc(t, p.chunk.arena.queryCapacity());
     t.reserve(3);
-    return wrapObject(t, p, o orelse return rt.FALSE);
+    return wrapObject(t, p.chunk, o orelse return rt.FALSE);
 }
 pub const @"%json-next-object" = WN("json-next-object", jsonNextObject, 1, 1);
 
@@ -813,7 +867,7 @@ fn jWords(v: JValue) usize {
     };
 }
 
-fn jBuild(t: *Thread, p: *Parser, v: JValue) Word {
+fn jBuild(t: *Thread, p: *Chunk, v: JValue) Word {
     return switch (v) {
         .null_ => rt.NIL,
         .true_ => rt.TRUE,
@@ -842,7 +896,7 @@ fn jBuild(t: *Thread, p: *Parser, v: JValue) Word {
 fn jsonAttribute(t: *Thread) Err!Word {
     const p = sys.nativeOf(arg(t, 0), .json_object) orelse return raise(t, "json-attribute failed: not a JSON object", &.{});
     const o: *JObject = @ptrCast(@alignCast(p));
-    const parser: *Parser = @ptrCast(@alignCast(sys.nativeRecord(arg(t, 0)).owner.?));
+    const parser: *Chunk = @ptrCast(@alignCast(sys.nativeRecord(arg(t, 0)).owner.?));
     const k = arg(t, 1);
     const name = if (data.isSymbol(k)) data.symbolName(k) else data.toUtf8(try P.stringArg(t, 1));
     const v = o.get(name) orelse return if (t.argc == 3) arg(t, 2) else rt.FALSE;

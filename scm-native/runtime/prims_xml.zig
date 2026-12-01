@@ -10,6 +10,7 @@ const rt = @import("rt.zig");
 const data = @import("data.zig");
 const os = @import("os.zig");
 const sys = @import("prims_sys.zig");
+const ports = @import("ports.zig");
 const P = @import("prims.zig");
 const Word = rt.Word;
 const Thread = rt.Thread;
@@ -32,9 +33,17 @@ fn invalidChar(d: u8) bool {
 }
 
 const Reader = struct {
-    s: []const u8, // UTF-8
-    /// the allocation s is in
-    owned: []const u8,
+    /// the text (UTF-8): all of it for a string or bytevector; for a file
+    /// what was read from src and not yet dropped (at an event's start), as
+    /// the JVM's StAX parser over a stream: a large file is not held whole
+    in: std.ArrayList(u8),
+    src: ?*ports.Source = null,
+    /// the row and column of in.items[0] (after the dropped text)
+    base_row: usize = 1,
+    base_col: usize = 1,
+    /// the current event's names (in may move or drop the text they are
+    /// in); the open elements' names in stack are allocated each
+    ev: std.heap.ArenaAllocator = .init(pa),
     pos: usize = 0,
     event: Event = .doc,
     name: []const u8 = "", // qualified
@@ -51,24 +60,48 @@ const Reader = struct {
 
     fn fail(r: *Reader, comptime fmt: []const u8, args: anytype) error{Xml} {
         // the position as the JVM's StAX parser reports it: [row,col], 1-based
-        var row: usize = 1;
-        var col: usize = 1;
-        for (r.s[0..@min(r.pos, r.s.len)]) |c| {
-            if (c == '\n') {
-                row += 1;
-                col = 1;
-            } else if (c & 0xC0 != 0x80) col += 1;
-        }
+        var row = r.base_row;
+        var col = r.base_col;
+        rowCol(r.in.items[0..@min(r.pos, r.in.items.len)], &row, &col);
         const m = std.fmt.allocPrint(pa, fmt, args) catch rt.oom();
         r.err = std.fmt.allocPrint(pa, "ParseError at [row,col]:[{d},{d}]\nMessage: {s}", .{ row, col, m }) catch rt.oom();
         return error.Xml;
     }
 
+    /// More text from the file; false at its end (or for a string)
+    fn more(r: *Reader) bool {
+        const src = r.src orelse return false;
+        return src.readMore(&r.in);
+    }
+
+    /// At an event's start: drop the text read, once 64 KB were read
+    fn compact(r: *Reader) void {
+        if (r.src == null or r.pos < 65536) return;
+        rowCol(r.in.items[0..r.pos], &r.base_row, &r.base_col);
+        const rest = r.in.items.len - r.pos;
+        std.mem.copyForwards(u8, r.in.items[0..rest], r.in.items[r.pos..]);
+        r.in.items.len = rest;
+        r.pos = 0;
+    }
+
+    /// The index of needle in the text at or after from (reading more as
+    /// needed), or null
+    fn find(r: *Reader, from: usize, needle: []const u8) ?usize {
+        var start = from;
+        while (true) {
+            if (start <= r.in.items.len) if (std.mem.indexOfPos(u8, r.in.items, start, needle)) |i| return i;
+            if (r.in.items.len + 1 > needle.len) start = @max(from, r.in.items.len + 1 - needle.len);
+            if (!r.more()) return null;
+        }
+    }
+
     fn peek(r: *Reader) ?u8 {
-        return if (r.pos < r.s.len) r.s[r.pos] else null;
+        while (r.pos >= r.in.items.len) if (!r.more()) return null;
+        return r.in.items[r.pos];
     }
     fn startsWith(r: *Reader, p: []const u8) bool {
-        return std.mem.startsWith(u8, r.s[r.pos..], p);
+        while (r.pos + p.len > r.in.items.len) if (!r.more()) break;
+        return std.mem.startsWith(u8, r.in.items[@min(r.pos, r.in.items.len)..], p);
     }
     fn skipSpace(r: *Reader) void {
         while (r.peek()) |c| {
@@ -88,7 +121,7 @@ const Reader = struct {
             r.pos += 1;
         }
         if (r.pos == start) return r.fail("The markup in the document preceding the root element must be well-formed.", .{});
-        return r.s[start..r.pos];
+        return r.ev.allocator().dupe(u8, r.in.items[start..r.pos]) catch rt.oom();
     }
 
     fn localOf(q: []const u8) []const u8 {
@@ -98,8 +131,8 @@ const Reader = struct {
     /// &...; at pos (after the &): its replacement into out
     fn reference(r: *Reader, out: *std.ArrayList(u8)) error{Xml}!void {
         const start = r.pos;
-        const end = std.mem.indexOfScalarPos(u8, r.s, r.pos, ';') orelse return r.fail("The entity name must immediately follow the '&' in the entity reference.", .{});
-        const ref = r.s[start..end];
+        const end = r.find(r.pos, ";") orelse return r.fail("The entity name must immediately follow the '&' in the entity reference.", .{});
+        const ref = r.in.items[start..end];
         r.pos = end + 1;
         if (ref.len > 1 and ref[0] == '#') {
             const cp = (if (ref[1] == 'x') std.fmt.parseInt(u21, ref[2..], 16) else std.fmt.parseInt(u21, ref[1..], 10)) catch
@@ -158,10 +191,12 @@ const Reader = struct {
         if (r.pending_end) {
             r.pending_end = false;
             r.event = .end_element;
-            _ = r.stack.pop();
+            if (r.stack.pop()) |n| pa.free(n);
             if (r.stack.items.len == 0) r.root_done = true;
             return true;
         }
+        r.compact();
+        _ = r.ev.reset(.retain_capacity);
         while (true) {
             const outside = r.stack.items.len == 0;
             if (outside) r.skipSpace();
@@ -177,7 +212,7 @@ const Reader = struct {
                 if (r.startsWith("<?")) {
                     r.pos += 2;
                     const target = try r.readName();
-                    const end = std.mem.indexOfPos(u8, r.s, r.pos, "?>") orelse return r.fail("XML document structures must start and end within the same entity.", .{});
+                    const end = r.find(r.pos, "?>") orelse return r.fail("XML document structures must start and end within the same entity.", .{});
                     r.pos = end + 2;
                     if (std.ascii.eqlIgnoreCase(target, "xml")) continue; // the declaration
                     r.event = .pi;
@@ -185,9 +220,9 @@ const Reader = struct {
                     return true;
                 }
                 if (r.startsWith("<!--")) {
-                    const end = std.mem.indexOfPos(u8, r.s, r.pos + 4, "-->") orelse return r.fail("XML document structures must start and end within the same entity.", .{});
+                    const end = r.find(r.pos + 4, "-->") orelse return r.fail("XML document structures must start and end within the same entity.", .{});
                     r.text.clearRetainingCapacity();
-                    r.text.appendSlice(pa, r.s[r.pos + 4 .. end]) catch rt.oom();
+                    r.text.appendSlice(pa, r.in.items[r.pos + 4 .. end]) catch rt.oom();
                     r.pos = end + 3;
                     r.event = .comment;
                     r.name = "";
@@ -221,7 +256,7 @@ const Reader = struct {
                         return r.fail("The element type \"{s}\" must be terminated by the matching end-tag \"</{s}>\".", .{ open, open });
                     }
                     r.pos += 1;
-                    _ = r.stack.pop();
+                    if (r.stack.pop()) |o| pa.free(o);
                     if (r.stack.items.len == 0) r.root_done = true;
                     r.event = .end_element;
                     r.name = n;
@@ -239,7 +274,7 @@ const Reader = struct {
                     r.pos += 2;
                     r.pending_end = true;
                 } else r.pos += 1;
-                r.stack.append(pa, n) catch rt.oom();
+                r.stack.append(pa, pa.dupe(u8, n) catch rt.oom()) catch rt.oom();
                 r.root_seen = true;
                 r.event = .element;
                 return true;
@@ -259,8 +294,8 @@ const Reader = struct {
                 try r.reference(&r.text);
             } else if (d == '<') {
                 if (!r.startsWith("<![CDATA[")) break;
-                const end = std.mem.indexOfPos(u8, r.s, r.pos + 9, "]]>") orelse return r.fail("The CDATA section must end with \"]]>\".", .{});
-                r.text.appendSlice(pa, r.s[r.pos + 9 .. end]) catch rt.oom();
+                const end = r.find(r.pos + 9, "]]>") orelse return r.fail("The CDATA section must end with \"]]>\".", .{});
+                r.text.appendSlice(pa, r.in.items[r.pos + 9 .. end]) catch rt.oom();
                 r.pos = end + 3;
             } else {
                 if (invalidChar(d)) return r.fail("An invalid XML character (Unicode: 0x{x}) was found in the element content of the document.", .{d});
@@ -292,6 +327,29 @@ const Reader = struct {
     }
 };
 
+/// row and col (as the JVM's StAX parser counts them) after the text b
+fn rowCol(b: []const u8, row: *usize, col: *usize) void {
+    for (b) |c| {
+        if (c == '\n') {
+            row.* += 1;
+            col.* = 1;
+        } else if (c & 0xC0 != 0x80) col.* += 1;
+    }
+}
+
+/// The XML declaration's encoding among those decode knows: Latin-1
+fn declaresLatin1(head0: []const u8) bool {
+    const head = head0[0..@min(head0.len, 200)];
+    if (!std.mem.startsWith(u8, head, "<?xml")) return false;
+    const e = std.mem.indexOf(u8, head, "encoding=") orelse return false;
+    const rest = head[e + 9 ..];
+    if (rest.len <= 1) return false;
+    const q = rest[0];
+    const end = std.mem.indexOfScalarPos(u8, rest, 1, q) orelse return false;
+    const enc = rest[1..end];
+    return std.ascii.eqlIgnoreCase(enc, "ISO-8859-1") or std.ascii.eqlIgnoreCase(enc, "latin1") or std.ascii.eqlIgnoreCase(enc, "windows-1252") or std.ascii.eqlIgnoreCase(enc, "US-ASCII");
+}
+
 /// The text decoded to UTF-8 by the XML declaration's encoding (UTF-8,
 /// ISO-8859-1 and UTF-16 with a byte order mark)
 fn decode(bytes: []const u8) []const u8 {
@@ -311,41 +369,29 @@ fn decode(bytes: []const u8) []const u8 {
         }
         return out.items;
     }
-    const head = bytes[0..@min(bytes.len, 200)];
-    if (std.mem.startsWith(u8, head, "<?xml")) {
-        if (std.mem.indexOf(u8, head, "encoding=")) |e| {
-            const rest = head[e + 9 ..];
-            if (rest.len > 1) {
-                const q = rest[0];
-                if (std.mem.indexOfScalarPos(u8, rest, 1, q)) |end| {
-                    const enc = rest[1..end];
-                    if (std.ascii.eqlIgnoreCase(enc, "ISO-8859-1") or std.ascii.eqlIgnoreCase(enc, "latin1") or std.ascii.eqlIgnoreCase(enc, "windows-1252") or std.ascii.eqlIgnoreCase(enc, "US-ASCII")) {
-                        var out: std.ArrayList(u8) = .empty;
-                        for (bytes) |b| data.appendCp(&out, b);
-                        return out.items;
-                    }
-                }
-            }
-        }
+    if (declaresLatin1(bytes)) {
+        var out: std.ArrayList(u8) = .empty;
+        for (bytes) |b| data.appendCp(&out, b);
+        return out.items;
     }
     return bytes;
 }
 
-/// text: in the allocation owned, which the reader keeps
-fn openReader(t: *Thread, text: []const u8, owned: []const u8) Word {
+/// A reader of text (owned), or of the file src
+fn openReader(t: *Thread, text: []u8, src: ?*ports.Source) Word {
     const r = pa.create(Reader) catch rt.oom();
-    r.* = .{ .s = text, .owned = owned };
+    r.* = .{ .in = .fromOwnedSlice(text), .src = src };
     return sys.wrapNativeOf(t, .xml_reader, r);
 }
 
-/// The bytes decoded (decode), and the allocation the text is in (bytes
-/// freed if the text is a new one)
-fn openDecoded(t: *Thread, bytes: []const u8) Word {
+/// The bytes (owned) decoded (decode)
+fn openDecoded(t: *Thread, bytes: []u8) Word {
     const text = decode(bytes);
-    if (text.len == 0 or (@intFromPtr(text.ptr) >= @intFromPtr(bytes.ptr) and @intFromPtr(text.ptr) <= @intFromPtr(bytes.ptr) + bytes.len))
-        return openReader(t, text, bytes);
+    if (text.ptr == bytes.ptr and text.len == bytes.len) return openReader(t, bytes, null);
+    const copy = pa.dupe(u8, text) catch rt.oom();
+    if (text.len > 0 and !(@intFromPtr(text.ptr) >= @intFromPtr(bytes.ptr) and @intFromPtr(text.ptr) <= @intFromPtr(bytes.ptr) + bytes.len)) pa.free(text);
     pa.free(bytes);
-    return openReader(t, text, text);
+    return openReader(t, copy, null);
 }
 
 /// A reader the collector found unreachable
@@ -354,14 +400,17 @@ pub fn freeReader(o: *anyopaque) void {
     r.clearAttrs();
     r.attrs.deinit(pa);
     r.text.deinit(pa);
+    for (r.stack.items) |n| pa.free(n);
     r.stack.deinit(pa);
-    pa.free(r.owned);
+    r.in.deinit(pa);
+    if (r.src) |src| src.deinit();
+    r.ev.deinit();
     pa.destroy(r);
 }
 
 fn openXmlString(t: *Thread) Err!Word {
     const text = data.toUtf8Owned(try P.stringArg(t, 0));
-    return openReader(t, text, text);
+    return openReader(t, text, null);
 }
 pub const @"%open-xml-string" = WN("open-xml-string", openXmlString, 1, 1);
 
@@ -375,8 +424,17 @@ pub const @"%open-xml-bytevector" = WN("open-xml-bytevector", openXmlBytevector,
 fn openXmlFile(t: *Thread) Err!Word {
     const name = data.toUtf8(try P.stringArg(t, 0));
     if (!os.fileExists(name)) return raise(t, std.fmt.allocPrint(pa, "open-xml-file {s}: file not found", .{name}) catch rt.oom(), &.{});
-    const bytes = os.readFile(name) orelse return raise(t, std.fmt.allocPrint(pa, "open-xml-file {s}: io error", .{name}) catch rt.oom(), &.{});
-    return openDecoded(t, bytes);
+    // read as it is parsed, decoded by its first bytes as decode does
+    const src = ports.Source.open(name, null, false, false) orelse return raise(t, std.fmt.allocPrint(pa, "open-xml-file {s}: io error", .{name}) catch rt.oom(), &.{});
+    const head = src.sniff();
+    if (head.len >= 3 and std.mem.eql(u8, head[0..3], "\xEF\xBB\xBF")) {
+        src.dec = .{ .enc = .utf8, .strip_bom = true };
+    } else if (head.len >= 2 and (std.mem.eql(u8, head[0..2], "\xFF\xFE") or std.mem.eql(u8, head[0..2], "\xFE\xFF"))) {
+        src.dec = .{ .enc = .utf16, .strip_bom = false };
+    } else if (declaresLatin1(head)) {
+        src.dec = .{ .enc = .latin1, .strip_bom = false };
+    }
+    return openReader(t, pa.alloc(u8, 0) catch rt.oom(), src);
 }
 pub const @"%open-xml-file" = WN("open-xml-file", openXmlFile, 1, 1);
 

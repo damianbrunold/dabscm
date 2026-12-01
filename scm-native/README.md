@@ -615,6 +615,12 @@ native `scmc`.
   a 380 MB file, 9 MB now; `tests/filestream.scm`). Standard input and socket ports drop
   what was read the same way. Compressed data that is not valid ends the text there
   (the JVM raises an error at that read; before 2.32.4, `open-input-file` did).
+- **`open-json-file` and `open-xml-file` read their file as they parse it,** as the JVM's
+  readers, and drop what was parsed; each object `json-next-object` reads has its own
+  memory, freed when the object is unreachable (before 2.32.5, the whole file was read
+  first, and every JSON object stayed until the reader and all its objects were
+  unreachable: 1 GB for a 97 MB file of a million objects, 106 MB now;
+  `tests/jsonstream.scm`, `tests/xmlstream.scm`).
 - **Zip output streams, as the JVM's `ZipOutputStream`:** an entry written through a port
   (`zip-add-text-entry`, `zip-add-binary-entry`) is compressed whenever its port has 64 KB
   buffered, and the archive of `open-output-zip-file` goes to its file as it is written.

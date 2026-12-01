@@ -481,6 +481,8 @@ pub const Source = struct {
     inflater: ?@import("compress.zig").Inflater = null,
     dec: Decoder,
     done: bool = false,
+    /// bytes of buf read by sniff, not yet decoded
+    sniffed: usize = 0,
 
     pub fn open(path: []const u8, enc: ?Encoding, strip_bom: bool, deflate: bool) ?*Source {
         const f = os.openRead(path) orelse return null;
@@ -494,13 +496,21 @@ pub const Source = struct {
         return s;
     }
 
+    /// The file's first bytes (up to 64 KB), before they are decoded: to
+    /// choose the decoder (dec) by them (the XML reader)
+    pub fn sniff(s: *Source) []const u8 {
+        if (s.sniffed == 0 and !s.done) s.sniffed = os.readSome(s.file, s.buf);
+        return s.buf[0..s.sniffed];
+    }
+
     /// Append the next decoded bytes to in; false at the end of the file
     /// (nothing appended). Compressed data that is not valid ends the text
     /// there (the JVM raises an error at that read).
     pub fn readMore(s: *Source, in: *std.ArrayList(u8)) bool {
         const before = in.items.len;
         while (!s.done and in.items.len == before) {
-            const got = os.readSome(s.file, s.buf);
+            const got = if (s.sniffed > 0) s.sniffed else os.readSome(s.file, s.buf);
+            s.sniffed = 0;
             if (got == 0) {
                 s.done = true;
                 s.dec.decode(&.{}, true, in);

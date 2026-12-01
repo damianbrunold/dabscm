@@ -239,7 +239,7 @@ fn gcStatistics(t: *Thread) Err!Word {
 pub const @"%gc-statistics" = WN("gc-statistics", gcStatistics, 0, 0);
 
 fn releaseOwner(rec: *Native) void {
-    if (rec.kind == .json_object) if (rec.owner) |o| @import("prims_json.zig").releaseParser(o);
+    if (rec.kind == .json_object) if (rec.owner) |o| @import("prims_json.zig").releaseChunk(o);
     rec.owner = null;
 }
 
