@@ -57,6 +57,11 @@ pub const Port = struct {
     /// (a zip entry being written), so it stays
     seen: u32 = 0,
     pinned: bool = false,
+    /// a zip entry's port: its bytes go to the zip writer (sink) whenever
+    /// 64 KB are buffered and at a flush, so the entry is compressed and
+    /// written piece by piece instead of held whole
+    sink: ?*const fn (ctx: *anyopaque, bytes: []const u8) void = null,
+    sink_ctx: ?*anyopaque = null,
     /// made since the last collection: its port object is in a nursery,
     /// which every collection copies whole, so a minor one can free it too
     young: bool = true,
@@ -167,6 +172,7 @@ pub const Port = struct {
                 p.out.appendSlice(pa, bytes) catch rt.oom();
                 if (p.kind == .file_out and p.out.items.len >= 65536) p.flushLocked();
                 if (p.kind == .net_out and p.out.items.len >= 8192) p.flushLocked();
+                if (p.sink != null and p.out.items.len >= 65536) p.flushLocked();
             },
         }
     }
@@ -186,6 +192,10 @@ pub const Port = struct {
             },
             .net_out => if (p.conn) |c| {
                 _ = c.writeAll(p.out.items);
+                p.out.clearRetainingCapacity();
+            },
+            .string_out, .bytes_out => if (p.sink) |f| {
+                f(p.sink_ctx.?, p.out.items);
                 p.out.clearRetainingCapacity();
             },
             else => {},

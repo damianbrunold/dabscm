@@ -1,13 +1,15 @@
 //! Zip archives: reading (central directory, stored and deflated entries,
-//! zip64 sizes and offsets) and writing (entries compressed in memory, so
-//! their sizes are known up front: no data descriptors).
+//! zip64 sizes and offsets) and writing. A deflated entry has its CRC and
+//! sizes in a data descriptor after its data, as with Java's
+//! ZipOutputStream, so an entry written through a port is compressed piece
+//! by piece and an archive with a file goes to the file as it is written.
 const std = @import("std");
 const compress = @import("compress.zig");
 const os = @import("os.zig");
 
 const pa = std.heap.c_allocator;
 
-pub const Error = error{ BadZip, OutOfMemory, BadData, NotFound };
+pub const Error = error{ BadZip, OutOfMemory, BadData, NotFound, WriteFailed };
 
 fn u16At(b: []const u8, i: usize) u16 {
     return std.mem.readInt(u16, b[i..][0..2], .little);
@@ -135,10 +137,38 @@ const Central = struct {
 };
 
 pub const Writer = struct {
+    /// the bytes not yet written to the file (all of them without a file)
     out: std.ArrayList(u8) = .empty,
     central: std.ArrayList(Central) = .empty,
-    /// the entry being written through a port: its name, time and method
-    pending: ?struct { name: []const u8, ms: i64, method: u16 } = null,
+    /// the archive's file, and how many bytes of it are written
+    file: ?os.File = null,
+    written: u64 = 0,
+    /// the entry being written piece by piece (begin, feed, end)
+    stream: ?Stream = null,
+
+    const Stream = struct {
+        name: []const u8, // owned
+        ms: i64,
+        offset: u64,
+        deflater: compress.EntryDeflater,
+        crc: u32 = 0,
+        usize: u64 = 0,
+        csize: u64 = 0,
+    };
+
+    /// The offset of the next byte of the archive
+    fn pos(w: *const Writer) u64 {
+        return w.written + w.out.items.len;
+    }
+
+    /// Write the buffered bytes to the file, if there is one
+    fn spill(w: *Writer) Error!void {
+        const f = w.file orelse return;
+        if (w.out.items.len == 0) return;
+        if (!os.writeFile(f, w.out.items)) return error.WriteFailed;
+        w.written += w.out.items.len;
+        w.out.clearRetainingCapacity();
+    }
 
     fn put16(w: *Writer, v: u16) Error!void {
         var b: [2]u8 = undefined;
@@ -151,50 +181,123 @@ pub const Writer = struct {
         w.out.appendSlice(pa, &b) catch return error.OutOfMemory;
     }
 
-    /// Add an entry: ms is its modification time (local time, as the JVM's
-    /// ZipEntry.setTime); method 0 stores, 8 deflates
-    pub fn add(w: *Writer, name: []const u8, contents: []const u8, ms: i64, method: u16) Error!void {
-        const crc = compress.crc32(contents);
-        const packed_bytes = if (method == 8) compress.compressEntry(contents) catch return error.OutOfMemory else contents;
-        defer if (method == 8) pa.free(packed_bytes);
+    /// The local file header; a deflated entry has its CRC and sizes in a
+    /// data descriptor after the data (flag 8), as Java's ZipOutputStream
+    fn localHeader(w: *Writer, name: []const u8, ms: i64, method: u16, crc: u32, csize: u64, size: u64) Error!void {
         const dt = dosTime(ms);
-        const offset = w.out.items.len;
-        // as Java's ZipOutputStream: UTF-8 names; a deflated entry has its
-        // CRC and sizes in a data descriptor after the data (flag 8)
         const deflated = method == 8;
-        const flags: u16 = if (deflated) 0x0808 else 0x0800;
-        const ext = extFor(ms, dt);
         try w.put32(0x04034b50);
         try w.put16(version(method));
-        try w.put16(flags);
+        try w.put16(if (deflated) 0x0808 else 0x0800);
         try w.put16(method);
         try w.put16(dt[0]);
         try w.put16(dt[1]);
         try w.put32(if (deflated) 0 else crc);
-        try w.put32(if (deflated) 0 else @intCast(packed_bytes.len));
-        try w.put32(if (deflated) 0 else @intCast(contents.len));
+        try w.put32(if (deflated) 0 else @intCast(csize));
+        try w.put32(if (deflated) 0 else @intCast(size));
         try w.put16(@intCast(name.len));
-        try w.put16(ext.len());
+        try w.put16(extFor(ms, dt).len());
         w.out.appendSlice(pa, name) catch return error.OutOfMemory;
-        try w.extraTime(ext);
-        w.out.appendSlice(pa, packed_bytes) catch return error.OutOfMemory;
-        if (deflated) {
-            try w.put32(0x08074b50);
-            try w.put32(crc);
-            try w.put32(@intCast(packed_bytes.len));
-            try w.put32(@intCast(contents.len));
-        }
+        try w.extraTime(extFor(ms, dt));
+    }
+
+    fn dataDescriptor(w: *Writer, crc: u32, csize: u64, size: u64) Error!void {
+        try w.put32(0x08074b50);
+        try w.put32(crc);
+        try w.put32(@intCast(csize));
+        try w.put32(@intCast(size));
+    }
+
+    fn addCentral(w: *Writer, name: []const u8, ms: i64, method: u16, crc: u32, csize: u64, size: u64, offset: u64) Error!void {
+        const dt = dosTime(ms);
         w.central.append(pa, .{
             .name = pa.dupe(u8, name) catch return error.OutOfMemory,
             .method = method,
             .time = dt[0],
             .date = dt[1],
             .crc = crc,
-            .csize = packed_bytes.len,
-            .usize = contents.len,
+            .csize = csize,
+            .usize = size,
             .offset = offset,
-            .ext = ext,
+            .ext = extFor(ms, dt),
         }) catch return error.OutOfMemory;
+    }
+
+    /// Add an entry: ms is its modification time (local time, as the JVM's
+    /// ZipEntry.setTime); method 0 stores, 8 deflates
+    pub fn add(w: *Writer, name: []const u8, contents: []const u8, ms: i64, method: u16) Error!void {
+        const crc = compress.crc32(contents);
+        const packed_bytes = if (method == 8) compress.compressEntry(contents) catch return error.OutOfMemory else contents;
+        defer if (method == 8 and packed_bytes.len > 0) pa.free(packed_bytes);
+        const offset = w.pos();
+        try w.localHeader(name, ms, method, crc, packed_bytes.len, contents.len);
+        w.out.appendSlice(pa, packed_bytes) catch return error.OutOfMemory;
+        if (method == 8) try w.dataDescriptor(crc, packed_bytes.len, contents.len);
+        try w.addCentral(name, ms, method, crc, packed_bytes.len, contents.len, offset);
+        try w.spill();
+    }
+
+    /// Start a deflated entry whose contents come piece by piece (feed),
+    /// until end
+    pub fn begin(w: *Writer, name: []const u8, ms: i64) Error!void {
+        const offset = w.pos();
+        try w.localHeader(name, ms, 8, 0, 0, 0);
+        const d = try compress.EntryDeflater.init();
+        w.stream = .{
+            .name = pa.dupe(u8, name) catch {
+                var dd = d;
+                dd.deinit();
+                return error.OutOfMemory;
+            },
+            .ms = ms,
+            .offset = offset,
+            .deflater = d,
+        };
+        try w.spill();
+    }
+
+    /// The next piece of the entry begun
+    pub fn feed(w: *Writer, bytes: []const u8) Error!void {
+        if (bytes.len == 0) return;
+        const st = if (w.stream) |*x| x else return;
+        st.crc = compress.crc32Update(st.crc, bytes);
+        st.usize += bytes.len;
+        const z = try st.deflater.deflate(bytes, false);
+        defer if (z.len > 0) pa.free(z);
+        st.csize += z.len;
+        w.out.appendSlice(pa, z) catch return error.OutOfMemory;
+        try w.spill();
+    }
+
+    /// End the entry begun: the rest of its data, its data descriptor and
+    /// its central directory record
+    pub fn end(w: *Writer) Error!void {
+        const st = if (w.stream) |*x| x else return;
+        defer w.dropStream();
+        const z = try st.deflater.deflate(&.{}, true);
+        defer if (z.len > 0) pa.free(z);
+        st.csize += z.len;
+        w.out.appendSlice(pa, z) catch return error.OutOfMemory;
+        try w.dataDescriptor(st.crc, st.csize, st.usize);
+        try w.addCentral(st.name, st.ms, 8, st.crc, st.csize, st.usize, st.offset);
+        try w.spill();
+    }
+
+    /// Free the entry begun (ended, or abandoned)
+    pub fn dropStream(w: *Writer) void {
+        if (w.stream) |*st| {
+            st.deflater.deinit();
+            pa.free(st.name);
+        }
+        w.stream = null;
+    }
+
+    /// Free the writer's memory (not the file)
+    pub fn deinit(w: *Writer) void {
+        w.dropStream();
+        for (w.central.items) |c| pa.free(c.name);
+        w.central.deinit(pa);
+        w.out.deinit(pa);
     }
 
     /// the extra field of ext: an extended timestamp (0x5455) with the
@@ -224,9 +327,10 @@ pub const Writer = struct {
         }
     }
 
-    /// The archive's bytes, with the central directory
+    /// Write the central directory: the archive's bytes (with a file, they
+    /// are in the file and the result is empty)
     pub fn finish(w: *Writer) Error![]const u8 {
-        const cd_start = w.out.items.len;
+        const cd_start = w.pos();
         for (w.central.items) |c| {
             try w.put32(0x02014b50);
             try w.put16(version(c.method));
@@ -248,7 +352,7 @@ pub const Writer = struct {
             w.out.appendSlice(pa, c.name) catch return error.OutOfMemory;
             try w.extraTime(c.ext);
         }
-        const cd_len = w.out.items.len - cd_start;
+        const cd_len = w.pos() - cd_start;
         try w.put32(0x06054b50);
         try w.put16(0);
         try w.put16(0);
@@ -257,6 +361,7 @@ pub const Writer = struct {
         try w.put32(@intCast(cd_len));
         try w.put32(@intCast(cd_start));
         try w.put16(0);
+        try w.spill();
         return w.out.items;
     }
 };

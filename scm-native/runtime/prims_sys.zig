@@ -167,11 +167,9 @@ fn finalize(rec: *Native) void {
         },
         .zip_out => {
             const z: *ZipOut = @ptrCast(@alignCast(p));
-            if (z.port) |port| port.pinned = false;
-            if (z.writer.pending) |pend| pa.free(pend.name);
-            for (z.writer.central.items) |c| pa.free(c.name);
-            z.writer.central.deinit(pa);
-            z.writer.out.deinit(pa);
+            z.detachPort();
+            if (z.writer.file) |f| os.closeFile(f);
+            z.writer.deinit();
             if (z.path) |path| pa.free(path);
             pa.destroy(z);
         },
@@ -1149,24 +1147,51 @@ const ports = @import("ports.zig");
 
 const ZipIn = struct { reader: zip.Reader };
 
+/// A zip being written. With a file (open-output-zip-file), the archive
+/// goes to the file as it is written, as with the JVM's ZipOutputStream: an
+/// entry written through a port is compressed whenever its port has 64 KB
+/// buffered (ports.Port.sink), so neither an entry nor the archive is held
+/// whole in memory.
 const ZipOut = struct {
     writer: zip.Writer = .{},
     path: ?[]const u8 = null, // null: a bytevector zip
     port: ?*ports.Port = null, // of the entry being written
     closed: bool = false,
+    /// writing the entry's data failed (a port write cannot fail): reported
+    /// when the entry ends
+    failed: ?zip.Error = null,
+
+    /// the port's buffered bytes, for the entry being written
+    fn sink(ctx: *anyopaque, bytes: []const u8) void {
+        const z: *ZipOut = @ptrCast(@alignCast(ctx));
+        if (z.failed != null) return;
+        z.writer.feed(bytes) catch |e| {
+            z.failed = e;
+        };
+    }
+
+    /// the entry's port no longer writes to the zip, and may be collected
+    fn detachPort(z: *ZipOut) void {
+        const p = z.port orelse return;
+        p.pinned = false;
+        p.sink = null;
+        p.sink_ctx = null;
+        z.port = null;
+    }
 
     /// end the entry being written through a port
     fn finishPending(z: *ZipOut) zip.Error!void {
-        const pend = z.writer.pending orelse return;
-        const p = z.port.?;
-        z.writer.pending = null;
-        z.port = null;
-        p.pinned = false;
-        // add copies the name
-        defer pa.free(pend.name);
-        try z.writer.add(pend.name, p.out.items, pend.ms, pend.method);
+        const p = z.port orelse return;
+        p.flush(); // the rest of its bytes go to the writer
+        z.detachPort();
         p.out.clearAndFree(pa);
         p.open = false;
+        if (z.failed) |e| {
+            z.failed = null;
+            z.writer.dropStream();
+            return e;
+        }
+        try z.writer.end();
     }
 };
 
@@ -1176,6 +1201,7 @@ fn zipError(t: *Thread, who: []const u8, e: zip.Error) Err {
         error.BadData => @import("compress.zig").last_error,
         error.NotFound => "entry not found",
         error.OutOfMemory => rt.oom(),
+        error.WriteFailed => "write failed",
     };
     return raise(t, std.fmt.allocPrint(pa, "{s} failed: {s}", .{ who, m }) catch rt.oom(), &.{});
 }
@@ -1262,24 +1288,23 @@ fn closeInputZip(t: *Thread) Err!Word {
 }
 pub const @"%close-input-zip" = WN("close-input-zip", closeInputZip, 1, 1);
 
-fn openOutputZip(t: *Thread, path: ?[]const u8) Word {
+fn openOutputZip(t: *Thread, path: ?[]const u8, file: ?os.File) Word {
     const z = pa.create(ZipOut) catch rt.oom();
-    z.* = .{ .path = path };
+    z.* = .{ .path = path, .writer = .{ .file = file } };
     return wrapNative(t, .zip_out, z);
 }
 
 fn openOutputZipFile(t: *Thread) Err!Word {
-    const path = data.toUtf8Owned(try P.stringArg(t, 0)); // kept: written at close
+    const path = data.toUtf8Owned(try P.stringArg(t, 0));
     // fail now, as the JVM's FileOutputStream, if the file cannot be created
     const f = os.createFile(path) orelse
         return raise(t, std.fmt.allocPrint(pa, "open-output-zip-file failed: {s} (No such file or directory)", .{path}) catch rt.oom(), &.{});
-    os.closeFile(f);
-    return openOutputZip(t, path);
+    return openOutputZip(t, path, f);
 }
 pub const @"%open-output-zip-file" = WN("open-output-zip-file", openOutputZipFile, 1, 1);
 
 fn openOutputZipBytevector(t: *Thread) Err!Word {
-    return openOutputZip(t, null);
+    return openOutputZip(t, null, null);
 }
 pub const @"%open-output-zip-bytevector" = WN("open-output-zip-bytevector", openOutputZipBytevector, 0, 0);
 
@@ -1291,11 +1316,14 @@ fn addPortEntry(t: *Thread, binary: bool) Err!Word {
     const z = try zipOut(t);
     const name = try textArg(t, 1);
     const ms = try entryTime(t, 2);
-    z.finishPending() catch |e| return zipError(t, if (binary) "zip-add-binary-entry" else "zip-add-text-entry", e);
+    const who = if (binary) "zip-add-binary-entry" else "zip-add-text-entry";
+    z.finishPending() catch |e| return zipError(t, who, e);
+    z.writer.begin(name, ms) catch |e| return zipError(t, who, e);
     const p = ports.newPort(if (binary) .bytes_out else .string_out, binary);
     z.port = p;
-    p.pinned = true; // the zip writer reads it at the next entry or close
-    z.writer.pending = .{ .name = pa.dupe(u8, name) catch rt.oom(), .ms = ms, .method = 8 };
+    p.pinned = true; // the zip writer uses it until the next entry or close
+    p.sink = ZipOut.sink;
+    p.sink_ctx = z;
     t.reserve(2);
     return ports.wrap(t, p);
 }
@@ -1339,12 +1367,11 @@ fn closeOutputZip(t: *Thread) Err!Word {
     const z = try zipOut(t);
     if (z.closed) return rt.UNSPEC;
     z.finishPending() catch |e| return zipError(t, "close-output-zip", e);
-    const bytes = z.writer.finish() catch |e| return zipError(t, "close-output-zip", e);
+    _ = z.writer.finish() catch |e| return zipError(t, "close-output-zip", e);
     z.closed = true;
-    if (z.path) |path| {
-        const f = os.createFile(path) orelse return raise(t, std.fmt.allocPrint(pa, "close-output-zip failed: {s}", .{path}) catch rt.oom(), &.{});
-        defer os.closeFile(f);
-        if (!os.writeFile(f, bytes)) return raise(t, std.fmt.allocPrint(pa, "close-output-zip failed: {s}", .{path}) catch rt.oom(), &.{});
+    if (z.writer.file) |f| {
+        os.closeFile(f);
+        z.writer.file = null;
     }
     return rt.UNSPEC;
 }

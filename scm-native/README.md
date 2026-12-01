@@ -607,6 +607,13 @@ native `scmc`.
   socket object; the connection is freed when the socket and its ports are all gone, so a
   port kept without its socket still works. A JSON reader's tokens and objects are in one
   arena, freed when the reader and every object read from it are gone.
+- **Zip output streams, as the JVM's `ZipOutputStream`:** an entry written through a port
+  (`zip-add-text-entry`, `zip-add-binary-entry`) is compressed whenever its port has 64 KB
+  buffered, and the archive of `open-output-zip-file` goes to its file as it is written.
+  So a large entry, such as an XLSX worksheet, needs no memory of its size (before
+  2.32.3, an entry and the whole archive were held in memory until the next entry or the
+  close: 420 MB for a 400 MB entry, a few MB now). The bytes are the JVM's
+  (`tests/zipstream.scm`).
 
 ### Threads
 

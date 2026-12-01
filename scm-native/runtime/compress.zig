@@ -61,6 +61,33 @@ pub fn compressEntry(data: []const u8) Error![]u8 {
     return deflateRaw(data, -1, true, 512, false);
 }
 
+extern fn scm_zstream_new(level: c_int, raw: c_int) ?*anyopaque;
+extern fn scm_zstream_deflate(s: *anyopaque, in: [*]const u8, inlen: usize, finish: c_int, chunk: c_int, out: *?[*]u8, outlen: *usize) c_int;
+extern fn scm_zstream_free(s: *anyopaque) void;
+
+/// A zip entry compressed piece by piece (ZipOutputStream's Deflater, as
+/// compressEntry): the same bytes as compressEntry of all the pieces
+pub const EntryDeflater = struct {
+    s: *anyopaque,
+
+    pub fn init() Error!EntryDeflater {
+        return .{ .s = scm_zstream_new(-1, 1) orelse return error.OutOfMemory };
+    }
+
+    /// The compressed bytes data gives now (finish: the rest, ending the
+    /// stream), owned by the caller (pa); empty when there are none
+    pub fn deflate(d: *EntryDeflater, data: []const u8, finish: bool) Error![]u8 {
+        var out: ?[*]u8 = null;
+        var n: usize = 0;
+        if (scm_zstream_deflate(d.s, data.ptr, data.len, @intFromBool(finish), 512, &out, &n) != 0) return error.OutOfMemory;
+        return owned(out, n);
+    }
+
+    pub fn deinit(d: *EntryDeflater) void {
+        scm_zstream_free(d.s);
+    }
+};
+
 const Inflated = struct { out: []u8, used: usize, status: c_int };
 
 fn inflate(data: []const u8, raw: bool) Error!Inflated {
