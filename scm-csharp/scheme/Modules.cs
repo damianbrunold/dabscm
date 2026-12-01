@@ -20,7 +20,17 @@ public class Modules
     // notes/threading-shared-bindings.md. The Default field is what
     // newly-arriving threads (i.e. threads that haven't set their own
     // value yet) see — established at construction / DeepClone time.
-    private readonly ThreadLocal<Module?> currentModuleTLS = new();
+    //
+    // The thread-local holds the module only weakly: a thread-local value
+    // that strongly reaches its own ThreadLocal (Module -> bindings ->
+    // primitives -> Modules -> currentModuleTLS) keeps that ThreadLocal
+    // reachable from the thread's slots, so it is never finalized and every
+    // pooled thread that ever ran an interpreter kept that whole interpreter
+    // (modules, globals, data) alive after it was dropped. The strong
+    // references live in this object instead (currentModules), so a current
+    // module stays alive exactly as long as its Modules does.
+    private readonly ThreadLocal<WeakReference<Module>?> currentModuleTLS = new();
+    private readonly HashSet<Module> currentModules = new(ReferenceEqualityComparer.Instance);
     private Module currentModuleDefault = null!;
     private readonly ThreadLocal<HashSet<string>> loadingModules =
         new(() => new HashSet<string>());
@@ -67,7 +77,7 @@ public class Modules
         var scm_core = new Module("scm core");
         this.modules["scm core"] = scm_core;
         this.currentModuleDefault = scm_core;
-        this.currentModuleTLS.Value = scm_core;
+        SetCurrent(scm_core);
 
         this.primitives = new Primitives();
         this.primitives.Init(this);
@@ -112,7 +122,7 @@ public class Modules
             this.moduleLoadPaths[kv.Key] = kv.Value;
         }
         this.currentModuleDefault = currentModule;
-        this.currentModuleTLS.Value = currentModule;
+        SetCurrent(currentModule);
         this.primitives = src.primitives;
     }
 
@@ -137,11 +147,23 @@ public class Modules
         var parentCurrent = GetCurrentModule();
         var clonedCurrent = clone.modules[parentCurrent.Name];
         clone.currentModuleDefault = clonedCurrent;
-        clone.currentModuleTLS.Value = clonedCurrent;
+        clone.SetCurrent(clonedCurrent);
         return clone;
     }
 
-    public Module GetCurrentModule() => currentModuleTLS.Value ?? currentModuleDefault;
+    public Module GetCurrentModule()
+    {
+        var weak = currentModuleTLS.Value;
+        return weak != null && weak.TryGetTarget(out var m) ? m : currentModuleDefault;
+    }
+
+    private void SetCurrent(Module module)
+    {
+        lock (currentModules) currentModules.Add(module);
+        var weak = currentModuleTLS.Value;
+        if (weak == null || !weak.TryGetTarget(out var m) || !ReferenceEquals(m, module))
+            currentModuleTLS.Value = new WeakReference<Module>(module);
+    }
 
     public Module CreateModule(string name)
     {
@@ -157,7 +179,7 @@ public class Modules
         {
             module = CreateModule(moduleName);
         }
-        currentModuleTLS.Value = module;
+        SetCurrent(module);
         return module;
     }
 
@@ -198,6 +220,9 @@ public class Modules
     {
         var toRemove = modules.Keys.Where(k => !k.StartsWith("scheme") && !k.StartsWith("scm") && !k.StartsWith("srfi")).ToList();
         foreach (var k in toRemove) modules.Remove(k);
+        // the dropped modules no longer stay alive for other threads
+        var kept = new HashSet<Module>(modules.Values, ReferenceEqualityComparer.Instance);
+        lock (currentModules) currentModules.RemoveWhere(m => !kept.Contains(m));
         CacheGeneration++;
         Generation++;
     }
@@ -223,7 +248,8 @@ public class Modules
             moduleLoadPaths[kv.Key] = kv.Value;
         var restored = modules[snapshot.currentModuleDefault.Name];
         currentModuleDefault = restored;
-        currentModuleTLS.Value = restored;
+        lock (currentModules) currentModules.Clear();
+        SetCurrent(restored);
         loadingModules.Value!.Clear();
     }
 

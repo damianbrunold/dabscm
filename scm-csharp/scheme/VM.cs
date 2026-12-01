@@ -620,7 +620,12 @@ public class VM
         {
             if (SchemeThread.CurrentThread == null)
             {
-                var primordial = new SchemeThread(null, modules);
+                // The host thread's primordial SchemeThread lives in a
+                // [ThreadStatic] for the life of the host thread, so it must
+                // not hold this interpreter (it runs no lambda): with
+                // `modules` here, every pooled thread kept the first
+                // interpreter that ran on it alive after it was dropped.
+                var primordial = new SchemeThread(null, null);
                 primordial.name = Value.Intern("primordial");
                 primordial.state = SchemeThreadState.STARTED;
                 SchemeThread.CurrentThread = primordial;

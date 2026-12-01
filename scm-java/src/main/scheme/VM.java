@@ -561,7 +561,12 @@ public class VM {
         Activation savedAct = act;
         try {
             if (SchemeThread.currentThread.get() == null) {
-                SchemeThread primordial = new SchemeThread(null, modules);
+                // The host thread's primordial SchemeThread lives in a static
+                // thread-local for the life of the host thread, so it must
+                // not hold this interpreter (it only runs no lambda): with
+                // `modules` here, every pooled thread kept the first
+                // interpreter that ran on it alive after it was dropped.
+                SchemeThread primordial = new SchemeThread(null, null);
                 primordial.name = Value.intern("primordial");
                 primordial.state = SchemeThread.State.STARTED;
                 SchemeThread.currentThread.set(primordial);

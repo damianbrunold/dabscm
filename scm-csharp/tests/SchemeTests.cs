@@ -275,6 +275,89 @@ public class SchemeTests
     // Main: run categories in order, with command-line filtering
     // ----------------------------------------------------------------
 
+    // ----------------------------------------------------------------
+    // Host: an interpreter used on a pooled thread is collectable once
+    // dropped. The primordial SchemeThread ([ThreadStatic]) and the
+    // per-thread current module used to keep the first / every interpreter
+    // a host thread ever ran alive for the life of that thread.
+    // ----------------------------------------------------------------
+
+    // A weak reference to a global's value: it stays reachable as long as
+    // anything retains the interpreter's modules. NoInlining keeps the
+    // interpreter out of the caller's frame.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference UseOnPoolThread(BlockingQueueLite queue)
+    {
+        var scheme = new Scheme();
+        object marker = scheme.EvalString(
+            "(define host-test-marker (list 1 2 3)) host-test-marker", "<host-test>");
+        queue.Run(() => scheme.EvalString(
+            "(import (scheme base) (scheme eval) (srfi 13) (scm zip))"
+          + "(define (f x) (+ x 1))"
+          + "(f (eval '(+ 1 2) (environment '(scheme base))))",
+            "<host-test>"));
+        return new WeakReference(marker);
+    }
+
+    private static bool InterpreterCollectableAfterPoolUse()
+    {
+        // one long-lived worker thread, as in a thread pool
+        var queue = new BlockingQueueLite();
+        var worker = new Thread(queue.Loop) { IsBackground = true };
+        worker.Start();
+        try
+        {
+            var weak = UseOnPoolThread(queue);
+            for (int i = 0; i < 50 && weak.IsAlive; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                Thread.Sleep(20);
+            }
+            return !weak.IsAlive;
+        }
+        finally
+        {
+            queue.Stop();
+        }
+    }
+
+    private sealed class BlockingQueueLite
+    {
+        private readonly System.Collections.Concurrent.BlockingCollection<Action?> items = new();
+
+        public void Loop()
+        {
+            while (RunNext()) { }
+        }
+
+        // the item lives only in this frame, not in the idle worker's
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private bool RunNext()
+        {
+            var item = items.Take();
+            if (item == null) return false;
+            item();
+            return true;
+        }
+
+        public void Run(Action action)
+        {
+            Exception? error = null;
+            using var done = new ManualResetEventSlim();
+            items.Add(() =>
+            {
+                try { action(); } catch (Exception e) { error = e; }
+                finally { done.Set(); }
+            });
+            done.Wait();
+            if (error != null) throw error;
+        }
+
+        public void Stop() => items.Add(null);
+    }
+
     public static int Main(string[] args)
     {
         // Started with a script, the test runner runs it as scm does: tests
@@ -301,7 +384,7 @@ public class SchemeTests
                 requestedCategories.Add(arg.Split(':')[0]);
                 requestedSuites.Add(arg.Split(':')[1]);
             }
-            else if (arg == "core" || arg == "tests" || arg == "failures")
+            else if (arg == "core" || arg == "tests" || arg == "failures" || arg == "host")
                 requestedCategories.Add(arg);
             else
                 requestedSuites.Add(arg);
@@ -431,6 +514,31 @@ public class SchemeTests
             catch (Exception e)
             {
                 Console.Error.WriteLine("  Failure tests error: " + e.Message);
+                success = false;
+            }
+            Console.WriteLine();
+        }
+
+        // === host ===
+        if (runAll || requestedCategories.Contains("host"))
+        {
+            Console.WriteLine("=== host ===");
+            bool ok;
+            try
+            {
+                ok = InterpreterCollectableAfterPoolUse();
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                ok = false;
+            }
+            Console.WriteLine("  interpreter collectable after use on a pooled thread: "
+                              + (ok ? "OK" : "FAIL"));
+            grandTotalTests += 1;
+            if (!ok)
+            {
+                grandTotalFailures += 1;
                 success = false;
             }
             Console.WriteLine();

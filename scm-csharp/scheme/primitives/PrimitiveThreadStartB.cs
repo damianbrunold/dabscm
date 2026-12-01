@@ -33,7 +33,7 @@ public class PrimitiveThreadStartB : Primitive
                 // are now Cell-indirected and currentModule/loadingModules
                 // are per-thread, so set! on top-level bindings is visible
                 // across threads. See notes/threading-shared-bindings.md.
-                VM vm = new VM(t.modules);
+                VM vm = new VM(t.modules!);   // only a made (not primordial) thread starts
                 Lambda wrapper = new Lambda(Value.NIL, Instruction.Seq(
                     new Instruction(Opcode.ARGS, 0),
                     new Instruction(Opcode.CONST, lambda),
@@ -54,6 +54,9 @@ public class PrimitiveThreadStartB : Primitive
             finally
             {
                 t.state = SchemeThreadState.TERMINATED;
+                // the task ran on a pool thread that outlives it: do not
+                // leave this thread (and its interpreter) in its slot
+                SchemeThread.CurrentThread = null;
             }
         });
         return arguments[0];

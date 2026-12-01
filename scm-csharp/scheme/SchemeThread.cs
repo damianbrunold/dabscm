@@ -26,7 +26,7 @@ public class SchemeThread
     public Task? task;
     public object result = Value.NIL;
     public Lambda? lambda;
-    public Modules modules;
+    public Modules? modules;   // null for a host thread's primordial thread
     public object name = Value.F;
     public object specific = Value.NIL;
     public object? exception;
@@ -34,7 +34,7 @@ public class SchemeThread
     public volatile bool terminated;
     public SchemeThreadState state = SchemeThreadState.NEW;
 
-    public SchemeThread(Lambda? lambda, Modules modules)
+    public SchemeThread(Lambda? lambda, Modules? modules)
     {
         this.lambda = lambda;
         this.modules = modules;

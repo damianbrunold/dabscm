@@ -223,6 +223,42 @@ public class SchemeTests {
     }
 
     // ----------------------------------------------------------------
+    // Host: an interpreter used on a pooled thread is collectable once
+    // dropped. The primordial SchemeThread (static thread-local) and the
+    // per-thread current module used to keep the first / every interpreter
+    // a host thread ever ran alive for the life of that thread.
+    // ----------------------------------------------------------------
+
+    // A weak reference to a global's value: it stays reachable as long as
+    // anything retains the interpreter's modules.
+    private static java.lang.ref.WeakReference<Object> useOnPool(
+            java.util.concurrent.ExecutorService pool) throws Exception {
+        Scheme scheme = new Scheme();
+        Object marker = scheme.evalString(
+            "(define host-test-marker (list 1 2 3)) host-test-marker", "<host-test>");
+        pool.submit(() -> scheme.evalString(
+            "(import (scheme base) (scheme eval) (srfi 13) (scm zip))"
+          + "(define (f x) (+ x 1))"
+          + "(f (eval '(+ 1 2) (environment '(scheme base))))",
+            "<host-test>")).get();
+        return new java.lang.ref.WeakReference<>(marker);
+    }
+
+    private static boolean interpreterCollectableAfterPoolUse() throws Exception {
+        var pool = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            var ref = useOnPool(pool);
+            for (int i = 0; i < 50 && ref.get() != null; i++) {
+                System.gc();
+                Thread.sleep(20);
+            }
+            return ref.get() == null;
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    // ----------------------------------------------------------------
     // Main: run categories in order, with command-line filtering
     // ----------------------------------------------------------------
 
@@ -240,7 +276,8 @@ public class SchemeTests {
             if (arg.contains(":")) {
                 requestedCategories.add(arg.split(":")[0]);
                 requestedSuites.add(arg.split(":")[1]);
-            } else if (arg.equals("core") || arg.equals("tests") || arg.equals("failures"))
+            } else if (arg.equals("core") || arg.equals("tests") || arg.equals("failures")
+                     || arg.equals("host"))
                 requestedCategories.add(arg);
             else
                 requestedSuites.add(arg);
@@ -336,6 +373,26 @@ public class SchemeTests {
             grandTotalFailures += result[1];
             if (result[1] > 0) success = false;
             System.out.println("  failures: " + result[0] + " tests, " + result[1] + " failures");
+            System.out.println();
+        }
+
+        // === host ===
+        if (runAll || requestedCategories.contains("host")) {
+            System.out.println("=== host ===");
+            boolean ok;
+            try {
+                ok = interpreterCollectableAfterPoolUse();
+            } catch (Exception e) {
+                e.printStackTrace(System.out);
+                ok = false;
+            }
+            System.out.println("  interpreter collectable after use on a pooled thread: "
+                               + (ok ? "OK" : "FAIL"));
+            grandTotalTests += 1;
+            if (!ok) {
+                grandTotalFailures += 1;
+                success = false;
+            }
             System.out.println();
         }
 

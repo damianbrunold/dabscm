@@ -1,9 +1,11 @@
 package scheme;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -16,7 +18,18 @@ public class Modules {
     // notes/threading-shared-bindings.md. The Default field is what
     // newly-arriving threads (i.e. threads that haven't set their own
     // value yet) see — established at construction / deepClone time.
-    private final ThreadLocal<Module> currentModuleTLS = new ThreadLocal<>();
+    //
+    // The thread-local holds the module only weakly: a thread-local value
+    // that strongly reaches its own ThreadLocal key (Module -> bindings ->
+    // primitives -> Modules -> currentModuleTLS) is never expunged from a
+    // thread's ThreadLocalMap, so every pooled thread that ever ran an
+    // interpreter kept that whole interpreter (modules, globals, data) alive
+    // after it was dropped. The strong references live in this object
+    // instead (currentModules), so a current module stays alive exactly as
+    // long as its Modules does.
+    private final ThreadLocal<WeakReference<Module>> currentModuleTLS = new ThreadLocal<>();
+    private final Set<Module> currentModules =
+        Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
     private Module currentModuleDefault;
     private final ThreadLocal<Set<String>> loadingModules =
         ThreadLocal.withInitial(HashSet::new);
@@ -70,7 +83,7 @@ public class Modules {
         var scm_core = new Module("scm core");
         this.modules.put("scm core", scm_core);
         this.currentModuleDefault = scm_core;
-        this.currentModuleTLS.set(scm_core);
+        setCurrent(scm_core);
 
         this.primitives = new Primitives();
         this.primitives.init(this);
@@ -111,7 +124,7 @@ public class Modules {
             moduleLoadPaths.put(entry.getKey(), entry.getValue());
         }
         this.currentModuleDefault = currentModule;
-        this.currentModuleTLS.set(currentModule);
+        setCurrent(currentModule);
         this.primitives = src.primitives;
     }
 
@@ -134,13 +147,21 @@ public class Modules {
         Module parentCurrent = getCurrentModule();
         Module clonedCurrent = clone.modules.get(parentCurrent.getName());
         clone.currentModuleDefault = clonedCurrent;
-        clone.currentModuleTLS.set(clonedCurrent);
+        clone.setCurrent(clonedCurrent);
         return clone;
     }
 
     public Module getCurrentModule() {
-        Module m = currentModuleTLS.get();
+        WeakReference<Module> ref = currentModuleTLS.get();
+        Module m = ref != null ? ref.get() : null;
         return m != null ? m : currentModuleDefault;
+    }
+
+    private void setCurrent(Module module) {
+        currentModules.add(module);
+        WeakReference<Module> ref = currentModuleTLS.get();
+        if (ref == null || ref.get() != module)
+            currentModuleTLS.set(new WeakReference<>(module));
     }
 
     public Module createModule(String name) {
@@ -155,7 +176,7 @@ public class Modules {
         if (module == null) {
             module = createModule(moduleName);
         }
-        this.currentModuleTLS.set(module);
+        setCurrent(module);
         return module;
     }
 
@@ -200,6 +221,8 @@ public class Modules {
         }
         modules.clear();
         modules = newModules;
+        // the dropped modules no longer stay alive for other threads
+        currentModules.retainAll(newModules.values());
         cacheGeneration++;
         generation++;
     }
@@ -224,7 +247,8 @@ public class Modules {
         moduleLoadPaths.putAll(snapshot.moduleLoadPaths);
         Module restored = modules.get(snapshot.currentModuleDefault.getName());
         currentModuleDefault = restored;
-        currentModuleTLS.set(restored);
+        currentModules.clear();
+        setCurrent(restored);
         loadingModules.get().clear();
     }
 
