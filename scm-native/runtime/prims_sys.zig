@@ -161,8 +161,7 @@ fn finalize(rec: *Native) void {
         },
         .zip_in => {
             const z: *ZipIn = @ptrCast(@alignCast(p));
-            pa.free(z.reader.bytes);
-            pa.free(z.reader.entries);
+            z.reader.close();
             pa.destroy(z);
         },
         .zip_out => {
@@ -1208,9 +1207,11 @@ fn zipError(t: *Thread, who: []const u8, e: zip.Error) Err {
 
 fn openInputZipFile(t: *Thread) Err!Word {
     const path = try textArg(t, 0);
-    const bytes = os.readFile(path) orelse
+    // as the JVM's ZipFile: the central directory now, an entry when it is
+    // read (a large archive is not held whole)
+    const f = os.openRead(path) orelse
         return raise(t, std.fmt.allocPrint(pa, "open-input-zip-file failed: {s} (No such file or directory)", .{path}) catch rt.oom(), &.{});
-    const r = zip.open(bytes) catch |e| return zipError(t, "open-input-zip-file", e);
+    const r = zip.open(f) catch |e| return zipError(t, "open-input-zip-file", e);
     const z = pa.create(ZipIn) catch rt.oom();
     z.* = .{ .reader = r };
     return wrapNative(t, .zip_in, z);
@@ -1271,14 +1272,44 @@ fn zipExtractEntry(t: *Thread) Err!Word {
     const e = try entryArg(t, z, "zip-extract-entry");
     const path = try textArg(t, 2);
     const max: i64 = if (t.argc > 3) try intArg(t, 3) else std.math.maxInt(i64);
-    const bytes = z.reader.read(e) catch |err| return zipError(t, "zip-extract-entry", err);
-    defer pa.free(bytes);
-    if (bytes.len > max)
-        return raise(t, std.fmt.allocPrint(pa, "zip-extract-entry: entry ~a is larger than {d} bytes", .{max}) catch rt.oom(), &.{arg(t, 1)});
+    // as the JVM: written as it is inflated, 64 KB at a time; the file is
+    // deleted when the entry is larger than max
     const f = os.createFile(path) orelse return raise(t, "zip-extract-entry failed: ~a", &.{arg(t, 2)});
-    defer os.closeFile(f);
-    if (!os.writeFile(f, bytes)) return raise(t, "zip-extract-entry failed: ~a", &.{arg(t, 2)});
-    return fix(@intCast(bytes.len));
+    const Out = struct {
+        f: os.File,
+        max: u64,
+        total: u64 = 0,
+        too_large: bool = false,
+        failed: bool = false,
+        fn sink(o: *@This(), bytes: []const u8) bool {
+            o.total += bytes.len;
+            if (o.total > o.max) {
+                o.too_large = true;
+                return false;
+            }
+            if (!os.writeFile(o.f, bytes)) {
+                o.failed = true;
+                return false;
+            }
+            return true;
+        }
+    };
+    var out: Out = .{ .f = f, .max = @intCast(@max(max, 0)) };
+    const r = z.reader.stream(e, &out, Out.sink);
+    os.closeFile(f);
+    r catch |err| {
+        _ = os.deleteFile(path);
+        return zipError(t, "zip-extract-entry", err);
+    };
+    if (out.too_large) {
+        _ = os.deleteFile(path);
+        return raise(t, std.fmt.allocPrint(pa, "zip-extract-entry: entry ~a is larger than {d} bytes", .{max}) catch rt.oom(), &.{arg(t, 1)});
+    }
+    if (out.failed) {
+        _ = os.deleteFile(path);
+        return raise(t, "zip-extract-entry failed: ~a", &.{arg(t, 2)});
+    }
+    return fix(@intCast(out.total));
 }
 pub const @"%zip-extract-entry" = WN("zip-extract-entry", zipExtractEntry, 3, 4);
 
@@ -1353,12 +1384,13 @@ fn zipAddFileEntry(t: *Thread) Err!Word {
     const name = try textArg(t, 1);
     const path = try textArg(t, 2);
     const deflate = t.argc > 3 and arg(t, 3) != rt.FALSE;
-    const bytes = os.readFile(path) orelse
+    // read 64 KB at a time, as the JVM
+    const f = os.openRead(path) orelse
         return raise(t, std.fmt.allocPrint(pa, "zip-add-file-entry: io failure: {s}", .{path}) catch rt.oom(), &.{});
-    defer pa.free(bytes);
+    defer os.closeFile(f);
     const ms: i64 = if (os.modificationTime(path)) |ns| @intCast(@divTrunc(ns, 1_000_000)) else nowMs();
     z.finishPending() catch |e| return zipError(t, "zip-add-file-entry", e);
-    z.writer.add(name, bytes, ms, if (deflate) 8 else 0) catch |e| return zipError(t, "zip-add-file-entry", e);
+    z.writer.addFile(name, f, ms, if (deflate) 8 else 0) catch |e| return zipError(t, "zip-add-file-entry", e);
     return rt.UNSPEC;
 }
 pub const @"%zip-add-file-entry" = WN("zip-add-file-entry", zipAddFileEntry, 3, 4);

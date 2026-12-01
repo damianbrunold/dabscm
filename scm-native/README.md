@@ -621,6 +621,11 @@ native `scmc`.
   first, and every JSON object stayed until the reader and all its objects were
   unreachable: 1 GB for a 97 MB file of a million objects, 106 MB now;
   `tests/jsonstream.scm`, `tests/xmlstream.scm`).
+- **Zip input reads from the file, as the JVM's `ZipFile`:** `open-input-zip-file` reads
+  the central directory, an entry is read when it is asked for, `zip-extract-entry`
+  writes 64 KB at a time (and deletes the file when the entry is larger than its limit,
+  as the JVM), `zip-add-file-entry` reads its file 64 KB at a time (before 2.32.6, the
+  whole archive, entry or file was in memory; `tests/zipinput.scm`).
 - **Zip output streams, as the JVM's `ZipOutputStream`:** an entry written through a port
   (`zip-add-text-entry`, `zip-add-binary-entry`) is compressed whenever its port has 64 KB
   buffered, and the archive of `open-output-zip-file` goes to its file as it is written.

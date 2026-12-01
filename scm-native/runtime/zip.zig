@@ -31,55 +31,123 @@ pub const Entry = struct {
     offset: u64, // of the local header
 };
 
+/// A zip archive read from its file, as Java's ZipFile: the central
+/// directory is read when it is opened, an entry when it is asked for, so
+/// a large archive is not held whole
 pub const Reader = struct {
-    bytes: []const u8,
+    file: os.File,
     entries: []Entry,
+    /// the entries' names
+    names: []u8,
 
     pub fn find(r: *const Reader, name: []const u8) ?*const Entry {
         for (r.entries) |*e| if (std.mem.eql(u8, e.name, name)) return e;
         return null;
     }
 
+    /// The offset of e's data
+    fn dataStart(r: *const Reader, e: *const Entry) Error!u64 {
+        var h: [30]u8 = undefined;
+        if ((os.readAt(r.file, &h, e.offset) orelse 0) != 30 or u32At(&h, 0) != 0x04034b50) return error.BadZip;
+        return e.offset + 30 + u16At(&h, 26) + u16At(&h, 28);
+    }
+
     /// The uncompressed contents of e
     pub fn read(r: *const Reader, e: *const Entry) Error![]u8 {
-        const b = r.bytes;
-        if (e.offset + 30 > b.len or u32At(b, @intCast(e.offset)) != 0x04034b50) return error.BadZip;
-        const o: usize = @intCast(e.offset);
-        const start = o + 30 + u16At(b, o + 26) + u16At(b, o + 28);
-        if (start + e.csize > b.len) return error.BadZip;
-        const raw = b[start .. start + @as(usize, @intCast(e.csize))];
-        return switch (e.method) {
-            0 => pa.dupe(u8, raw) catch error.OutOfMemory,
-            8 => compress.decompress(raw, .raw) catch |err| switch (err) {
-                error.OutOfMemory => error.OutOfMemory,
-                error.BadData => error.BadData,
+        const start = try r.dataStart(e);
+        const raw = pa.alloc(u8, @intCast(e.csize)) catch return error.OutOfMemory;
+        if ((os.readAt(r.file, raw, start) orelse 0) != raw.len) {
+            pa.free(raw);
+            return error.BadZip;
+        }
+        switch (e.method) {
+            0 => return raw,
+            8 => {
+                defer pa.free(raw);
+                return compress.decompress(raw, .raw) catch |err| switch (err) {
+                    error.OutOfMemory => error.OutOfMemory,
+                    error.BadData => error.BadData,
+                };
             },
-            else => error.BadData,
-        };
+            else => {
+                pa.free(raw);
+                return error.BadData;
+            },
+        }
+    }
+
+    /// Pass the uncompressed contents of e to sink piece by piece (64 KB
+    /// of the file at a time); sink returns false to stop
+    pub fn stream(r: *const Reader, e: *const Entry, ctx: anytype, comptime sink: fn (@TypeOf(ctx), []const u8) bool) Error!void {
+        if (e.method != 0 and e.method != 8) return error.BadData;
+        var pos = try r.dataStart(e);
+        var left = e.csize;
+        var z: ?compress.Inflater = if (e.method == 8) compress.Inflater.init(true) catch return error.OutOfMemory else null;
+        defer if (z) |*d| d.deinit();
+        var buf: [65536]u8 = undefined;
+        while (left > 0) {
+            const want: usize = @intCast(@min(left, buf.len));
+            if ((os.readAt(r.file, buf[0..want], pos) orelse 0) != want) return error.BadZip;
+            pos += want;
+            left -= want;
+            if (z) |*d| {
+                const out = try d.inflate(buf[0..want]);
+                defer if (out.len > 0) pa.free(out);
+                if (out.len > 0 and !sink(ctx, out)) return;
+                if (d.ended) return;
+            } else if (!sink(ctx, buf[0..want])) return;
+        }
+    }
+
+    pub fn close(r: *Reader) void {
+        os.closeFile(r.file);
+        pa.free(r.entries);
+        pa.free(r.names);
     }
 };
 
-pub fn open(bytes: []const u8) Error!Reader {
-    if (bytes.len < 22) return error.BadZip;
-    // the end of central directory record, at most 64 KiB of comment before the end
-    var i = bytes.len - 22;
-    const stop = if (bytes.len > 22 + 65535) bytes.len - 22 - 65535 else 0;
+/// Open the zip archive f (closed on an error)
+pub fn open(f: os.File) Error!Reader {
+    errdefer os.closeFile(f);
+    const size = os.fileLength(f) orelse return error.BadZip;
+    if (size < 22) return error.BadZip;
+    // the end of central directory record, at most 64 KiB of comment before
+    // the end, and the zip64 locator before it
+    const tail_len: usize = @intCast(@min(size, 22 + 65535 + 20));
+    const tail = pa.alloc(u8, tail_len) catch return error.OutOfMemory;
+    defer pa.free(tail);
+    const tail_off = size - tail_len;
+    if ((os.readAt(f, tail, tail_off) orelse 0) != tail_len) return error.BadZip;
+    var i = tail_len - 22;
+    const stop = if (tail_len > 22 + 65535) tail_len - 22 - 65535 else 0;
     while (true) : (i -= 1) {
-        if (u32At(bytes, i) == 0x06054b50) break;
+        if (u32At(tail, i) == 0x06054b50) break;
         if (i == stop) return error.BadZip;
     }
-    var count: u64 = u16At(bytes, i + 10);
-    var cd_off: u64 = u32At(bytes, i + 16);
+    var count: u64 = u16At(tail, i + 10);
+    var cd_size: u64 = u32At(tail, i + 12);
+    var cd_off: u64 = u32At(tail, i + 16);
     // zip64: the locator before the record points at the zip64 record
-    if (i >= 20 and u32At(bytes, i - 20) == 0x07064b50) {
-        const z = u64At(bytes, i - 20 + 8);
-        if (z + 56 <= bytes.len and u32At(bytes, @intCast(z)) == 0x06064b50) {
-            count = u64At(bytes, @intCast(z + 32));
-            cd_off = u64At(bytes, @intCast(z + 48));
+    if (i >= 20 and u32At(tail, i - 20) == 0x07064b50) {
+        const z = u64At(tail, i - 20 + 8);
+        var rec: [56]u8 = undefined;
+        if (z + 56 <= size and (os.readAt(f, &rec, z) orelse 0) == 56 and u32At(&rec, 0) == 0x06064b50) {
+            count = u64At(&rec, 32);
+            cd_size = u64At(&rec, 40);
+            cd_off = u64At(&rec, 48);
         }
     }
+    if (cd_off + cd_size > size) return error.BadZip;
+    const bytes = pa.alloc(u8, @intCast(cd_size)) catch return error.OutOfMemory;
+    defer pa.free(bytes);
+    if ((os.readAt(f, bytes, cd_off) orelse 0) != bytes.len) return error.BadZip;
     var entries: std.ArrayList(Entry) = .empty;
-    var p: usize = @intCast(cd_off);
+    errdefer entries.deinit(pa);
+    var names: std.ArrayList(u8) = .empty;
+    errdefer names.deinit(pa);
+    var name_at: std.ArrayList(usize) = .empty; // each entry's name in names
+    defer name_at.deinit(pa);
+    var p: usize = 0;
     var n: u64 = 0;
     while (n < count) : (n += 1) {
         if (p + 46 > bytes.len or u32At(bytes, p) != 0x02014b50) return error.BadZip;
@@ -88,12 +156,14 @@ pub fn open(bytes: []const u8) Error!Reader {
         const comment_len = u16At(bytes, p + 32);
         if (p + 46 + name_len + extra_len > bytes.len) return error.BadZip;
         var e = Entry{
-            .name = bytes[p + 46 .. p + 46 + name_len],
+            .name = "", // in names, below
             .method = u16At(bytes, p + 10),
             .csize = u32At(bytes, p + 20),
             .usize = u32At(bytes, p + 24),
             .offset = u32At(bytes, p + 42),
         };
+        name_at.append(pa, names.items.len) catch return error.OutOfMemory;
+        names.appendSlice(pa, bytes[p + 46 .. p + 46 + name_len]) catch return error.OutOfMemory;
         // zip64 extended information: the fields that are 0xFFFFFFFF, in order
         var x = p + 46 + name_len;
         const xend = x + extra_len;
@@ -117,7 +187,12 @@ pub fn open(bytes: []const u8) Error!Reader {
         entries.append(pa, e) catch return error.OutOfMemory;
         p += 46 + name_len + extra_len + comment_len;
     }
-    return .{ .bytes = bytes, .entries = entries.toOwnedSlice(pa) catch return error.OutOfMemory };
+    const all = names.toOwnedSlice(pa) catch return error.OutOfMemory;
+    for (entries.items, name_at.items, 0..) |*e, at, k| {
+        const end = if (k + 1 < name_at.items.len) name_at.items[k + 1] else all.len;
+        e.name = all[at..end];
+    }
+    return .{ .file = f, .entries = entries.toOwnedSlice(pa) catch return error.OutOfMemory, .names = all };
 }
 
 // --- writing --------------------------------------------------------------------------
@@ -234,6 +309,46 @@ pub const Writer = struct {
         w.out.appendSlice(pa, packed_bytes) catch return error.OutOfMemory;
         if (method == 8) try w.dataDescriptor(crc, packed_bytes.len, contents.len);
         try w.addCentral(name, ms, method, crc, packed_bytes.len, contents.len, offset);
+        try w.spill();
+    }
+
+    /// Add the file f as an entry, read 64 KB at a time (as the JVM's
+    /// zip-add-file-entry): deflated piece by piece, or stored after a
+    /// first pass for its CRC and size
+    pub fn addFile(w: *Writer, name: []const u8, f: os.File, ms: i64, method: u16) Error!void {
+        var buf: [65536]u8 = undefined;
+        if (method == 8) {
+            try w.begin(name, ms);
+            var at: u64 = 0;
+            while (true) {
+                const n = os.readAt(f, &buf, at) orelse return error.BadData;
+                if (n == 0) break;
+                try w.feed(buf[0..n]);
+                at += n;
+                if (n < buf.len) break;
+            }
+            return w.end();
+        }
+        var crc: u32 = 0;
+        var size: u64 = 0;
+        while (true) {
+            const n = os.readAt(f, &buf, size) orelse return error.BadData;
+            if (n == 0) break;
+            crc = compress.crc32Update(crc, buf[0..n]);
+            size += n;
+            if (n < buf.len) break;
+        }
+        const offset = w.pos();
+        try w.localHeader(name, ms, 0, crc, size, size);
+        var at: u64 = 0;
+        while (at < size) {
+            const want: usize = @intCast(@min(size - at, buf.len));
+            if ((os.readAt(f, buf[0..want], at) orelse 0) != want) return error.BadData;
+            w.out.appendSlice(pa, buf[0..want]) catch return error.OutOfMemory;
+            try w.spill();
+            at += want;
+        }
+        try w.addCentral(name, ms, 0, crc, size, size, offset);
         try w.spill();
     }
 
