@@ -111,11 +111,19 @@ pub const @"%md5-hash" = WN("md5-hash", md5Hash, 1, 1);
 
 fn sha256File(t: *Thread) Err!Word {
     const path = data.toUtf8(try P.stringArg(t, 0));
-    const bytes = os.readFile(path) orelse
+    // 64 KB at a time, as the JVM
+    const f = os.openRead(path) orelse
         return raise(t, msg("sha256-file: {s}", .{path}), &.{});
-    defer pa.free(bytes);
+    defer os.closeFile(f);
+    var h = crypto.hash.sha2.Sha256.init(.{});
+    var buf: [65536]u8 = undefined;
+    while (true) {
+        const n = os.readSome(f, &buf);
+        if (n == 0) break;
+        h.update(buf[0..n]);
+    }
     var out: [32]u8 = undefined;
-    crypto.hash.sha2.Sha256.hash(bytes, &out, .{});
+    h.final(&out);
     return bytesResult(t, &out);
 }
 pub const @"%sha256-file" = WN("sha256-file", sha256File, 1, 1);

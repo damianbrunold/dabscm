@@ -628,7 +628,8 @@ native `scmc`.
   whole archive, entry or file was in memory; `tests/zipinput.scm`).
 - **`'deflate` output file ports compress as they flush,** as Java's
   `DeflaterOutputStream`, not their whole text when they are closed (before 2.32.7;
-  `tests/deflatestream.scm`).
+  `tests/deflatestream.scm`). `sha256-file` reads 64 KB at a time (before 2.32.8, the
+  whole file).
 - **Zip output streams, as the JVM's `ZipOutputStream`:** an entry written through a port
   (`zip-add-text-entry`, `zip-add-binary-entry`) is compressed whenever its port has 64 KB
   buffered, and the archive of `open-output-zip-file` goes to its file as it is written.
