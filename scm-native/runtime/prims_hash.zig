@@ -152,10 +152,27 @@ fn same(a: Word, b: Word, m: Mode) bool {
     };
 }
 
-/// Rehash a table whose identity hashes may have changed
+/// Rehashes after a collection are serialized: a table only read by several
+/// threads (built first, then shared) is still rewritten by the first lookup
+/// after each collection, and two threads relinking the same chains at once
+/// can leave a cycle that a lookup then follows forever. A thread waiting
+/// here is not at a safepoint, but the holder does not allocate or stop, so
+/// no collection is needed before it lets go.
+var rehash_lock: std.Io.Mutex = .init;
+
+/// Rehash a table whose identity hashes may have changed. The epoch is
+/// stored last (release) and loaded first (acquire): a thread that sees the
+/// current epoch, or the flag without F_MOVABLE, also sees the rehashed
+/// chains.
 fn refresh(t: *Thread, h: Word) void {
     const s = slots(h);
-    if (unfix(s[5]) & F_MOVABLE == 0 or s[4] == fix(@intCast(rt.gc_epoch))) return;
+    const epoch = fix(@intCast(rt.gc_epoch));
+    if (@atomicLoad(Word, &s[4], .acquire) == epoch) return;
+    if (unfix(@atomicLoad(Word, &s[5], .acquire)) & F_MOVABLE == 0) return;
+    rehash_lock.lockUncancelable(rt.os.io);
+    defer rehash_lock.unlock(rt.os.io);
+    // another thread may have rehashed it meanwhile
+    if (s[4] == epoch or unfix(s[5]) & F_MOVABLE == 0) return;
     rehashInto(t, h, buckets(h));
 }
 
@@ -190,8 +207,9 @@ fn rehashInto(t: *Thread, h: Word, nb: Word) void {
     }
     s[2] = nb;
     rt.barrier(t, h, nb);
-    s[4] = fix(@intCast(rt.gc_epoch));
-    s[5] = fix((unfix(s[5]) & ~F_MOVABLE) | (if (movable) F_MOVABLE else 0));
+    // the flag, then the epoch, after the chains (see refresh)
+    @atomicStore(Word, &s[5], fix((unfix(s[5]) & ~F_MOVABLE) | (if (movable) F_MOVABLE else 0)), .release);
+    @atomicStore(Word, &s[4], fix(@intCast(rt.gc_epoch)), .release);
 }
 
 /// The entry (key . value) for key, or null

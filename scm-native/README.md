@@ -623,6 +623,12 @@ native `scmc`.
 - **Collections stop the world:**
   - every procedure entry and loop head is a safepoint;
   - a thread in a blocking call (a read, accept, sleep, or wait) counts as stopped.
+- **Hash tables read by several threads:** a table whose keys hash by identity (lists,
+  vectors, records and the like in an `eq?` or `eqv?` table) is rehashed by its first use
+  after a collection, as a lookup. These rehashes take a lock, so threads may share a
+  table they only read, as on the JVM (`tests/sharedtable.scm`; before 2.32.2 two threads
+  rehashing it at once could corrupt its chains and loop forever). Writes from several
+  threads at once still need the program's own mutex, as on the JVM.
 - **The HTTP server** serves each connection on a thread, with `max-threads` at once,
   `max-queued` waiting and 503 beyond, as the JVM's pool.
 
