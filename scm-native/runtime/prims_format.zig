@@ -245,22 +245,9 @@ pub const @"%read-chars" = WN("read-chars", readChars, 1, 2);
 /// 0-based; "{string}" for string ports
 fn portPosition(t: *Thread) Err!Word {
     const p = ports.get(arg(t, 0)) orelse return P.argTypeError(t);
-    var line: i64 = 1;
-    var col: i64 = 0;
-    const consumed = p.in.items[0..@min(p.pos, p.in.items.len)];
-    var i: usize = 0;
-    while (i < consumed.len) {
-        const b = consumed[i];
-        if (b == '\n') {
-            line += 1;
-            col = 0;
-            i += 1;
-        } else {
-            const len = std.unicode.utf8ByteSequenceLength(b) catch 1;
-            col += 1;
-            i += len;
-        }
-    }
+    const lc = p.lineColumn();
+    const line = lc.line;
+    const col = lc.col;
     const name = p.name;
     t.reserve(data.stringWords(name.len, true) + 9);
     const s = data.heapStringUtf8(t, name);

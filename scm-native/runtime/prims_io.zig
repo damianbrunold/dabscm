@@ -327,26 +327,18 @@ fn fileOptions(t: *Thread) FileOptions {
 
 fn openInput(t: *Thread, binary: bool) Err!Word {
     const name = data.toUtf8Owned(try P.stringArg(t, 0)); // the port's name
-    var bytes = rt.os.readFile(name) orelse {
+    // the file is read as the port is read (ports.Source), as the JVM's
+    // streams: a large file is not held whole
+    const o: FileOptions = if (binary) .{} else fileOptions(t);
+    const src = ports.Source.open(name, if (binary) null else o.enc, !o.deflate, o.deflate) orelse {
         pa.free(name);
         return fileError(t, "cannot open file", arg(t, 0));
     };
-    if (!binary) {
-        const o = fileOptions(t);
-        if (o.deflate) {
-            const z = @import("compress.zig");
-            const raw = z.decompress(bytes, .raw) catch {
-                pa.free(bytes);
-                pa.free(name);
-                return fileError(t, "open-input-file: io error", arg(t, 0));
-            };
-            pa.free(bytes);
-            bytes = raw;
-        }
-        bytes = ports.decodeText(bytes, o.enc, !o.deflate);
-    }
+    // its buffers (64 KB each) and its file stay until it is closed or
+    // collected: many ports left open ask for a collection
+    rt.externalAlloc(t, 2 * 65536);
     const p = ports.newPort(.file_in, binary);
-    p.in = .fromOwnedSlice(bytes);
+    p.src = src;
     p.name = name;
     p.name_owned = true;
     t.reserve(2);

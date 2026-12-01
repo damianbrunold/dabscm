@@ -204,6 +204,27 @@ pub fn newThread() *Thread {
     return t;
 }
 
+/// C memory that heap objects hold and the collector frees with them (the
+/// buffers and files of input ports left open, the arenas of JSON objects):
+/// the collector does not see it, so a program making many such objects
+/// asks for a collection every 64 MB of it (and a major one, which frees
+/// those already old, every 512 MB), as the JVM's heap fills with them
+var external_since: usize = 0;
+var external_since_major: usize = 0;
+
+pub fn externalAlloc(t: *Thread, n: usize) void {
+    lockHeap();
+    external_since += n;
+    external_since_major += n;
+    const due = external_since >= 64 << 20;
+    if (due) {
+        external_since = 0;
+        if (external_since_major >= 512 << 20) major_requested = true;
+    }
+    unlockHeap();
+    if (due) @atomicStore(u8, &t.gc_requested, 1, .monotonic);
+}
+
 /// An object of n words (header included) that is not moved by the GC;
 /// allocating it never collects, so it is safe anywhere.
 pub fn allocLarge(t: *Thread, n: usize) [*]Word {
@@ -1158,6 +1179,7 @@ fn major(t: *Thread) void {
     major_count += 1;
     major_requested = false;
     large_since_major = 0;
+    external_since_major = 0;
     const pa = std.heap.c_allocator;
     // the old space for everything live: as large as both spaces (the whole
     // nurseries: their flonum areas too)

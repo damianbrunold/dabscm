@@ -607,6 +607,14 @@ native `scmc`.
   socket object; the connection is freed when the socket and its ports are all gone, so a
   port kept without its socket still works. A JSON reader's tokens and objects are in one
   arena, freed when the reader and every object read from it are gone.
+- **File input ports read their file as they are read, as the JVM's streams:** 64 KB at
+  a time, inflated (`'deflate`) and decoded (Latin-1, UTF-16) piece by piece, and what was
+  read is dropped but for a few bytes the reader may go back over. So reading a large
+  file line by line, or sending one with `make-http-file-response`, needs no memory of
+  its size (before 2.32.4, a port held the whole file until it was closed: 380 MB to read
+  a 380 MB file, 9 MB now; `tests/filestream.scm`). Standard input and socket ports drop
+  what was read the same way. Compressed data that is not valid ends the text there
+  (the JVM raises an error at that read; before 2.32.4, `open-input-file` did).
 - **Zip output streams, as the JVM's `ZipOutputStream`:** an entry written through a port
   (`zip-add-text-entry`, `zip-add-binary-entry`) is compressed whenever its port has 64 KB
   buffered, and the archive of `open-output-zip-file` goes to its file as it is written.

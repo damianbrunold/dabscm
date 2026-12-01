@@ -145,6 +145,16 @@ pub fn readFile(path: []const u8) ?[]u8 {
     return list.items;
 }
 
+/// A file opened for reading (with readSome)
+pub fn openRead(path: []const u8) ?File {
+    return std.Io.Dir.cwd().openFile(io, path, .{}) catch null;
+}
+
+/// Up to buf.len bytes of f; 0 at its end (or on an error)
+pub fn readSome(f: File, buf: []u8) usize {
+    return f.readStreaming(io, &.{buf}) catch 0;
+}
+
 pub fn createFile(path: []const u8) ?File {
     return std.Io.Dir.cwd().createFile(io, path, .{}) catch null;
 }

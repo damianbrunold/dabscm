@@ -17,10 +17,19 @@ pub const Port = struct {
     kind: Kind,
     binary: bool,
     open: bool = true,
-    /// input: the bytes read so far (all of them for string and file ports)
+    /// input: the bytes read so far (all of them for string ports; a file,
+    /// stdin or socket port drops what was read, keeping `lookbehind`
+    /// bytes, see compact)
     in: std.ArrayList(u8) = .empty,
     pos: usize = 0,
     eof: bool = false,
+    /// the bytes dropped before in.items[0], and the line (1-based) and
+    /// column (characters) at in.items[0], for mark and port-position
+    base: u64 = 0,
+    base_line: i64 = 1,
+    base_col: i64 = 0,
+    /// a file input port: its file is read (inflated, decoded) as needed
+    src: ?*Source = null,
     /// output
     out: std.ArrayList(u8) = .empty,
     file: ?os.File = null,
@@ -95,38 +104,76 @@ pub const Port = struct {
             }
             return true;
         }
-        if (p.kind == .net_in) {
-            // a socket: the bytes consumed are dropped
-            if (p.pos > 0 and p.pos == p.in.items.len) {
-                p.in.clearRetainingCapacity();
-                p.pos = 0;
-            }
-            while (p.pos + n > p.in.items.len) {
-                if (p.eof) return false;
-                var buf: [8192]u8 = undefined;
-                const got = p.conn.?.portRead(&buf);
-                if (got == 0) {
-                    p.eof = true;
-                    return false;
-                }
-                p.in.appendSlice(pa, buf[0..got]) catch rt.oom();
-            }
-            return true;
-        }
         while (p.pos + n > p.in.items.len) {
-            if (p.kind != .stdin or p.eof) return false;
-            var buf: [4096]u8 = undefined;
-            const got = os.readStdin(&buf);
-            if (got == 0) {
+            if (p.eof) return false;
+            switch (p.kind) {
+                .net_in, .stdin, .file_in => {},
+                else => return false, // string ports have everything
+            }
+            p.compact();
+            const more = switch (p.kind) {
+                .net_in => blk: {
+                    var buf: [8192]u8 = undefined;
+                    const got = p.conn.?.portRead(&buf);
+                    p.in.appendSlice(pa, buf[0..got]) catch rt.oom();
+                    break :blk got > 0;
+                },
+                .stdin => blk: {
+                    var buf: [4096]u8 = undefined;
+                    const got = os.readStdin(&buf);
+                    p.in.appendSlice(pa, buf[0..got]) catch rt.oom();
+                    break :blk got > 0;
+                },
+                else => if (p.src) |src| src.readMore(&p.in) else false,
+            };
+            if (!more) {
                 p.eof = true;
                 return false;
             }
-            p.in.appendSlice(pa, buf[0..got]) catch rt.oom();
         }
         return true;
     }
 
+    /// The bytes kept before the read position when a port drops what was
+    /// read: the reader goes back a character or two (mark, reset)
+    const lookbehind = 64;
+
+    /// Drop what was read (but `lookbehind` bytes), once 64 KB were read,
+    /// so a large file, stdin or socket is not held whole (the JVM streams
+    /// them); the line and column at the new start are kept
+    fn compact(p: *Port) void {
+        if (p.pos < 65536) return;
+        var drop = p.pos - lookbehind;
+        // at a character's first byte, so that columns count characters
+        while (drop > 0 and p.in.items[drop] & 0xc0 == 0x80) drop -= 1;
+        const lc = lineCol(p.in.items[0..drop], p.base_line, p.base_col);
+        p.base_line = lc.line;
+        p.base_col = lc.col;
+        const rest = p.in.items.len - drop;
+        std.mem.copyForwards(u8, p.in.items[0..rest], p.in.items[drop..]);
+        p.in.items.len = rest;
+        p.base += drop;
+        p.pos -= drop;
+    }
+
+    /// The read position, to go back to with reset (a few bytes at most)
+    pub fn mark(p: *const Port) u64 {
+        return p.base + p.pos;
+    }
+
+    pub fn reset(p: *Port, m: u64) void {
+        p.pos = @intCast(m - p.base);
+    }
+
+    /// The line (1-based) and column (characters, 0-based) of the read
+    /// position (port-position)
+    pub fn lineColumn(p: *const Port) struct { line: i64, col: i64 } {
+        const lc = lineCol(p.in.items[0..@min(p.pos, p.in.items.len)], p.base_line, p.base_col);
+        return .{ .line = lc.line, .col = lc.col };
+    }
+
     pub fn peekByte(p: *Port) ?u8 {
+        if (p.pos < p.in.items.len) return p.in.items[p.pos];
         if (!p.fill(1)) return null;
         return p.in.items[p.pos];
     }
@@ -139,6 +186,7 @@ pub const Port = struct {
 
     /// The next character and its length in bytes
     fn decode(p: *Port) ?struct { cp: u21, len: usize } {
+        if (p.pos < p.in.items.len and p.in.items[p.pos] < 0x80) return .{ .cp = p.in.items[p.pos], .len = 1 };
         if (!p.fill(1)) return null;
         const b0 = p.in.items[p.pos];
         const len = std.unicode.utf8ByteSequenceLength(b0) catch 1;
@@ -248,6 +296,10 @@ pub const Port = struct {
         p.flush();
         if (p.file) |f| os.closeFile(f);
         p.file = null;
+        if (p.src) |src| {
+            src.deinit();
+            p.src = null;
+        }
         p.open = false;
         // the buffers: a file input port holds the whole (inflated) file;
         // the port object itself stays (it is not collected), so without
@@ -319,53 +371,160 @@ fn unit(out: *std.ArrayList(u8), u: u16, le: bool) void {
 /// as characters, UTF-16 with its byte order mark (else big endian) for
 /// utf16, unpaired surrogates as U+FFFD; utf8 without a byte order mark
 /// when strip_bom (as Java's reader of a file that is not deflated)
-pub fn decodeText(bytes: []u8, enc: Encoding, strip_bom: bool) []u8 {
-    switch (enc) {
-        .utf8 => {
-            if (strip_bom and bytes.len >= 3 and bytes[0] == 0xef and bytes[1] == 0xbb and bytes[2] == 0xbf) {
-                const rest = pa.dupe(u8, bytes[3..]) catch rt.oom();
-                pa.free(bytes);
-                return rest;
-            }
-            return bytes;
-        },
-        .latin1 => {
-            var out: std.ArrayList(u8) = .empty;
-            out.ensureTotalCapacity(pa, bytes.len) catch rt.oom();
-            for (bytes) |b| appendCp(&out, b);
-            pa.free(bytes);
-            return out.toOwnedSlice(pa) catch rt.oom();
-        },
-        else => {
-            var le = enc == .utf16le;
-            var i: usize = 0;
-            if (enc == .utf16 and bytes.len >= 2) {
-                if (bytes[0] == 0xfe and bytes[1] == 0xff) {
-                    i = 2;
-                } else if (bytes[0] == 0xff and bytes[1] == 0xfe) {
-                    i = 2;
-                    le = true;
-                }
-            }
-            var out: std.ArrayList(u8) = .empty;
-            while (i + 1 < bytes.len) : (i += 2) {
-                const u: u32 = if (le) @as(u32, bytes[i]) | (@as(u32, bytes[i + 1]) << 8) else (@as(u32, bytes[i]) << 8) | bytes[i + 1];
-                if (u >= 0xd800 and u < 0xdc00 and i + 3 < bytes.len) {
-                    const v: u32 = if (le) @as(u32, bytes[i + 2]) | (@as(u32, bytes[i + 3]) << 8) else (@as(u32, bytes[i + 2]) << 8) | bytes[i + 3];
-                    if (v >= 0xdc00 and v < 0xe000) {
-                        appendCp(&out, 0x10000 + ((u - 0xd800) << 10) + (v - 0xdc00));
-                        i += 2;
-                        continue;
-                    }
-                }
-                appendCp(&out, if (u >= 0xd800 and u < 0xe000) 0xfffd else u);
-            }
-            if (i < bytes.len) appendCp(&out, 0xfffd); // an odd last byte
-            pa.free(bytes);
-            return out.toOwnedSlice(pa) catch rt.oom();
-        },
+/// line and column after the UTF-8 text b, from line and col
+fn lineCol(b: []const u8, line0: i64, col0: i64) struct { line: i64, col: i64 } {
+    var line = line0;
+    var col = col0;
+    var i: usize = 0;
+    while (i < b.len) {
+        const c = b[i];
+        if (c == '\n') {
+            line += 1;
+            col = 0;
+            i += 1;
+        } else {
+            const len = std.unicode.utf8ByteSequenceLength(c) catch 1;
+            col += 1;
+            i += len;
+        }
     }
+    return .{ .line = line, .col = col };
 }
+
+/// The text of a file in an encoding, as UTF-8, piece by piece: the bytes
+/// a piece ends in that belong to the next character are kept for it
+pub const Decoder = struct {
+    /// null: binary (the bytes as they are)
+    enc: ?Encoding,
+    /// a UTF-8 byte order mark at the start is dropped
+    strip_bom: bool,
+    le: bool = false,
+    started: bool = false,
+    carry: [4]u8 = undefined,
+    carry_len: usize = 0,
+
+    pub fn decode(d: *Decoder, bytes: []const u8, final: bool, out: *std.ArrayList(u8)) void {
+        const enc = d.enc orelse return out.appendSlice(pa, bytes) catch rt.oom();
+        var joined: std.ArrayList(u8) = .empty;
+        defer joined.deinit(pa);
+        var b = bytes;
+        if (d.carry_len > 0) {
+            joined.appendSlice(pa, d.carry[0..d.carry_len]) catch rt.oom();
+            joined.appendSlice(pa, bytes) catch rt.oom();
+            b = joined.items;
+            d.carry_len = 0;
+        }
+        if (!d.started) {
+            // the byte order mark needs the first bytes
+            const need: usize = switch (enc) {
+                .utf8 => if (d.strip_bom) 3 else 0,
+                .utf16 => 2,
+                else => 0,
+            };
+            if (b.len < need and !final) return d.keep(b);
+            d.started = true;
+            d.le = enc == .utf16le;
+            if (enc == .utf8 and d.strip_bom and b.len >= 3 and b[0] == 0xef and b[1] == 0xbb and b[2] == 0xbf) b = b[3..];
+            if (enc == .utf16 and b.len >= 2) {
+                if (b[0] == 0xfe and b[1] == 0xff) {
+                    b = b[2..];
+                } else if (b[0] == 0xff and b[1] == 0xfe) {
+                    b = b[2..];
+                    d.le = true;
+                }
+            }
+        }
+        switch (enc) {
+            .utf8 => out.appendSlice(pa, b) catch rt.oom(),
+            .latin1 => {
+                out.ensureUnusedCapacity(pa, b.len) catch rt.oom();
+                for (b) |x| appendCp(out, x);
+            },
+            else => {
+                const le = d.le;
+                var i: usize = 0;
+                while (i + 1 < b.len) : (i += 2) {
+                    const u: u32 = if (le) @as(u32, b[i]) | (@as(u32, b[i + 1]) << 8) else (@as(u32, b[i]) << 8) | b[i + 1];
+                    if (u >= 0xd800 and u < 0xdc00) {
+                        if (i + 3 < b.len) {
+                            const v: u32 = if (le) @as(u32, b[i + 2]) | (@as(u32, b[i + 3]) << 8) else (@as(u32, b[i + 2]) << 8) | b[i + 3];
+                            if (v >= 0xdc00 and v < 0xe000) {
+                                appendCp(out, 0x10000 + ((u - 0xd800) << 10) + (v - 0xdc00));
+                                i += 2;
+                                continue;
+                            }
+                        } else if (!final) {
+                            // its low surrogate may come with the next piece
+                            return d.keep(b[i..]);
+                        }
+                    }
+                    appendCp(out, if (u >= 0xd800 and u < 0xe000) 0xfffd else u);
+                }
+                if (i < b.len) {
+                    if (final) appendCp(out, 0xfffd) else d.keep(b[i..]); // an odd last byte
+                }
+            },
+        }
+    }
+
+    fn keep(d: *Decoder, b: []const u8) void {
+        @memcpy(d.carry[0..b.len], b);
+        d.carry_len = b.len;
+    }
+};
+
+/// A file input port's source: the file, read 64 KB at a time, inflated
+/// ('deflate) and decoded into the port's buffer as it is read
+pub const Source = struct {
+    file: os.File,
+    buf: []u8,
+    inflater: ?@import("compress.zig").Inflater = null,
+    dec: Decoder,
+    done: bool = false,
+
+    pub fn open(path: []const u8, enc: ?Encoding, strip_bom: bool, deflate: bool) ?*Source {
+        const f = os.openRead(path) orelse return null;
+        const s = pa.create(Source) catch rt.oom();
+        s.* = .{
+            .file = f,
+            .buf = pa.alloc(u8, 65536) catch rt.oom(),
+            .dec = .{ .enc = enc, .strip_bom = strip_bom },
+        };
+        if (deflate) s.inflater = @import("compress.zig").Inflater.init(true) catch rt.oom();
+        return s;
+    }
+
+    /// Append the next decoded bytes to in; false at the end of the file
+    /// (nothing appended). Compressed data that is not valid ends the text
+    /// there (the JVM raises an error at that read).
+    pub fn readMore(s: *Source, in: *std.ArrayList(u8)) bool {
+        const before = in.items.len;
+        while (!s.done and in.items.len == before) {
+            const got = os.readSome(s.file, s.buf);
+            if (got == 0) {
+                s.done = true;
+                s.dec.decode(&.{}, true, in);
+                break;
+            }
+            if (s.inflater) |*z| {
+                const raw = z.inflate(s.buf[0..got]) catch blk: {
+                    s.done = true;
+                    break :blk &.{};
+                };
+                defer if (raw.len > 0) pa.free(raw);
+                s.dec.decode(raw, s.done, in);
+            } else s.dec.decode(s.buf[0..got], false, in);
+        }
+        return in.items.len > before;
+    }
+
+    pub fn deinit(s: *Source) void {
+        os.closeFile(s.file);
+        if (s.inflater) |*z| z.deinit();
+        pa.free(s.buf);
+        pa.destroy(s);
+    }
+};
 
 fn appendCp(out: *std.ArrayList(u8), cp: u32) void {
     var b: [4]u8 = undefined;

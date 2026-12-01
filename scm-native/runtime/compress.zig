@@ -205,3 +205,41 @@ pub fn crc32(data: []const u8) u32 {
 pub fn crc32Update(crc: u32, data: []const u8) u32 {
     return @truncate(scm_zcrc32(crc, data.ptr, data.len));
 }
+
+extern fn scm_zinflate_new(raw: c_int) ?*anyopaque;
+extern fn scm_zinflate_chunk(s: *anyopaque, in: [*]const u8, inlen: usize, out: *?[*]u8, outlen: *usize, msg: *[*:0]const u8) c_int;
+extern fn scm_zinflate_free(s: *anyopaque) void;
+
+/// A raw or zlib stream inflated piece by piece (InflaterInputStream)
+pub const Inflater = struct {
+    s: *anyopaque,
+    /// the stream has ended: later input is ignored
+    ended: bool = false,
+
+    pub fn init(raw: bool) Error!Inflater {
+        return .{ .s = scm_zinflate_new(@intFromBool(raw)) orelse return error.OutOfMemory };
+    }
+
+    /// The bytes the next piece of input gives, owned by the caller (pa);
+    /// empty when there are none
+    pub fn inflate(d: *Inflater, data: []const u8) Error![]u8 {
+        if (d.ended) return &.{};
+        var out: ?[*]u8 = null;
+        var n: usize = 0;
+        var m: [*:0]const u8 = "invalid compressed data";
+        switch (scm_zinflate_chunk(d.s, data.ptr, data.len, &out, &n, &m)) {
+            -1 => {
+                last_error = std.mem.span(m);
+                return error.BadData;
+            },
+            -3 => return error.OutOfMemory,
+            1 => d.ended = true,
+            else => {},
+        }
+        return owned(out, n);
+    }
+
+    pub fn deinit(d: *Inflater) void {
+        scm_zinflate_free(d.s);
+    }
+};

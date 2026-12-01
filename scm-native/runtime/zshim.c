@@ -106,6 +106,58 @@ void scm_zstream_free(void *sp) {
     free(s);
 }
 
+/* An inflate stream fed piece by piece (InflaterInputStream). */
+void *scm_zinflate_new(int raw) {
+    z_stream *s = calloc(1, sizeof *s);
+    if (!s) return NULL;
+    if (inflateInit2(s, raw ? -MAX_WBITS : MAX_WBITS) != Z_OK) {
+        free(s);
+        return NULL;
+    }
+    return s;
+}
+
+/* Inflate the next piece of input. The output so far is malloc'ed (*out
+   NULL when there is none). Returns 0 when the input is used up, 1 at the
+   end of the stream (or when it needs a preset dictionary; the rest of the
+   input is ignored), -1 for bad data (*msg: zlib's message), -3 when out of
+   memory. */
+int scm_zinflate_chunk(void *sp, const unsigned char *in, size_t inlen, unsigned char **out,
+                       size_t *outlen, const char **msg) {
+    z_stream *s = sp;
+    size_t cap = 0, len = 0;
+    unsigned char *buf = NULL;
+    int status = 0;
+    s->next_in = (unsigned char *)in;
+    s->avail_in = (uInt)inlen;
+    for (;;) {
+        if (!grow(&buf, &cap, len + 65536)) { free(buf); return -3; }
+        s->next_out = buf + len;
+        s->avail_out = 65536;
+        int r = inflate(s, Z_NO_FLUSH);
+        len += 65536 - s->avail_out;
+        if (r == Z_STREAM_END || r == Z_NEED_DICT) { status = 1; break; }
+        if (r == Z_DATA_ERROR) {
+            *msg = s->msg ? s->msg : "invalid compressed data";
+            free(buf);
+            return -1;
+        }
+        if (r == Z_MEM_ERROR) { free(buf); return -3; }
+        if (s->avail_in == 0 && s->avail_out != 0) break;
+        if (r == Z_BUF_ERROR && s->avail_out != 0) break;
+    }
+    if (len == 0) { free(buf); buf = NULL; }
+    *out = buf;
+    *outlen = len;
+    return status;
+}
+
+void scm_zinflate_free(void *sp) {
+    z_stream *s = sp;
+    inflateEnd(s);
+    free(s);
+}
+
 /* Inflate in (raw: no zlib header). *used: the input bytes consumed.
    Returns 1 at the end of the stream, 0 when the input ended first, 2 when
    a preset dictionary is needed (the output so far is returned in all

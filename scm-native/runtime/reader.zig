@@ -91,7 +91,7 @@ pub const Reader = struct {
                 while (r.next()) |d| if (d == '\n') break;
             } else if (c == '#') {
                 // #| ... |# and #; need a second character of look-ahead
-                const save = r.port.pos;
+                const save = r.port.mark();
                 _ = r.next();
                 const d = r.peek();
                 if (d == '|') {
@@ -107,7 +107,7 @@ pub const Reader = struct {
                     // port may have dropped the bytes read)
                     if (!r.skipDirective()) return;
                 } else {
-                    r.port.pos = save;
+                    r.port.reset(save);
                     return;
                 }
             } else return;
@@ -264,7 +264,7 @@ pub const Reader = struct {
                 }
                 if (c == ')' or c == ']') return r.fail("mismatched close parenthesis");
                 if (c == '.') {
-                    const save = r.port.pos;
+                    const save = r.port.mark();
                     _ = r.next();
                     if (r.peek() == null or isDelimiter(r.peek().?)) {
                         if (items.items.len == 0) return r.fail("dot at the start of a list");
@@ -274,7 +274,7 @@ pub const Reader = struct {
                         if (r.pending != null or r.next() != close) return r.fail("expected one datum after dot");
                         return .{ .list = .{ .items = items.items, .tail = tail } };
                     }
-                    r.port.pos = save;
+                    r.port.reset(save);
                 }
             }
             const d = try r.datum();
