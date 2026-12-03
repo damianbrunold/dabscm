@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm tnef) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="read-tnef">read-tnef</a>
+  <a href="#e1" data-name="tnef-attachment-content-id">tnef-attachment-content-id</a>
+  <a href="#e2" data-name="tnef-attachment-data">tnef-attachment-data</a>
+  <a href="#e3" data-name="tnef-attachment-filename">tnef-attachment-filename</a>
+  <a href="#e4" data-name="tnef-attachment-hidden?">tnef-attachment-hidden?</a>
+  <a href="#e5" data-name="tnef-attachment-message">tnef-attachment-message</a>
+  <a href="#e6" data-name="tnef-attachment-mime-type">tnef-attachment-mime-type</a>
+  <a href="#e7" data-name="tnef-attachment?">tnef-attachment?</a>
+  <a href="#e8" data-name="tnef-attachments">tnef-attachments</a>
+  <a href="#e9" data-name="tnef-body">tnef-body</a>
+  <a href="#e10" data-name="tnef-bytes?">tnef-bytes?</a>
+  <a href="#e11" data-name="tnef-html">tnef-html</a>
+  <a href="#e12" data-name="tnef-message-class">tnef-message-class</a>
+  <a href="#e13" data-name="tnef-property">tnef-property</a>
+  <a href="#e14" data-name="tnef-subject">tnef-subject</a>
+  <a href="#e15" data-name="tnef?">tnef?</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm tnef)</span>
+</nav>
+
+<div class="lib-title scm">(scm tnef)</div>
+<p class="lib-sub">TNEF (winmail.dat) reading — the attachments and text Outlook packs inside</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-tnef.html"><code>(scm tnef)</code></a> reads TNEF (MS-OXTNEF), the <code>winmail.dat</code> that Outlook and Exchange attach to mails for other mail programs. The real attachments of such a mail are inside it, and often its formatted text too.</p>
+<p><a class="xref" href="#e0"><code>read-tnef</code></a> takes the bytes of a <code>winmail.dat</code> and gives the message: <a class="xref" href="#e14"><code>tnef-subject</code></a>, <a class="xref" href="#e12"><code>tnef-message-class</code></a>, <a class="xref" href="#e9"><code>tnef-body</code></a> (the plain text, else the HTML as text, else the text of the compressed RTF body, see <a class="xref" href="scm-rtf.html"><code>(scm rtf)</code></a>), <a class="xref" href="#e11"><code>tnef-html</code></a>, any MAPI property with <a class="xref" href="#e13"><code>tnef-property</code></a>, and <a class="xref" href="#e8"><code>tnef-attachments</code></a>: each with <a class="xref" href="#e3"><code>tnef-attachment-filename</code></a> (the long name where there is one), <code>-mime-type</code>, <code>-content-id</code>, <code>-hidden?</code>, <code>-data</code> and <code>-message</code> (an attached Outlook item, read as TNEF). A stream that was cut short gives what was read up to there.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm tnef) (scm mime))
+
+;; the attachments inside a winmail.dat attached to a mail
+(for-each (lambda (part)
+            (when (tnef-bytes? (mime-part-body part))
+              (for-each (lambda (a)
+                          (display (tnef-attachment-filename a)) (newline))
+                        (tnef-attachments (read-tnef (mime-part-body part))))))
+          (mime-message-attachments msg))</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">16 bindings</p>
+
+<div class="entry" id="e0" data-name="read-tnef">
+  <div class="entry-name">read-tnef</div>
+  <pre class="entry-doc">Syntax: (read-tnef bytevector)
+Library: (scm tnef)
+Description: Reads the TNEF stream in bytevector (a winmail.dat) and
+  returns it: the message's subject, class, bodies and MAPI properties,
+  and its attachments. Raises an error if bytevector is not TNEF; a
+  stream cut short gives what was read up to there.
+Example:
+  (map tnef-attachment-filename (tnef-attachments (read-tnef bytes)))
+  =&gt; ("Offerte.pdf" "Plan.xlsx")</pre>
+</div>
+<div class="entry" id="e1" data-name="tnef-attachment-content-id">
+  <div class="entry-name">tnef-attachment-content-id</div>
+  <pre class="entry-doc">Syntax: (tnef-attachment-content-id attachment)
+Library: (scm tnef)
+Description: Returns the content id of the attachment (an image shown in
+  the HTML body), or #f.
+Example:
+  (tnef-attachment-content-id a) =&gt; "image001.png@01DA"</pre>
+</div>
+<div class="entry" id="e2" data-name="tnef-attachment-data">
+  <div class="entry-name">tnef-attachment-data</div>
+  <pre class="entry-doc">Syntax: (tnef-attachment-data attachment)
+Library: (scm tnef)
+Description: Returns the contents of the attachment as a bytevector
+  (attAttachData, else PR_ATTACH_DATA_BIN), or #f for an attached
+  message (see tnef-attachment-message).
+Example:
+  (bytevector-length (tnef-attachment-data a)) =&gt; 48213</pre>
+</div>
+<div class="entry" id="e3" data-name="tnef-attachment-filename">
+  <div class="entry-name">tnef-attachment-filename</div>
+  <pre class="entry-doc">Syntax: (tnef-attachment-filename attachment)
+Library: (scm tnef)
+Description: Returns the file name of the attachment: the long name from
+  its properties, else the short one, else its title; or #f.
+Example:
+  (tnef-attachment-filename a) =&gt; "Offerte 2027.pdf"</pre>
+</div>
+<div class="entry" id="e4" data-name="tnef-attachment-hidden?">
+  <div class="entry-name">tnef-attachment-hidden?</div>
+  <pre class="entry-doc">Syntax: (tnef-attachment-hidden? attachment)
+Library: (scm tnef)
+Description: Returns #t if Outlook hides the attachment (an image shown
+  inside the body), else #f.
+Example:
+  (tnef-attachment-hidden? a) =&gt; #f</pre>
+</div>
+<div class="entry" id="e5" data-name="tnef-attachment-message">
+  <div class="entry-name">tnef-attachment-message</div>
+  <pre class="entry-doc">Syntax: (tnef-attachment-message attachment)
+Library: (scm tnef)
+Description: Returns the attached message of an attachment that is an
+  Outlook item stored as TNEF, read as a tnef, or #f.
+Example:
+  (tnef-subject (tnef-attachment-message a)) =&gt; "Vorgeschichte"</pre>
+</div>
+<div class="entry" id="e6" data-name="tnef-attachment-mime-type">
+  <div class="entry-name">tnef-attachment-mime-type</div>
+  <pre class="entry-doc">Syntax: (tnef-attachment-mime-type attachment)
+Library: (scm tnef)
+Description: Returns the MIME type of the attachment, or #f.
+Example:
+  (tnef-attachment-mime-type a) =&gt; "application/pdf"</pre>
+</div>
+<div class="entry" id="e7" data-name="tnef-attachment?">
+  <div class="entry-name">tnef-attachment?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e8" data-name="tnef-attachments">
+  <div class="entry-name">tnef-attachments</div>
+  <pre class="entry-doc">Syntax: (tnef-attachments tnef)
+Library: (scm tnef)
+Description: Returns the attachments of the message, in order.
+Example:
+  (map tnef-attachment-filename (tnef-attachments t)) =&gt; ("Offerte.pdf")</pre>
+</div>
+<div class="entry" id="e9" data-name="tnef-body">
+  <div class="entry-name">tnef-body</div>
+  <pre class="entry-doc">Syntax: (tnef-body tnef)
+Library: (scm tnef)
+Description: Returns the text of the message: its plain body, else its
+  HTML body as text, else the text of its compressed RTF body, else the
+  legacy attBody; "" if it has none.
+Example:
+  (tnef-body t) =&gt; "Grüezi Anna\n\nAnbei ..."</pre>
+</div>
+<div class="entry" id="e10" data-name="tnef-bytes?">
+  <div class="entry-name">tnef-bytes?</div>
+  <pre class="entry-doc">Syntax: (tnef-bytes? bytevector)
+Library: (scm tnef)
+Description: Returns #t if bytevector begins with the TNEF signature (as
+  a winmail.dat does).
+Example:
+  (tnef-bytes? (read-file-bytes "winmail.dat")) =&gt; #t</pre>
+</div>
+<div class="entry" id="e11" data-name="tnef-html">
+  <div class="entry-name">tnef-html</div>
+  <pre class="entry-doc">Syntax: (tnef-html tnef)
+Library: (scm tnef)
+Description: Returns the HTML body of the message: PR_HTML, else the
+  HTML encapsulated in its compressed RTF, or #f.
+Example:
+  (tnef-html t) =&gt; "&lt;html&gt;...&lt;/html&gt;"</pre>
+</div>
+<div class="entry" id="e12" data-name="tnef-message-class">
+  <div class="entry-name">tnef-message-class</div>
+  <pre class="entry-doc">Syntax: (tnef-message-class tnef)
+Library: (scm tnef)
+Description: Returns the message class (such as "IPM.Note"), or #f.
+Example:
+  (tnef-message-class t) =&gt; "IPM.Microsoft Mail.Note"</pre>
+</div>
+<div class="entry" id="e13" data-name="tnef-property">
+  <div class="entry-name">tnef-property</div>
+  <pre class="entry-doc">Syntax: (tnef-property tnef id)
+Library: (scm tnef)
+Description: Returns the MAPI property id of the message (as
+  msg-property of (scm outlook msg) does: a string, bytevector, number,
+  Unix seconds or boolean), or #f.
+Example:
+  (tnef-property t #x0037) =&gt; "Offerte"</pre>
+</div>
+<div class="entry" id="e14" data-name="tnef-subject">
+  <div class="entry-name">tnef-subject</div>
+  <pre class="entry-doc">Syntax: (tnef-subject tnef)
+Library: (scm tnef)
+Description: Returns the subject of the message, or #f.
+Example:
+  (tnef-subject t) =&gt; "Offerte"</pre>
+</div>
+<div class="entry" id="e15" data-name="tnef?">
+  <div class="entry-name">tnef?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

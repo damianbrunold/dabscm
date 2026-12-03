@@ -178,6 +178,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm test)`](libraries/scm-test.md) | Test framework — SRFI-64 runner with summary reporting |
 | [`(scm text layout)`](libraries/scm-text-layout.md) |  |
 | [`(scm text)`](libraries/scm-text.md) | Text processing utilities — awk, sed, grep, cut, sort, diff, and more |
+| [`(scm tnef)`](libraries/scm-tnef.md) | TNEF (winmail.dat) reading — the attachments and text Outlook packs inside |
 | [`(scm toml)`](libraries/scm-toml.md) | TOML reading and writing |
 | [`(scm truetype)`](libraries/scm-truetype.md) | TrueType font reading — glyph outlines, advances, kerning, OpenType features, text as paths |
 | [`(scm uri)`](libraries/scm-uri.md) | URI percent-encoding and decoding |

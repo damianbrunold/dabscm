@@ -316,6 +316,9 @@
      "System administration toolkit aggregating fs, archive, remote, logging, and more")
     ((scm system) . "System info, environment variables, process execution")
     ((scm templating) . "Text templating with variable substitution")
+    ((scm tnef)
+     .
+     "TNEF (winmail.dat) reading — the attachments and text Outlook packs inside")
     ((scm terminal) . "Terminal control — colors, cursor, raw mode")
     ((scm test) . "Test framework — SRFI-64 runner with summary reporting")
     ((scm text)
