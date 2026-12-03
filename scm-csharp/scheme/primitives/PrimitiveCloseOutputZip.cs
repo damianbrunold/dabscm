@@ -24,8 +24,7 @@ public class PrimitiveCloseOutputZip : Primitive
         try
         {
             ZipOutput output = (ZipOutput) Value.AsNativeValue(arguments[0]).value;
-            output.FinishEntry();
-            output.Dispose();
+            output.Close();
             return new Values();
         }
         catch (Exception e)

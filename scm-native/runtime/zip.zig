@@ -209,6 +209,9 @@ const Central = struct {
     /// the modification time in an extra field, for times MS-DOS dates
     /// cannot hold (as Java's ZipOutputStream)
     ext: Ext,
+    /// a Unix file mode: the entry is made by Unix, the mode in the high
+    /// 16 bits of its external attributes (none: made by MS-DOS, as Java)
+    mode: ?u16 = null,
 };
 
 pub const Writer = struct {
@@ -442,13 +445,18 @@ pub const Writer = struct {
         }
     }
 
+    /// Give the entry written last a Unix file mode (zip-add-file-entry's mode)
+    pub fn setLastMode(w: *Writer, mode: u16) void {
+        if (w.central.items.len > 0) w.central.items[w.central.items.len - 1].mode = mode;
+    }
+
     /// Write the central directory: the archive's bytes (with a file, they
     /// are in the file and the result is empty)
     pub fn finish(w: *Writer) Error![]const u8 {
         const cd_start = w.pos();
         for (w.central.items) |c| {
             try w.put32(0x02014b50);
-            try w.put16(version(c.method));
+            try w.put16(if (c.mode != null) 0x0300 | version(c.method) else version(c.method));
             try w.put16(version(c.method));
             try w.put16(if (c.method == 8) 0x0808 else 0x0800);
             try w.put16(c.method);
@@ -462,7 +470,7 @@ pub const Writer = struct {
             try w.put16(0);
             try w.put16(0);
             try w.put16(0);
-            try w.put32(0);
+            try w.put32(if (c.mode) |m| (@as(u32, 0x8000) | (m & 0xFFF)) << 16 else 0);
             try w.put32(@intCast(c.offset));
             w.out.appendSlice(pa, c.name) catch return error.OutOfMemory;
             try w.extraTime(c.ext);

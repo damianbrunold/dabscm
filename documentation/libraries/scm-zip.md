@@ -178,13 +178,17 @@ Example:
 ### `zip-add-file-entry`
 
 ```
-Syntax: (zip-add-file-entry zip name path [compress?])
+Syntax: (zip-add-file-entry zip name path [compress? [mode]])
 Library: (scm zip)
 Description: Adds the file at path to the ZIP archive zip as the entry named name, reading it in
   pieces, so the file may be larger than memory. The entry is stored uncompressed unless
   compress? is true: images, videos and other compressed formats gain nothing from deflating.
+  With mode, an integer such as #o755, the entry is marked as made on Unix with that file mode,
+  which unzip and 7-Zip restore on extraction (on any platform the archive is written on);
+  without it no mode is set (an entry made by MS-DOS; .NET on Unix gives it 0644).
 Example:
   (zip-add-file-entry zip "assets/video.mp4" "/var/lib/app/video.mp4")
+  (zip-add-file-entry zip "app/run" "build/run" #t #o755)
 ```
 
 ### `zip-add-stored-entry`

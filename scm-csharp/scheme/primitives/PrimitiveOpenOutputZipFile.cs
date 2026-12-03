@@ -29,7 +29,8 @@ public class PrimitiveOpenOutputZipFile : Primitive
         {
             var output = new ZipOutput
             {
-                zip = new ZipArchive(new FileStream(filename, FileMode.Create), ZipArchiveMode.Create)
+                zip = new ZipArchive(new FileStream(filename, FileMode.Create), ZipArchiveMode.Create),
+                path = filename
             };
             return new NativeValue(output);
         }

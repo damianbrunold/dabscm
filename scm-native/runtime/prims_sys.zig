@@ -1384,6 +1384,13 @@ fn zipAddFileEntry(t: *Thread) Err!Word {
     const name = try textArg(t, 1);
     const path = try textArg(t, 2);
     const deflate = t.argc > 3 and arg(t, 3) != rt.FALSE;
+    var mode: ?u16 = null;
+    if (t.argc > 4 and arg(t, 4) != rt.FALSE) {
+        const m = try intArg(t, 4);
+        if (m < 0 or m > 0o7777)
+            return raise(t, std.fmt.allocPrint(pa, "zip-add-file-entry: mode out of range: {d}", .{m}) catch rt.oom(), &.{});
+        mode = @intCast(m);
+    }
     // read 64 KB at a time, as the JVM
     const f = os.openRead(path) orelse
         return raise(t, std.fmt.allocPrint(pa, "zip-add-file-entry: io failure: {s}", .{path}) catch rt.oom(), &.{});
@@ -1391,9 +1398,10 @@ fn zipAddFileEntry(t: *Thread) Err!Word {
     const ms: i64 = if (os.modificationTime(path)) |ns| @intCast(@divTrunc(ns, 1_000_000)) else nowMs();
     z.finishPending() catch |e| return zipError(t, "zip-add-file-entry", e);
     z.writer.addFile(name, f, ms, if (deflate) 8 else 0) catch |e| return zipError(t, "zip-add-file-entry", e);
+    if (mode) |m| z.writer.setLastMode(m);
     return rt.UNSPEC;
 }
-pub const @"%zip-add-file-entry" = WN("zip-add-file-entry", zipAddFileEntry, 3, 4);
+pub const @"%zip-add-file-entry" = WN("zip-add-file-entry", zipAddFileEntry, 3, 5);
 
 fn closeOutputZip(t: *Thread) Err!Word {
     const z = try zipOut(t);

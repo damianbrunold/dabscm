@@ -34,7 +34,7 @@ public class PrimitiveOpenOutputZipFile extends Primitive {
         String filename = new String(Value.asString(arguments[0]));
         try {
             var strm = new ZipOutputStream(new FileOutputStream(SchemePaths.file(filename)));
-            return new NativeValue(new ZipOutputHolder(strm, null));
+            return new NativeValue(new ZipOutputHolder(strm, filename));
         } catch (Exception e) {
             throw new SchemeError(pos, name() + " failed: ~s", e.getMessage());
         }

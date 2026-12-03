@@ -8,6 +8,9 @@ public class ZipOutput : IDisposable
     public Stream? bin_strm;
     public StreamWriter? text_strm;
     public MemoryStream? mem_strm;   // non-null for in-memory (bytevector) zips
+    public string? path;             // the archive's file, null for bytevector zips
+    // the Unix modes of entries (zip-add-file-entry's mode), set on Close
+    public readonly Dictionary<string, int> modes = new();
     // the port of the binary entry being written: it buffers in front of
     // bin_strm
     public BinaryOutputStream? bin_port;
@@ -25,6 +28,21 @@ public class ZipOutput : IDisposable
         bin_strm = null;
     }
 
+    // Finish the archive, then give the entries their Unix modes
+    public void Close()
+    {
+        FinishEntry();
+        Dispose();
+        if (modes.Count == 0) return;
+        if (mem_strm != null)
+            ZipUnixModes.Apply(mem_strm, modes);
+        else if (path != null)
+        {
+            using var f = new FileStream(path, FileMode.Open, FileAccess.ReadWrite);
+            ZipUnixModes.Apply(f, modes);
+        }
+        modes.Clear();
+    }
 
     public void Dispose()
     {

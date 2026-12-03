@@ -637,6 +637,10 @@ native `scmc`.
   2.32.3, an entry and the whole archive were held in memory until the next entry or the
   close: 420 MB for a 400 MB entry, a few MB now). The bytes are the JVM's
   (`tests/zipstream.scm`).
+- **Unix file modes in zips:** `zip-add-file-entry`'s optional mode (2.32.11) marks the
+  entry as made by Unix with that mode in its external attributes, written straight into
+  the central directory; the JVM and .NET rewrite their central directory records when
+  the archive is closed, so all three write the same records.
 
 ### Threads
 

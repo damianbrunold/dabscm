@@ -89,8 +89,80 @@
           (test-equal "d" (utf8->string (zip-read-entry-bytevector zin "d.txt")))))
       (delete-file file))))
 
+;; The central directory records of an archive, as (name host . unix-mode):
+;; host is the high byte of "version made by" (0 MS-DOS, 3 Unix), unix-mode
+;; the high 16 bits of the external attributes
+(define (central-records zip)
+  (define (u16 i)
+    (+ (bytevector-u8-ref zip i) (* 256 (bytevector-u8-ref zip (+ i 1)))))
+  (define (u32 i) (+ (u16 i) (* 65536 (u16 (+ i 2)))))
+  (let* ((eocd (let loop ((i (- (bytevector-length zip) 22)))
+                 (if (= (u32 i) #x06054b50) i (loop (- i 1)))))
+         (count (u16 (+ eocd 10))))
+    (let loop ((p (u32 (+ eocd 16))) (n 0) (acc '()))
+      (if (= n count)
+          (reverse acc)
+          (let ((name-len (u16 (+ p 28))))
+            (loop (+ p 46 name-len (u16 (+ p 30)) (u16 (+ p 32)))
+                  (+ n 1)
+                  (cons (cons (utf8->string
+                               (bytevector-copy zip (+ p 46) (+ p 46 name-len)))
+                              (cons (bytevector-u8-ref zip (+ p 5))
+                                    (u16 (+ p 40))))
+                        acc)))))))
+
+;; the records of entries given a mode as they are; the others only by whether
+;; they are executable: they are made by MS-DOS without a mode (JVM, native),
+;; but .NET on Unix gives every entry the mode 0644 itself
+(define (plain-or-unix records)
+  (map (lambda (r)
+         (let ((host (cadr r)) (mode (cddr r)))
+           (cond ((and (= host 3) (not (memv mode '(0 #o100644)))) r)
+                 ((or (odd? mode)
+                      (odd? (quotient mode 8))
+                      (odd? (quotient mode 64)))
+                  (list (car r) 'executable))
+                 (else (list (car r) 'plain)))))
+       records))
+
+(test-group "unix modes"
+  ;; a mode makes the entry made by Unix with that (regular file) mode, on
+  ;; whatever platform the zip is written
+  (define expected
+    '(("bin/run" 3 . #o100755)
+      ("bin/run-stored" 3 . #o100750)
+      ("data/small.bin" plain)
+      ("bin/über" 3 . #o100700)
+      ("stored.txt" plain)))
+  (define (fill! z)
+    (zip-add-file-entry z "bin/run" (path "small.bin") #t #o755)
+    (zip-add-file-entry z "bin/run-stored" (path "small.bin") #f #o750)
+    (zip-add-file-entry z "data/small.bin" (path "small.bin") #t)
+    (zip-add-file-entry z "bin/über" (path "small.bin") #t #o700)
+    (zip-add-stored-entry z "stored.txt" (string->utf8 "abc")))
+  (call-with-output-zip (path "modes.zip") fill!)
+  (test-equal expected (plain-or-unix (central-records (read-bytes (path "modes.zip")))))
+  (let ((z (open-output-zip-bytevector)))
+    (fill! z)
+    (close-output-zip z)
+    (test-equal expected (plain-or-unix (central-records (get-output-zip-bytevector z)))))
+  ;; the archive still reads back
+  (call-with-input-zip (path "modes.zip")
+    (lambda (z)
+      (test-equal small (zip-read-entry-bytevector z "bin/run"))
+      (test-equal small (zip-read-entry-bytevector z "bin/run-stored"))
+      (test-equal small (zip-read-entry-bytevector z "bin/über"))))
+  ;; #f is no mode; out of range is an error
+  (call-with-output-zip (path "modes.zip")
+    (lambda (z)
+      (zip-add-file-entry z "x" (path "small.bin") #t #f)
+      (test-error (zip-add-file-entry z "y" (path "small.bin") #t #o10000))
+      (test-error (zip-add-file-entry z "y" (path "small.bin") #t -1))))
+  (test-equal '(("x" plain))
+              (plain-or-unix (central-records (read-bytes (path "modes.zip"))))))
+
 (for-each (lambda (f) (when (file-exists? (path f)) (delete-file (path f))))
-          '("big.bin" "small.bin" "a.zip" "out.bin" "out2.bin"))
+          '("big.bin" "small.bin" "a.zip" "out.bin" "out2.bin" "modes.zip"))
 (delete-directory dir)
 
 (test-end "scm zip")
