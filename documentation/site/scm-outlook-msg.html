@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm outlook msg) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="msg-attachment-content-id">msg-attachment-content-id</a>
+  <a href="#e1" data-name="msg-attachment-data">msg-attachment-data</a>
+  <a href="#e2" data-name="msg-attachment-filename">msg-attachment-filename</a>
+  <a href="#e3" data-name="msg-attachment-hidden?">msg-attachment-hidden?</a>
+  <a href="#e4" data-name="msg-attachment-message">msg-attachment-message</a>
+  <a href="#e5" data-name="msg-attachment-mime-type">msg-attachment-mime-type</a>
+  <a href="#e6" data-name="msg-attachment?">msg-attachment?</a>
+  <a href="#e7" data-name="msg-attachments">msg-attachments</a>
+  <a href="#e8" data-name="msg-body">msg-body</a>
+  <a href="#e9" data-name="msg-class">msg-class</a>
+  <a href="#e10" data-name="msg-file?">msg-file?</a>
+  <a href="#e11" data-name="msg-headers">msg-headers</a>
+  <a href="#e12" data-name="msg-html">msg-html</a>
+  <a href="#e13" data-name="msg-in-reply-to">msg-in-reply-to</a>
+  <a href="#e14" data-name="msg-message-id">msg-message-id</a>
+  <a href="#e15" data-name="msg-property">msg-property</a>
+  <a href="#e16" data-name="msg-received-time">msg-received-time</a>
+  <a href="#e17" data-name="msg-recipients">msg-recipients</a>
+  <a href="#e18" data-name="msg-references">msg-references</a>
+  <a href="#e19" data-name="msg-sender">msg-sender</a>
+  <a href="#e20" data-name="msg-sent-time">msg-sent-time</a>
+  <a href="#e21" data-name="msg-subject">msg-subject</a>
+  <a href="#e22" data-name="msg?">msg?</a>
+  <a href="#e23" data-name="read-msg">read-msg</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm outlook msg)</span>
+</nav>
+
+<div class="lib-title scm">(scm outlook msg)</div>
+<p class="lib-sub">Outlook .msg reading — mails with recipients, bodies, attachments</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-outlook-msg.html"><code>(scm outlook msg)</code></a> reads Outlook <code>.msg</code> files (MS-OXMSG): a mail, meeting request or other item saved from Outlook, with its recipients and attachments, attached mails included. It is built on <a class="xref" href="scm-cfb.html"><code>(scm cfb)</code></a>.</p>
+<ul>
+<li><a class="xref" href="#e21"><code>msg-subject</code></a>, <a class="xref" href="#e19"><code>msg-sender</code></a> (<code>(name . address)</code>), <a class="xref" href="#e17"><code>msg-recipients</code></a> (<code>(kind name address)</code> with kind <code>to</code>, <code>cc</code> or <code>bcc</code>), <a class="xref" href="#e20"><code>msg-sent-time</code></a> and <a class="xref" href="#e16"><code>msg-received-time</code></a> (Unix seconds), <a class="xref" href="#e14"><code>msg-message-id</code></a>, <a class="xref" href="#e13"><code>msg-in-reply-to</code></a>, <a class="xref" href="#e18"><code>msg-references</code></a></li>
+<li><a class="xref" href="#e8"><code>msg-body</code></a>: the plain text body, else the HTML body as text, else the text of the compressed RTF body (see <a class="xref" href="scm-rtf.html"><code>(scm rtf)</code></a>); <a class="xref" href="#e12"><code>msg-html</code></a></li>
+<li><a class="xref" href="#e11"><code>msg-headers</code></a>: the internet headers the mail was received with, parsed by <a class="xref" href="scm-mime.html"><code>(scm mime)</code></a></li>
+<li><a class="xref" href="#e7"><code>msg-attachments</code></a>, with <a class="xref" href="#e2"><code>msg-attachment-filename</code></a>, <code>-mime-type</code>, <code>-content-id</code>, <code>-hidden?</code>, <code>-data</code> (the bytes) and <code>-message</code> (an attached Outlook item, read as a message)</li>
+<li><a class="xref" href="#e15"><code>msg-property</code></a> reads any MAPI property by its id</li>
+</ul>
+<p>Text is decoded from UTF-16 or, for older files, from the message's code page. For Exchange users Outlook may store only an X.500 address (<code>/O=ORG/OU=.../CN=RECIPIENTS/CN=...</code>); the SMTP address is used wherever the file has one (the SMTP properties, the transport headers).</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm outlook msg))
+
+(define m (read-msg "Offerte.msg"))
+(msg-subject m)               ; =&gt; "AW: Offerte"
+(msg-sender m)                ; =&gt; ("Anna Muster" . "anna@example.ch")
+(msg-recipients m)            ; =&gt; ((to "Bob" "bob@example.ch"))
+(msg-body m)                  ; =&gt; "Hallo Bob\n\n..."
+(for-each (lambda (a)
+            (cond ((msg-attachment-message a)
+                   =&gt; (lambda (inner) (display (msg-subject inner))))
+                  (else (display (msg-attachment-filename a))))
+            (newline))
+          (msg-attachments m))</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">24 bindings</p>
+
+<div class="entry" id="e0" data-name="msg-attachment-content-id">
+  <div class="entry-name">msg-attachment-content-id</div>
+  <pre class="entry-doc">Syntax: (msg-attachment-content-id att)
+Library: (scm outlook msg)
+Description: Returns the content id of the attachment (what cid: URLs
+  in the HTML body refer to), or #f.
+Example:
+  (msg-attachment-content-id a) =&gt; "image001.png@01DA"</pre>
+</div>
+<div class="entry" id="e1" data-name="msg-attachment-data">
+  <div class="entry-name">msg-attachment-data</div>
+  <pre class="entry-doc">Syntax: (msg-attachment-data att)
+Library: (scm outlook msg)
+Description: Returns the contents of a file attachment as a bytevector,
+  or #f for an attached message (see msg-attachment-message) or an
+  embedded OLE object.
+Example:
+  (bytevector-length (msg-attachment-data a)) =&gt; 48213</pre>
+</div>
+<div class="entry" id="e2" data-name="msg-attachment-filename">
+  <div class="entry-name">msg-attachment-filename</div>
+  <pre class="entry-doc">Syntax: (msg-attachment-filename att)
+Library: (scm outlook msg)
+Description: Returns the file name of the attachment (the long name,
+  else the short one, else its display name), or #f.
+Example:
+  (msg-attachment-filename a) =&gt; "Offerte 2027.pdf"</pre>
+</div>
+<div class="entry" id="e3" data-name="msg-attachment-hidden?">
+  <div class="entry-name">msg-attachment-hidden?</div>
+  <pre class="entry-doc">Syntax: (msg-attachment-hidden? att)
+Library: (scm outlook msg)
+Description: Returns #t if Outlook hides the attachment (an image shown
+  inside the body), else #f.
+Example:
+  (msg-attachment-hidden? a) =&gt; #f</pre>
+</div>
+<div class="entry" id="e4" data-name="msg-attachment-message">
+  <div class="entry-name">msg-attachment-message</div>
+  <pre class="entry-doc">Syntax: (msg-attachment-message att)
+Library: (scm outlook msg)
+Description: Returns the attached message of an attachment that is an
+  Outlook item (a forwarded mail), read as a message, or #f.
+Example:
+  (msg-subject (msg-attachment-message a)) =&gt; "Vorgeschichte"</pre>
+</div>
+<div class="entry" id="e5" data-name="msg-attachment-mime-type">
+  <div class="entry-name">msg-attachment-mime-type</div>
+  <pre class="entry-doc">Syntax: (msg-attachment-mime-type att)
+Library: (scm outlook msg)
+Description: Returns the MIME type of the attachment, or #f.
+Example:
+  (msg-attachment-mime-type a) =&gt; "application/pdf"</pre>
+</div>
+<div class="entry" id="e6" data-name="msg-attachment?">
+  <div class="entry-name">msg-attachment?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e7" data-name="msg-attachments">
+  <div class="entry-name">msg-attachments</div>
+  <pre class="entry-doc">Syntax: (msg-attachments msg)
+Library: (scm outlook msg)
+Description: Returns the attachments of the message, in order.
+Example:
+  (map msg-attachment-filename (msg-attachments m)) =&gt; ("Offerte.pdf")</pre>
+</div>
+<div class="entry" id="e8" data-name="msg-body">
+  <div class="entry-name">msg-body</div>
+  <pre class="entry-doc">Syntax: (msg-body msg)
+Library: (scm outlook msg)
+Description: Returns the text of the message: the plain text body if
+  it has one, else its HTML body as text (html-&gt;text), else the text of
+  its RTF body; "" if it has none. Line ends are LF.
+Example:
+  (msg-body m) =&gt; "Hallo Anna\n\nAnbei die Offerte."</pre>
+</div>
+<div class="entry" id="e9" data-name="msg-class">
+  <div class="entry-name">msg-class</div>
+  <pre class="entry-doc">Syntax: (msg-class msg)
+Library: (scm outlook msg)
+Description: Returns the message class, such as "IPM.Note" for a mail
+  or "IPM.Schedule.Meeting.Request", or #f.
+Example:
+  (msg-class m) =&gt; "IPM.Note"</pre>
+</div>
+<div class="entry" id="e10" data-name="msg-file?">
+  <div class="entry-name">msg-file?</div>
+  <pre class="entry-doc">Syntax: (msg-file? path)
+Library: (scm outlook msg)
+Description: Returns #t if the file at path is a compound file with the
+  properties of an Outlook item (a __properties_version1.0 stream and a
+  message class).
+Example:
+  (msg-file? "mail.msg") =&gt; #t</pre>
+</div>
+<div class="entry" id="e11" data-name="msg-headers">
+  <div class="entry-name">msg-headers</div>
+  <pre class="entry-doc">Syntax: (msg-headers msg)
+Library: (scm outlook msg)
+Description: Returns the internet headers the message was received with
+  (PR_TRANSPORT_MESSAGE_HEADERS) as parse-headers of (scm mime) gives
+  them: a list of (name . raw value), names in lower case; () for a
+  mail that was written, not received.
+Example:
+  (assoc "received" (msg-headers m)) =&gt; ("received" . "from ...")</pre>
+</div>
+<div class="entry" id="e12" data-name="msg-html">
+  <div class="entry-name">msg-html</div>
+  <pre class="entry-doc">Syntax: (msg-html msg)
+Library: (scm outlook msg)
+Description: Returns the HTML body of the message: PR_HTML, else the
+  HTML encapsulated in its compressed RTF, or #f if it has none.
+Example:
+  (msg-html m) =&gt; "&lt;html&gt;...&lt;/html&gt;"</pre>
+</div>
+<div class="entry" id="e13" data-name="msg-in-reply-to">
+  <div class="entry-name">msg-in-reply-to</div>
+  <pre class="entry-doc">Syntax: (msg-in-reply-to msg)
+Library: (scm outlook msg)
+Description: Returns the Message-ID the message replies to, without
+  angle brackets, or #f.
+Example:
+  (msg-in-reply-to m) =&gt; "abc122@example.ch"</pre>
+</div>
+<div class="entry" id="e14" data-name="msg-message-id">
+  <div class="entry-name">msg-message-id</div>
+  <pre class="entry-doc">Syntax: (msg-message-id msg)
+Library: (scm outlook msg)
+Description: Returns the internet Message-ID without angle brackets, or
+  #f.
+Example:
+  (msg-message-id m) =&gt; "abc123@example.ch"</pre>
+</div>
+<div class="entry" id="e15" data-name="msg-property">
+  <div class="entry-name">msg-property</div>
+  <pre class="entry-doc">Syntax: (msg-property msg id)
+Library: (scm outlook msg)
+Description: Returns the MAPI property id (a number such as #x0037 for
+  the subject) of the message msg: a string for text, a bytevector for
+  binary data, an integer for numbers, Unix seconds for times, #t or #f
+  for flags, or #f if the message does not have it.
+Example:
+  (msg-property msg #x0037)  =&gt; "Offerte"
+  (msg-property msg #x0E06)  =&gt; 1796112905</pre>
+</div>
+<div class="entry" id="e16" data-name="msg-received-time">
+  <div class="entry-name">msg-received-time</div>
+  <pre class="entry-doc">Syntax: (msg-received-time msg)
+Library: (scm outlook msg)
+Description: Returns when the message was delivered
+  (PR_MESSAGE_DELIVERY_TIME) as Unix seconds, or #f.
+Example:
+  (msg-received-time m) =&gt; 1796112905</pre>
+</div>
+<div class="entry" id="e17" data-name="msg-recipients">
+  <div class="entry-name">msg-recipients</div>
+  <pre class="entry-doc">Syntax: (msg-recipients msg)
+Library: (scm outlook msg)
+Description: Returns the recipients as a list of (kind name address):
+  kind is the symbol to, cc or bcc, name the display name or #f, address
+  the SMTP address where the file has one, else the address as stored.
+  When the file has no recipient storages, the To and Cc of the
+  transport headers are used.
+Example:
+  (msg-recipients m) =&gt; ((to "Anna Muster" "anna@example.ch") (cc #f "b@x.ch"))</pre>
+</div>
+<div class="entry" id="e18" data-name="msg-references">
+  <div class="entry-name">msg-references</div>
+  <pre class="entry-doc">Syntax: (msg-references msg)
+Library: (scm outlook msg)
+Description: Returns the Message-IDs of the References header (the
+  conversation so far, oldest first), as a list.
+Example:
+  (msg-references m) =&gt; ("a1@example.ch" "a2@example.ch")</pre>
+</div>
+<div class="entry" id="e19" data-name="msg-sender">
+  <div class="entry-name">msg-sender</div>
+  <pre class="entry-doc">Syntax: (msg-sender msg)
+Library: (scm outlook msg)
+Description: Returns the sender as (name . address): the SMTP address
+  where the file has one (the sender's SMTP property, the sent-
+  representing one, or the From of the transport headers), else the
+  address as stored (an X.500 address for Exchange users). Either part
+  may be #f.
+Example:
+  (msg-sender m) =&gt; ("Anna Muster" . "anna@example.ch")</pre>
+</div>
+<div class="entry" id="e20" data-name="msg-sent-time">
+  <div class="entry-name">msg-sent-time</div>
+  <pre class="entry-doc">Syntax: (msg-sent-time msg)
+Library: (scm outlook msg)
+Description: Returns when the message was sent (PR_CLIENT_SUBMIT_TIME,
+  else the Date header) as Unix seconds, or #f.
+Example:
+  (msg-sent-time m) =&gt; 1796112900</pre>
+</div>
+<div class="entry" id="e21" data-name="msg-subject">
+  <div class="entry-name">msg-subject</div>
+  <pre class="entry-doc">Syntax: (msg-subject msg)
+Library: (scm outlook msg)
+Description: Returns the subject of the message, "" if it has none.
+Example:
+  (msg-subject m) =&gt; "AW: Offerte"</pre>
+</div>
+<div class="entry" id="e22" data-name="msg?">
+  <div class="entry-name">msg?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e23" data-name="read-msg">
+  <div class="entry-name">read-msg</div>
+  <pre class="entry-doc">Syntax: (read-msg source)
+Library: (scm outlook msg)
+Description: Reads an Outlook .msg file from source (a file name or a
+  bytevector) and returns the message. Raises an error if source is not
+  a compound file.
+Example:
+  (define m (read-msg "Offerte.msg"))
+  (msg-subject m) =&gt; "Offerte"</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

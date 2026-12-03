@@ -115,6 +115,15 @@
     ((scm bytevector)
      .
      "Multi-byte integers and IEEE floats in bytevectors, either byte order")
+    ((scm cfb)
+     .
+     "Compound File Binary (OLE2) reading — the container of .msg, .doc, .xls")
+    ((scm charset)
+     .
+     "Character sets of mail and older documents — windows-1252, iso-8859-x, utf-16")
+    ((scm codec)
+     .
+     "MIME transfer encodings — quoted-printable, lenient base64")
     ((scm compile)
      .
      "Compiler introspection, bytecode access, and type predicates")
@@ -213,6 +222,10 @@
     ((scm markdown) . "Markdown parser and HTML renderer (CommonMark subset)")
     ((scm match) . "Pattern matching")
     ((scm math) . "Math constants and non-standard numeric operations")
+    ((scm mbox) . "Reading mbox mail folders, one message at a time")
+    ((scm mime)
+     .
+     "Reading e-mail — headers, addresses, MIME parts, body text, attachments")
     ((scm module)
      .
      "Module system — import, export, search paths, introspection")
@@ -245,6 +258,12 @@
     ((scm ooxml excel-reader) . "Excel workbook reading (OOXML/XLSX format)")
     ((scm ooxml word) . "Word document creation (OOXML/DOCX format)")
     ((scm ooxml docprops) . "Document properties (docProps) for XLSX/DOCX")
+    ((scm ooxml presentation-reader)
+     .
+     "PowerPoint text reading — slides, titles, notes (OOXML/PPTX format)")
+    ((scm ooxml docprops-reader)
+     .
+     "Document properties reading — title, author, dates of DOCX/XLSX/PPTX")
     ((scm ooxml word-reader)
      .
      "Word document text reading (OOXML/DOCX format)")
@@ -255,6 +274,9 @@
      .
      "Image decoding (PNG, JPEG), resizing, cropping, EXIF orientation, PNG and JPEG encoding")
     ((scm png) . "PNG image writing — grayscale, RGB, and RGBA")
+    ((scm outlook msg)
+     .
+     "Outlook .msg reading — mails with recipients, bodies, attachments")
     ((scm profiling) . "Execution profiling and performance measurement")
     ((scm qr) . "QR code encoding — PNG, SVG, and ASCII output")
     ((scm random access)
@@ -264,6 +286,9 @@
      .
      "Anti-aliased 2D rasterization — paths, fills, strokes, dashes, PNG output")
     ((scm repl) . "REPL support — completions, syntax info, core form names")
+    ((scm rtf)
+     .
+     "RTF reading — text, HTML encapsulated by Outlook, compressed RTF")
     ((scm scaffold) . "New applications from the starters: scm new-app")
     ((scm scaffold starters) . "The starter applications' files (generated)")
     ((scm source)

@@ -73,6 +73,9 @@
   <a href="scm-archive.html" class="scm">(scm archive)</a>
   <a href="scm-args.html" class="scm">(scm args)</a>
   <a href="scm-bytevector.html" class="scm">(scm bytevector)</a>
+  <a href="scm-cfb.html" class="scm">(scm cfb)</a>
+  <a href="scm-charset.html" class="scm">(scm charset)</a>
+  <a href="scm-codec.html" class="scm">(scm codec)</a>
   <a href="scm-compile.html" class="scm">(scm compile)</a>
   <a href="scm-compression.html" class="scm">(scm compression)</a>
   <a href="scm-crypto-password.html" class="scm">(scm crypto password)</a>
@@ -127,6 +130,8 @@
   <a href="scm-markdown.html" class="scm">(scm markdown)</a>
   <a href="scm-match.html" class="scm">(scm match)</a>
   <a href="scm-math.html" class="scm">(scm math)</a>
+  <a href="scm-mbox.html" class="scm">(scm mbox)</a>
+  <a href="scm-mime.html" class="scm">(scm mime)</a>
   <a href="scm-module.html" class="scm">(scm module)</a>
   <a href="scm-net-email.html" class="scm">(scm net email)</a>
   <a href="scm-net-http-client.html" class="scm">(scm net http client)</a>
@@ -146,13 +151,16 @@
   <a href="scm-net-websocket.html" class="scm">(scm net websocket)</a>
   <a href="scm-odf-spreadsheet.html" class="scm">(scm odf spreadsheet)</a>
   <a href="scm-odf-writer.html" class="scm">(scm odf writer)</a>
+  <a href="scm-ooxml-docprops-reader.html" class="scm">(scm ooxml docprops-reader)</a>
   <a href="scm-ooxml-docprops.html" class="scm">(scm ooxml docprops)</a>
   <a href="scm-ooxml-excel-reader.html" class="scm">(scm ooxml excel-reader)</a>
   <a href="scm-ooxml-excel-template.html" class="scm">(scm ooxml excel template)</a>
   <a href="scm-ooxml-excel.html" class="scm">(scm ooxml excel)</a>
+  <a href="scm-ooxml-presentation-reader.html" class="scm">(scm ooxml presentation-reader)</a>
   <a href="scm-ooxml-presentation.html" class="scm">(scm ooxml presentation)</a>
   <a href="scm-ooxml-word-reader.html" class="scm">(scm ooxml word-reader)</a>
   <a href="scm-ooxml-word.html" class="scm">(scm ooxml word)</a>
+  <a href="scm-outlook-msg.html" class="scm">(scm outlook msg)</a>
   <a href="scm-pdf.html" class="scm">(scm pdf)</a>
   <a href="scm-png.html" class="scm">(scm png)</a>
   <a href="scm-profiling.html" class="scm">(scm profiling)</a>
@@ -161,6 +169,7 @@
   <a href="scm-raster.html" class="scm">(scm raster)</a>
   <a href="scm-reloader.html" class="scm">(scm reloader)</a>
   <a href="scm-repl.html" class="scm">(scm repl)</a>
+  <a href="scm-rtf.html" class="scm">(scm rtf)</a>
   <a href="scm-scaffold-starters.html" class="scm">(scm scaffold starters)</a>
   <a href="scm-scaffold.html" class="scm">(scm scaffold)</a>
   <a href="scm-source-format.html" class="scm">(scm source format)</a>
@@ -187,7 +196,7 @@
 
 <main>
 
-<p class="intro">A browsable reference for the scm interpreter's libraries — 16 R7RS, 29 SRFI, and 113 extension libraries. Pick a library below, or use the search box to jump straight to any binding.</p>
+<p class="intro">A browsable reference for the scm interpreter's libraries — 16 R7RS, 29 SRFI, and 122 extension libraries. Pick a library below, or use the search box to jump straight to any binding.</p>
 
 <a class="start-here" href="tutorials.html"><span class="name">New to dabscm or Scheme? Start with the tutorials</span><span class="desc">88 tutorials: Scheme basics, strings, files, hash tables, dates, JSON, threads and more, every example tested.</span></a>
 
@@ -408,6 +417,18 @@
     <span class="name">(scm bytevector)</span>
     <span class="desc">Multi-byte integers and IEEE floats in bytevectors, either byte order</span>
   </a>
+  <a class="lib-card scm" href="scm-cfb.html">
+    <span class="name">(scm cfb)</span>
+    <span class="desc">Compound File Binary (OLE2) reading — the container of .msg, .doc, .xls</span>
+  </a>
+  <a class="lib-card scm" href="scm-charset.html">
+    <span class="name">(scm charset)</span>
+    <span class="desc">Character sets of mail and older documents — windows-1252, iso-8859-x, utf-16</span>
+  </a>
+  <a class="lib-card scm" href="scm-codec.html">
+    <span class="name">(scm codec)</span>
+    <span class="desc">MIME transfer encodings — quoted-printable, lenient base64</span>
+  </a>
   <a class="lib-card scm" href="scm-compile.html">
     <span class="name">(scm compile)</span>
     <span class="desc">Compiler introspection, bytecode access, and type predicates</span>
@@ -624,6 +645,14 @@
     <span class="name">(scm math)</span>
     <span class="desc">Math constants and non-standard numeric operations</span>
   </a>
+  <a class="lib-card scm" href="scm-mbox.html">
+    <span class="name">(scm mbox)</span>
+    <span class="desc">Reading mbox mail folders, one message at a time</span>
+  </a>
+  <a class="lib-card scm" href="scm-mime.html">
+    <span class="name">(scm mime)</span>
+    <span class="desc">Reading e-mail — headers, addresses, MIME parts, body text, attachments</span>
+  </a>
   <a class="lib-card scm" href="scm-module.html">
     <span class="name">(scm module)</span>
     <span class="desc">Module system — import, export, search paths, introspection</span>
@@ -700,6 +729,10 @@
     <span class="name">(scm odf writer)</span>
     <span class="desc">ODF text document creation (ODT format)</span>
   </a>
+  <a class="lib-card scm" href="scm-ooxml-docprops-reader.html">
+    <span class="name">(scm ooxml docprops-reader)</span>
+    <span class="desc">Document properties reading — title, author, dates of DOCX/XLSX/PPTX</span>
+  </a>
   <a class="lib-card scm" href="scm-ooxml-docprops.html">
     <span class="name">(scm ooxml docprops)</span>
     <span class="desc">Document properties (docProps) for XLSX/DOCX</span>
@@ -716,6 +749,10 @@
     <span class="name">(scm ooxml excel)</span>
     <span class="desc">Excel workbook and worksheet creation (OOXML/XLSX format)</span>
   </a>
+  <a class="lib-card scm" href="scm-ooxml-presentation-reader.html">
+    <span class="name">(scm ooxml presentation-reader)</span>
+    <span class="desc">PowerPoint text reading — slides, titles, notes (OOXML/PPTX format)</span>
+  </a>
   <a class="lib-card scm" href="scm-ooxml-presentation.html">
     <span class="name">(scm ooxml presentation)</span>
     <span class="desc"></span>
@@ -727,6 +764,10 @@
   <a class="lib-card scm" href="scm-ooxml-word.html">
     <span class="name">(scm ooxml word)</span>
     <span class="desc">Word document creation (OOXML/DOCX format)</span>
+  </a>
+  <a class="lib-card scm" href="scm-outlook-msg.html">
+    <span class="name">(scm outlook msg)</span>
+    <span class="desc">Outlook .msg reading — mails with recipients, bodies, attachments</span>
   </a>
   <a class="lib-card scm" href="scm-pdf.html">
     <span class="name">(scm pdf)</span>
@@ -759,6 +800,10 @@
   <a class="lib-card scm" href="scm-repl.html">
     <span class="name">(scm repl)</span>
     <span class="desc">REPL support — completions, syntax info, core form names</span>
+  </a>
+  <a class="lib-card scm" href="scm-rtf.html">
+    <span class="name">(scm rtf)</span>
+    <span class="desc">RTF reading — text, HTML encapsulated by Outlook, compressed RTF</span>
   </a>
   <a class="lib-card scm" href="scm-scaffold-starters.html">
     <span class="name">(scm scaffold starters)</span>

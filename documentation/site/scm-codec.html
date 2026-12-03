@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm codec) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="base64-decode/lenient">base64-decode/lenient</a>
+  <a href="#e1" data-name="quoted-printable-decode">quoted-printable-decode</a>
+  <a href="#e2" data-name="quoted-printable-encode">quoted-printable-encode</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm codec)</span>
+</nav>
+
+<div class="lib-title scm">(scm codec)</div>
+<p class="lib-sub">MIME transfer encodings — quoted-printable, lenient base64</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-codec.html"><code>(scm codec)</code></a> has the content transfer encodings of MIME that <a class="xref" href="scm-crypto.html"><code>(scm crypto)</code></a> does not cover:</p>
+<ul>
+<li><a class="xref" href="#e1"><code>quoted-printable-decode</code></a> and <a class="xref" href="#e2"><code>quoted-printable-encode</code></a> (RFC 2045); with <code>'header</code>, the decoder reads the Q encoding of RFC 2047 encoded words, where <code>_</code> stands for a space</li>
+<li><a class="xref" href="#e0"><code>base64-decode/lenient</code></a>, for base64 as mail carries it: broken into lines, sometimes without padding. Characters outside the alphabet are skipped.</li>
+</ul>
+<p>The decoders return bytevectors; decode them to text with the charset of the part, for example with <a class="xref" href="scm-charset.html#e0"><code>bytevector-&gt;string/charset</code></a> from <a class="xref" href="scm-charset.html"><code>(scm charset)</code></a>. They are forgiving, as mail readers are: a malformed escape is kept as it is.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm codec) (scm charset))
+
+(bytevector-&gt;string/charset (quoted-printable-decode "Gr=FCezi") "iso-8859-1")
+;; =&gt; "Grüezi"
+
+(base64-decode/lenient "JVBERi0x\r\nLjQK")      ; =&gt; the bytes of "%PDF-1.4\n"
+
+(quoted-printable-encode "Grüße")               ; =&gt; "Gr=C3=BC=C3=9Fe"</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">3 bindings</p>
+
+<div class="entry" id="e0" data-name="base64-decode/lenient">
+  <div class="entry-name">base64-decode/lenient</div>
+  <pre class="entry-doc">Syntax: (base64-decode/lenient string-or-bytevector)
+Library: (scm codec)
+Description: Decodes base64 text as it appears in mail and returns the
+  bytes as a bytevector. Line breaks and any other characters outside the
+  base64 alphabet are skipped, decoding stops at the first =, and missing
+  padding is supplied; a dangling single character is ignored. The
+  URL-safe alphabet (- and _) is accepted as well.
+Example:
+  (utf8-&gt;string (base64-decode/lenient "aGVs\r\nbG8")) =&gt; "hello"</pre>
+</div>
+<div class="entry" id="e1" data-name="quoted-printable-decode">
+  <div class="entry-name">quoted-printable-decode</div>
+  <pre class="entry-doc">Syntax: (quoted-printable-decode string-or-bytevector ['header])
+Library: (scm codec)
+Description: Decodes quoted-printable text (RFC 2045) and returns the
+  bytes as a bytevector; decode them with the part's charset. =XX
+  becomes the byte XX, a soft line break (= at the end of a line) is
+  removed, and white space at the end of a line is dropped. A malformed
+  escape is kept as it is. With 'header, the Q encoding of RFC 2047
+  encoded words is decoded, where _ stands for a space.
+Example:
+  (utf8-&gt;string (quoted-printable-decode "Gr=C3=BC=C3=9Fe, =\r\nWelt"))
+  =&gt; "Grüße, Welt"
+  (utf8-&gt;string (quoted-printable-decode "a_b=3F" 'header)) =&gt; "a b?"</pre>
+</div>
+<div class="entry" id="e2" data-name="quoted-printable-encode">
+  <div class="entry-name">quoted-printable-encode</div>
+  <pre class="entry-doc">Syntax: (quoted-printable-encode string-or-bytevector ['binary])
+Library: (scm codec)
+Description: Encodes bytes (a string is taken as UTF-8) as
+  quoted-printable text (RFC 2045) with lines of at most 76 characters,
+  and returns the string. Line breaks in the input are kept as CRLF line
+  breaks; with 'binary, CR and LF bytes are encoded as =0D and =0A
+  instead. Space and tab at the end of a line are encoded.
+Example:
+  (quoted-printable-encode "Grüße") =&gt; "Gr=C3=BC=C3=9Fe"</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

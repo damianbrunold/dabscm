@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm mime) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="decode-encoded-words">decode-encoded-words</a>
+  <a href="#e1" data-name="mime-message-addresses">mime-message-addresses</a>
+  <a href="#e2" data-name="mime-message-attachments">mime-message-attachments</a>
+  <a href="#e3" data-name="mime-message-date">mime-message-date</a>
+  <a href="#e4" data-name="mime-message-html-body">mime-message-html-body</a>
+  <a href="#e5" data-name="mime-message-text-body">mime-message-text-body</a>
+  <a href="#e6" data-name="mime-part-body">mime-part-body</a>
+  <a href="#e7" data-name="mime-part-charset">mime-part-charset</a>
+  <a href="#e8" data-name="mime-part-content-id">mime-part-content-id</a>
+  <a href="#e9" data-name="mime-part-content-type">mime-part-content-type</a>
+  <a href="#e10" data-name="mime-part-disposition">mime-part-disposition</a>
+  <a href="#e11" data-name="mime-part-filename">mime-part-filename</a>
+  <a href="#e12" data-name="mime-part-for-each">mime-part-for-each</a>
+  <a href="#e13" data-name="mime-part-header">mime-part-header</a>
+  <a href="#e14" data-name="mime-part-header-all">mime-part-header-all</a>
+  <a href="#e15" data-name="mime-part-headers">mime-part-headers</a>
+  <a href="#e16" data-name="mime-part-message">mime-part-message</a>
+  <a href="#e17" data-name="mime-part-multipart?">mime-part-multipart?</a>
+  <a href="#e18" data-name="mime-part-parameter">mime-part-parameter</a>
+  <a href="#e19" data-name="mime-part-parameters">mime-part-parameters</a>
+  <a href="#e20" data-name="mime-part-parts">mime-part-parts</a>
+  <a href="#e21" data-name="mime-part-text">mime-part-text</a>
+  <a href="#e22" data-name="mime-part?">mime-part?</a>
+  <a href="#e23" data-name="parse-address-list">parse-address-list</a>
+  <a href="#e24" data-name="parse-header-parameters">parse-header-parameters</a>
+  <a href="#e25" data-name="parse-headers">parse-headers</a>
+  <a href="#e26" data-name="parse-mail-date">parse-mail-date</a>
+  <a href="#e27" data-name="parse-message-ids">parse-message-ids</a>
+  <a href="#e28" data-name="parse-mime-message">parse-mime-message</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm mime)</span>
+</nav>
+
+<div class="lib-title scm">(scm mime)</div>
+<p class="lib-sub">Reading e-mail — headers, addresses, MIME parts, body text, attachments</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-mime.html"><code>(scm mime)</code></a> reads e-mail: RFC 5322 messages with MIME bodies, as saved in <code>.eml</code> files and mbox folders (see <a class="xref" href="scm-mbox.html"><code>(scm mbox)</code></a>). <a class="xref" href="scm-net-email.html"><code>(scm net email)</code></a> is the writer.</p>
+<p><a class="xref" href="#e28"><code>parse-mime-message</code></a> turns the bytes of a message into a tree of parts. Every part has</p>
+<ul>
+<li>its headers: <code>(name . value)</code> pairs in order, names in lower case, values unfolded but raw; <a class="xref" href="#e13"><code>mime-part-header</code></a> gives a value with its RFC 2047 encoded words decoded</li>
+<li>a content type (<code>"text/plain"</code>, <code>"multipart/mixed"</code> …) and its parameters, with RFC 2231 continuations and charsets decoded (<a class="xref" href="#e18"><code>mime-part-parameter</code></a>, <a class="xref" href="#e7"><code>mime-part-charset</code></a>, <a class="xref" href="#e11"><code>mime-part-filename</code></a>, <a class="xref" href="#e10"><code>mime-part-disposition</code></a>)</li>
+<li>either a body, the bytes with the transfer encoding removed (<a class="xref" href="#e6"><code>mime-part-body</code></a>, or <a class="xref" href="#e21"><code>mime-part-text</code></a> decoded with its charset), or child parts (<a class="xref" href="#e20"><code>mime-part-parts</code></a>) for <code>multipart/*</code>. A <code>message/rfc822</code> part also carries the message it contains, parsed (<a class="xref" href="#e16"><code>mime-part-message</code></a>).</li>
+</ul>
+<p>On top of the tree, the message as a mail reader shows it:</p>
+<ul>
+<li><a class="xref" href="#e5"><code>mime-message-text-body</code></a>: the readable text — text/plain where there is a choice, else the HTML as text (<a class="xref" href="scm-html-parser.html#e1"><code>html-&gt;text</code></a> from <a class="xref" href="scm-html-parser.html"><code>(scm html parser)</code></a>)</li>
+<li><a class="xref" href="#e4"><code>mime-message-html-body</code></a>, <a class="xref" href="#e2"><code>mime-message-attachments</code></a></li>
+<li><a class="xref" href="#e1"><code>mime-message-addresses</code></a> (<code>(name . address)</code> pairs of From, To, Cc …) and <a class="xref" href="#e3"><code>mime-message-date</code></a> (Unix seconds)</li>
+</ul>
+<p>The header helpers work on their own too: <a class="xref" href="#e25"><code>parse-headers</code></a>, <a class="xref" href="#e0"><code>decode-encoded-words</code></a>, <a class="xref" href="#e23"><code>parse-address-list</code></a>, <a class="xref" href="#e24"><code>parse-header-parameters</code></a>, <a class="xref" href="#e27"><code>parse-message-ids</code></a> and <a class="xref" href="#e26"><code>parse-mail-date</code></a>.</p>
+<p>Mail is often broken, and parsing never raises on content: header lines without a colon are skipped, a multipart without its boundary is read as text, and unknown charsets and transfer encodings are read as they are. Text without a charset, or in an unknown one, is read as UTF-8 when it is valid UTF-8 and as windows-1252 otherwise; iso-8859-1 is read as its superset windows-1252.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm mime))
+
+(define msg (parse-mime-message (read-file-bytes "Offerte.eml")))
+
+(mime-part-header msg "subject")              ; =&gt; "Offerte Müller"
+(mime-message-addresses msg "from")           ; =&gt; (("Jürg Müller" . "jm@example.ch"))
+(mime-message-date msg)                       ; =&gt; 1796112900
+(parse-message-ids (mime-part-header msg "references"))
+(mime-message-text-body msg)                  ; =&gt; "Grüezi Anna\n\n..."
+
+(for-each (lambda (a)
+            (if (mime-part-message a)          ; an attached e-mail
+                (display (mime-part-header (mime-part-message a) "subject"))
+                (display (mime-part-filename a)))
+            (newline))
+          (mime-message-attachments msg))</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">29 bindings</p>
+
+<div class="entry" id="e0" data-name="decode-encoded-words">
+  <div class="entry-name">decode-encoded-words</div>
+  <pre class="entry-doc">Syntax: (decode-encoded-words string)
+Library: (scm mime)
+Description: Decodes the RFC 2047 encoded words (=?charset?B?...?= and
+  =?charset?Q?...?=) in a header value and returns the string. White
+  space between two encoded words is dropped, and the bytes of
+  neighbouring words in the same charset are joined before decoding, so a
+  character split across two words comes out whole. Text that is not an
+  encoded word is kept as it is.
+Example:
+  (decode-encoded-words "=?UTF-8?Q?Gr=C3=BC=C3=9Fe?= aus =?ISO-8859-1?B?WvxyaWNo?=")
+  =&gt; "Grüße aus Zürich"</pre>
+</div>
+<div class="entry" id="e1" data-name="mime-message-addresses">
+  <div class="entry-name">mime-message-addresses</div>
+  <pre class="entry-doc">Syntax: (mime-message-addresses msg name)
+Library: (scm mime)
+Description: Returns the addresses of the header fields named name (such
+  as "from", "to", "cc", "bcc", "reply-to") of msg as a list of
+  (display-name . address) pairs, from all fields of that name, as
+  parse-address-list gives them.
+Example:
+  (mime-message-addresses msg "to") =&gt; (("Anna Muster" . "anna@example.ch"))</pre>
+</div>
+<div class="entry" id="e2" data-name="mime-message-attachments">
+  <div class="entry-name">mime-message-attachments</div>
+  <pre class="entry-doc">Syntax: (mime-message-attachments msg)
+Library: (scm mime)
+Description: Returns the attachments of the message msg as a list of
+  leaf parts, in order: parts marked as attachment, parts with a file
+  name, parts that are not text (images of an HTML body included) and
+  attached messages (message/rfc822, with mime-part-message). The text
+  and HTML versions of the body are not attachments.
+Example:
+  (map mime-part-filename (mime-message-attachments msg))
+  =&gt; ("Offerte.pdf" "image001.png")</pre>
+</div>
+<div class="entry" id="e3" data-name="mime-message-date">
+  <div class="entry-name">mime-message-date</div>
+  <pre class="entry-doc">Syntax: (mime-message-date msg)
+Library: (scm mime)
+Description: Returns the Date of the message msg as Unix seconds, or #f
+  if it has none or it cannot be read.
+Example:
+  (mime-message-date msg) =&gt; 1796112900</pre>
+</div>
+<div class="entry" id="e4" data-name="mime-message-html-body">
+  <div class="entry-name">mime-message-html-body</div>
+  <pre class="entry-doc">Syntax: (mime-message-html-body msg)
+Library: (scm mime)
+Description: Returns the HTML body of the message msg as a string (the
+  first text/html part that is not an attachment, as chosen from
+  alternatives), or #f if the message has none.
+Example:
+  (mime-message-html-body msg) =&gt; "&lt;html&gt;...&lt;/html&gt;"</pre>
+</div>
+<div class="entry" id="e5" data-name="mime-message-text-body">
+  <div class="entry-name">mime-message-text-body</div>
+  <pre class="entry-doc">Syntax: (mime-message-text-body msg)
+Library: (scm mime)
+Description: Returns the readable text of the message msg (a part from
+  parse-mime-message): of each multipart/alternative the text/plain
+  version is taken if there is one, else the HTML turned into text with
+  html-&gt;text; the inline text parts of a multipart/mixed are joined with
+  blank lines; attachments are left out. Returns "" if there is no text.
+Example:
+  (mime-message-text-body msg) =&gt; "Hallo Anna\n\nAnbei die Offerte.\n"</pre>
+</div>
+<div class="entry" id="e6" data-name="mime-part-body">
+  <div class="entry-name">mime-part-body</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e7" data-name="mime-part-charset">
+  <div class="entry-name">mime-part-charset</div>
+  <pre class="entry-doc">Syntax: (mime-part-charset part)
+Library: (scm mime)
+Description: Returns the charset parameter of part's Content-Type in
+  lower case, or #f.
+Example:
+  (mime-part-charset part) =&gt; "iso-8859-1"</pre>
+</div>
+<div class="entry" id="e8" data-name="mime-part-content-id">
+  <div class="entry-name">mime-part-content-id</div>
+  <pre class="entry-doc">Syntax: (mime-part-content-id part)
+Library: (scm mime)
+Description: Returns the Content-ID of part without angle brackets (what
+  cid: URLs in an HTML body refer to), or #f.
+Example:
+  (mime-part-content-id part) =&gt; "image001.png@01DA"</pre>
+</div>
+<div class="entry" id="e9" data-name="mime-part-content-type">
+  <div class="entry-name">mime-part-content-type</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e10" data-name="mime-part-disposition">
+  <div class="entry-name">mime-part-disposition</div>
+  <pre class="entry-doc">Syntax: (mime-part-disposition part)
+Library: (scm mime)
+Description: Returns the Content-Disposition of part in lower case
+  ("inline" or "attachment" usually), or #f if it has none.
+Example:
+  (mime-part-disposition part) =&gt; "attachment"</pre>
+</div>
+<div class="entry" id="e11" data-name="mime-part-filename">
+  <div class="entry-name">mime-part-filename</div>
+  <pre class="entry-doc">Syntax: (mime-part-filename part)
+Library: (scm mime)
+Description: Returns the file name of part, from the Content-Disposition
+  filename parameter or else the Content-Type name parameter, decoded
+  and without any directory, or #f.
+Example:
+  (mime-part-filename part) =&gt; "Offerte 2026.pdf"</pre>
+</div>
+<div class="entry" id="e12" data-name="mime-part-for-each">
+  <div class="entry-name">mime-part-for-each</div>
+  <pre class="entry-doc">Syntax: (mime-part-for-each proc part)
+Library: (scm mime)
+Description: Calls proc on part and on all parts below it, depth first,
+  in order. The parts of a message/rfc822 part's own message are not
+  visited (see mime-part-message).
+Example:
+  (mime-part-for-each (lambda (p) (display (mime-part-content-type p))) msg)</pre>
+</div>
+<div class="entry" id="e13" data-name="mime-part-header">
+  <div class="entry-name">mime-part-header</div>
+  <pre class="entry-doc">Syntax: (mime-part-header part name)
+Library: (scm mime)
+Description: Returns the value of the first header field named name (case
+  ignored) of part with encoded words decoded and white space collapsed,
+  or #f if there is none. Use mime-part-headers for raw values.
+Example:
+  (mime-part-header msg "Subject") =&gt; "Grüße aus Zürich"</pre>
+</div>
+<div class="entry" id="e14" data-name="mime-part-header-all">
+  <div class="entry-name">mime-part-header-all</div>
+  <pre class="entry-doc">Syntax: (mime-part-header-all part name)
+Library: (scm mime)
+Description: Returns the raw values of all header fields named name (case
+  ignored) of part, in order, as a list of strings (Received headers come
+  several times).
+Example:
+  (mime-part-header-all msg "received") =&gt; ("from a ..." "from b ...")</pre>
+</div>
+<div class="entry" id="e15" data-name="mime-part-headers">
+  <div class="entry-name">mime-part-headers</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e16" data-name="mime-part-message">
+  <div class="entry-name">mime-part-message</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e17" data-name="mime-part-multipart?">
+  <div class="entry-name">mime-part-multipart?</div>
+  <pre class="entry-doc">Syntax: (mime-part-multipart? part)
+Library: (scm mime)
+Description: Returns #t if part is a multipart/* part with child parts
+  (mime-part-parts), #f if it is a leaf with a body.
+Example:
+  (mime-part-multipart? msg) =&gt; #t</pre>
+</div>
+<div class="entry" id="e18" data-name="mime-part-parameter">
+  <div class="entry-name">mime-part-parameter</div>
+  <pre class="entry-doc">Syntax: (mime-part-parameter part name)
+Library: (scm mime)
+Description: Returns the value of the Content-Type parameter name (lower
+  case) of part, or #f.
+Example:
+  (mime-part-parameter part "charset") =&gt; "utf-8"</pre>
+</div>
+<div class="entry" id="e19" data-name="mime-part-parameters">
+  <div class="entry-name">mime-part-parameters</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e20" data-name="mime-part-parts">
+  <div class="entry-name">mime-part-parts</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e21" data-name="mime-part-text">
+  <div class="entry-name">mime-part-text</div>
+  <pre class="entry-doc">Syntax: (mime-part-text part)
+Library: (scm mime)
+Description: Returns the body of the leaf part decoded as text with its
+  charset (none, us-ascii and unknown charsets: UTF-8 if the bytes are
+  valid UTF-8, else windows-1252; iso-8859-1 is read as windows-1252),
+  with CRLF line ends turned into LF. Returns #f for a multipart part.
+Example:
+  (mime-part-text part) =&gt; "Grüezi\n"</pre>
+</div>
+<div class="entry" id="e22" data-name="mime-part?">
+  <div class="entry-name">mime-part?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e23" data-name="parse-address-list">
+  <div class="entry-name">parse-address-list</div>
+  <pre class="entry-doc">Syntax: (parse-address-list string)
+Library: (scm mime)
+Description: Parses an address header value (From, To, Cc, Reply-To ...)
+  and returns a list of (name . address) pairs in order. name is the
+  display name, unquoted and with encoded words decoded, or #f; address
+  is the addr-spec as written (case kept), or #f when an entry has only a
+  name. Groups ("team: a@x, b@y;"), comments, Outlook's ; separator,
+  quoted and unquoted "Last, First" names are handled.
+Example:
+  (parse-address-list "\"Muster, Anna\" &lt;anna@example.ch&gt;, bob@example.ch (Bob)")
+  =&gt; (("Muster, Anna" . "anna@example.ch") ("Bob" . "bob@example.ch"))</pre>
+</div>
+<div class="entry" id="e24" data-name="parse-header-parameters">
+  <div class="entry-name">parse-header-parameters</div>
+  <pre class="entry-doc">Syntax: (parse-header-parameters string)
+Library: (scm mime)
+Description: Parses a header value with parameters, such as Content-Type
+  or Content-Disposition, and returns (value . params): value is the
+  part before the first ; in lower case, params a list of (name . value)
+  pairs with names in lower case and values unquoted. RFC 2231 extended
+  and continued parameters (filename*=UTF-8''%C3%A4.pdf, name*0=...) are
+  joined and decoded, and encoded words in quoted values, which many
+  mailers write, are decoded too.
+Example:
+  (parse-header-parameters "text/plain; charset=\"UTF-8\"; format=flowed")
+  =&gt; ("text/plain" ("charset" . "UTF-8") ("format" . "flowed"))
+  (parse-header-parameters "attachment; filename*=UTF-8''%C3%A4.pdf")
+  =&gt; ("attachment" ("filename" . "ä.pdf"))</pre>
+</div>
+<div class="entry" id="e25" data-name="parse-headers">
+  <div class="entry-name">parse-headers</div>
+  <pre class="entry-doc">Syntax: (parse-headers string)
+Library: (scm mime)
+Description: Parses a header block (the lines before the first empty
+  line of a message, CRLF or LF line ends) and returns its fields in
+  order as a list of (name . value) pairs: names in lower case, values
+  unfolded and trimmed but not decoded (see decode-encoded-words). Lines
+  that are neither a field nor a continuation are skipped, as is a
+  leading mbox "From " line.
+Example:
+  (parse-headers "Subject: Hello\r\n world\r\nTo: a@b.ch\r\n")
+  =&gt; (("subject" . "Hello world") ("to" . "a@b.ch"))</pre>
+</div>
+<div class="entry" id="e26" data-name="parse-mail-date">
+  <div class="entry-name">parse-mail-date</div>
+  <pre class="entry-doc">Syntax: (parse-mail-date string)
+Library: (scm mime)
+Description: Parses the date of a Date or Received header and returns
+  Unix seconds, or #f. Folding, tabs, comments such as (CET) and a
+  missing zone (read as UTC) are accepted; for Received, the date after
+  the last ; is used. ISO 8601 dates are accepted as well.
+Example:
+  (parse-mail-date "Tue, 1 Dec 2026 09:15:00 +0100 (CET)") =&gt; 1796112900</pre>
+</div>
+<div class="entry" id="e27" data-name="parse-message-ids">
+  <div class="entry-name">parse-message-ids</div>
+  <pre class="entry-doc">Syntax: (parse-message-ids string)
+Library: (scm mime)
+Description: Returns the message ids in a Message-ID, In-Reply-To or
+  References header value as a list of strings without the angle
+  brackets. Without any &lt;...&gt;, the value's words are taken.
+Example:
+  (parse-message-ids "&lt;a@x&gt; &lt;b@y&gt;") =&gt; ("a@x" "b@y")</pre>
+</div>
+<div class="entry" id="e28" data-name="parse-mime-message">
+  <div class="entry-name">parse-mime-message</div>
+  <pre class="entry-doc">Syntax: (parse-mime-message bytevector-or-string)
+Library: (scm mime)
+Description: Parses an e-mail message (RFC 5322 with MIME, as in an .eml
+  file; a string is taken as UTF-8) and returns its root part. Leaf parts
+  carry their body with the transfer encoding (base64, quoted-printable)
+  removed, multipart parts their child parts, message/rfc822 parts also
+  the parsed inner message (mime-part-message). Header values stay raw;
+  mime-part-header decodes them.
+Example:
+  (define msg (parse-mime-message (read-file-bytes "mail.eml")))
+  (mime-part-header msg "subject")   =&gt; "Offerte"
+  (mime-part-content-type msg)       =&gt; "multipart/mixed"</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm ooxml presentation-reader) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="presentation-slides">presentation-slides</a>
+  <a href="#e1" data-name="presentation-text">presentation-text</a>
+  <a href="#e2" data-name="read-presentation">read-presentation</a>
+  <a href="#e3" data-name="read-presentation-from-bytevector">read-presentation-from-bytevector</a>
+  <a href="#e4" data-name="slide-notes">slide-notes</a>
+  <a href="#e5" data-name="slide-number">slide-number</a>
+  <a href="#e6" data-name="slide-paragraphs">slide-paragraphs</a>
+  <a href="#e7" data-name="slide-text">slide-text</a>
+  <a href="#e8" data-name="slide-title">slide-title</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm ooxml presentation-reader)</span>
+</nav>
+
+<div class="lib-title scm">(scm ooxml presentation-reader)</div>
+<p class="lib-sub">PowerPoint text reading — slides, titles, notes (OOXML/PPTX format)</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-ooxml-presentation-reader.html"><code>(scm ooxml presentation-reader)</code></a> reads the text of PowerPoint (<code>.pptx</code>) files: the slides in the order of the presentation, each with its title (from a title placeholder), its paragraphs from all shapes, tables and groups, and its speaker notes. Pictures, charts and formatting are not read. <a class="xref" href="scm-ooxml-presentation.html"><code>(scm ooxml presentation)</code></a> writes presentations.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm ooxml presentation-reader))
+
+(define p (read-presentation "Strategie.pptx"))
+(for-each (lambda (s)
+            (display (slide-number s)) (display ": ")
+            (display (or (slide-title s) "")) (newline))
+          (presentation-slides p))
+(presentation-text p)          ; all text and notes, for indexing</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">9 bindings</p>
+
+<div class="entry" id="e0" data-name="presentation-slides">
+  <div class="entry-name">presentation-slides</div>
+  <pre class="entry-doc">Syntax: (presentation-slides presentation)
+Library: (scm ooxml presentation-reader)
+Description: Returns the slides of the presentation in order. Read them
+  with slide-number, slide-title, slide-paragraphs, slide-text and
+  slide-notes.
+Example:
+  (length (presentation-slides p)) =&gt; 12</pre>
+</div>
+<div class="entry" id="e1" data-name="presentation-text">
+  <div class="entry-name">presentation-text</div>
+  <pre class="entry-doc">Syntax: (presentation-text presentation)
+Library: (scm ooxml presentation-reader)
+Description: Returns all text of the presentation: for each slide its
+  text and its notes, slides separated by an empty line.
+Example:
+  (presentation-text p) =&gt; "Agenda\nIntroduction\n\nResults\n..."</pre>
+</div>
+<div class="entry" id="e2" data-name="read-presentation">
+  <div class="entry-name">read-presentation</div>
+  <pre class="entry-doc">Syntax: (read-presentation path)
+Library: (scm ooxml presentation-reader)
+Description: Reads the text of the PowerPoint (.pptx) file at path and
+  returns a presentation object; presentation-slides gives its slides
+  in order. Pictures, charts and formatting are not read.
+Example:
+  (map slide-title (presentation-slides (read-presentation "talk.pptx")))
+  =&gt; ("Agenda" "Results")</pre>
+</div>
+<div class="entry" id="e3" data-name="read-presentation-from-bytevector">
+  <div class="entry-name">read-presentation-from-bytevector</div>
+  <pre class="entry-doc">Syntax: (read-presentation-from-bytevector bv)
+Library: (scm ooxml presentation-reader)
+Description: Like read-presentation, but reads the bytes of a .pptx file
+  from the bytevector bv (through a temporary file).
+Example:
+  (read-presentation-from-bytevector (zip-bytes))</pre>
+</div>
+<div class="entry" id="e4" data-name="slide-notes">
+  <div class="entry-name">slide-notes</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e5" data-name="slide-number">
+  <div class="entry-name">slide-number</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e6" data-name="slide-paragraphs">
+  <div class="entry-name">slide-paragraphs</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e7" data-name="slide-text">
+  <div class="entry-name">slide-text</div>
+  <pre class="entry-doc">Syntax: (slide-text slide)
+Library: (scm ooxml presentation-reader)
+Description: Returns the text on the slide, its paragraphs joined by
+  newlines (the speaker notes are not included; see slide-notes).
+Example:
+  (slide-text s) =&gt; "Agenda\nIntroduction\nResults"</pre>
+</div>
+<div class="entry" id="e8" data-name="slide-title">
+  <div class="entry-name">slide-title</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

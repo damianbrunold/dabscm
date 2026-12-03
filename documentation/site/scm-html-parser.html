@@ -24,13 +24,15 @@
 <nav class="toc">
   <h2>Bindings</h2>
   <a href="#e0" data-name="html-&gt;sxml">html-&gt;sxml</a>
-  <a href="#e1" data-name="html-fragment-&gt;sxml">html-fragment-&gt;sxml</a>
-  <a href="#e2" data-name="sxml-attribute">sxml-attribute</a>
-  <a href="#e3" data-name="sxml-attributes">sxml-attributes</a>
-  <a href="#e4" data-name="sxml-children">sxml-children</a>
-  <a href="#e5" data-name="sxml-find">sxml-find</a>
-  <a href="#e6" data-name="sxml-tag">sxml-tag</a>
-  <a href="#e7" data-name="sxml-text">sxml-text</a>
+  <a href="#e1" data-name="html-&gt;text">html-&gt;text</a>
+  <a href="#e2" data-name="html-fragment-&gt;sxml">html-fragment-&gt;sxml</a>
+  <a href="#e3" data-name="sxml-&gt;plain-text">sxml-&gt;plain-text</a>
+  <a href="#e4" data-name="sxml-attribute">sxml-attribute</a>
+  <a href="#e5" data-name="sxml-attributes">sxml-attributes</a>
+  <a href="#e6" data-name="sxml-children">sxml-children</a>
+  <a href="#e7" data-name="sxml-find">sxml-find</a>
+  <a href="#e8" data-name="sxml-tag">sxml-tag</a>
+  <a href="#e9" data-name="sxml-text">sxml-text</a>
 </nav>
 
 <main>
@@ -71,12 +73,14 @@
 (sxml-text (car (sxml-find doc 'title)))                           ;; the title
 (sxml-find doc (lambda (e) (equal? (sxml-attribute e 'id) "main")))
 (sxml-children (car (sxml-find doc 'ul)))                          ;; its items</code></pre>
-<p><a class="xref" href="#e7"><code>sxml-text</code></a> leaves out the contents of <code>script</code> and <code>style</code>, so it gives the text a reader sees (white space as it is in the source).</p>
+<p><a class="xref" href="#e9"><code>sxml-text</code></a> leaves out the contents of <code>script</code> and <code>style</code>, so it gives the text a reader sees (white space as it is in the source).</p>
+<p>For text to read or to index, <a class="xref" href="#e1"><code>html-&gt;text</code></a> (or <a class="xref" href="#e3"><code>sxml-&gt;plain-text</code></a> on a parsed tree) keeps the layout: paragraphs, headings, lists and tables are separated by a blank line, other blocks and <code>&lt;br&gt;</code> start a new line, list items begin with <code>- </code>, table cells are separated by a tab and white space is collapsed except in <code>pre</code>:</p>
+<pre><code class="language-scheme">(html-&gt;text "&lt;p&gt;Hallo&lt;br&gt;Welt&lt;/p&gt;&lt;ul&gt;&lt;li&gt;a&lt;li&gt;b&lt;/ul&gt;")   ;; =&gt; "Hallo\nWelt\n\n- a\n- b"</code></pre>
 <h2>Limits</h2>
 <p>The parser follows the HTML5 tree construction rules where pages depend on them, not in full: formatting elements closed in the wrong order (<code>&lt;b&gt;&lt;p&gt;x&lt;/b&gt;y&lt;/p&gt;</code>) are not reopened, tables get no implied <code>&lt;tbody&gt;</code> and content misplaced in a table is not moved before it, and SVG names are not restored to camel case (<code>viewBox</code> comes out as <code>viewbox</code>). A <code>/</code> before <code>&gt;</code> closes an element only in SVG and MathML, as in browsers.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">8 bindings</p>
+<p class="export-count">10 bindings</p>
 
 <div class="entry" id="e0" data-name="html-&gt;sxml">
   <div class="entry-name">html-&gt;sxml</div>
@@ -96,7 +100,20 @@ Example:
   =&gt; (html (head (title "T"))
            (body (p (@ (class "x")) "a" (br) "b") (p "c &amp; d")))</pre>
 </div>
-<div class="entry" id="e1" data-name="html-fragment-&gt;sxml">
+<div class="entry" id="e1" data-name="html-&gt;text">
+  <div class="entry-name">html-&gt;text</div>
+  <pre class="entry-doc">Syntax: (html-&gt;text string)
+Library: (scm html parser)
+Description: Parses the HTML string (a whole page or a fragment) and
+  returns its text laid out as sxml-&gt;plain-text does: paragraphs and
+  blocks on lines of their own, white space collapsed, script, style
+  and head left out. Useful for indexing HTML documents and showing
+  HTML e-mail as text.
+Example:
+  (html-&gt;text "&lt;p&gt;Hallo&lt;br&gt;Welt&lt;/p&gt;&lt;table&gt;&lt;tr&gt;&lt;td&gt;a&lt;td&gt;b&lt;/table&gt;")
+  =&gt; "Hallo\nWelt\n\na\tb"</pre>
+</div>
+<div class="entry" id="e2" data-name="html-fragment-&gt;sxml">
   <div class="entry-name">html-fragment-&gt;sxml</div>
   <pre class="entry-doc">Syntax: (html-fragment-&gt;sxml string)
 Library: (scm html parser)
@@ -109,7 +126,23 @@ Example:
   (html-fragment-&gt;sxml "Hello &lt;b&gt;world&lt;/b&gt;&lt;ul&gt;&lt;li&gt;a&lt;li&gt;b&lt;/ul&gt;")
   =&gt; ("Hello " (b "world") (ul (li "a") (li "b")))</pre>
 </div>
-<div class="entry" id="e2" data-name="sxml-attribute">
+<div class="entry" id="e3" data-name="sxml-&gt;plain-text">
+  <div class="entry-name">sxml-&gt;plain-text</div>
+  <pre class="entry-doc">Syntax: (sxml-&gt;plain-text node)
+Library: (scm html parser)
+Description: Renders the SXML node (an element or a list of nodes, as
+  html-&gt;sxml returns) as readable plain text: runs of white space become
+  one space, paragraphs (p, headings, lists, tables, blockquote, pre) are
+  separated by a blank line and other blocks (div, li, tr, br ...) start
+  a new line, list items begin with "- " and table cells are separated
+  by a tab. The text of pre is kept as it is. head, script and style are
+  left out. Unlike sxml-text, words in neighbouring blocks do not run
+  together.
+Example:
+  (sxml-&gt;plain-text '(div (p "a  b") (ul (li "x") (li "y"))))
+  =&gt; "a b\n\n- x\n- y"</pre>
+</div>
+<div class="entry" id="e4" data-name="sxml-attribute">
   <div class="entry-name">sxml-attribute</div>
   <pre class="entry-doc">Syntax: (sxml-attribute node name)
 Library: (scm html parser)
@@ -119,7 +152,7 @@ Example:
   (sxml-attribute '(a (@ (href "/x")) "z") 'href) =&gt; "/x"
   (sxml-attribute '(a "z") "href") =&gt; #f</pre>
 </div>
-<div class="entry" id="e3" data-name="sxml-attributes">
+<div class="entry" id="e5" data-name="sxml-attributes">
   <div class="entry-name">sxml-attributes</div>
   <pre class="entry-doc">Syntax: (sxml-attributes node)
 Library: (scm html parser)
@@ -129,7 +162,7 @@ Example:
   (sxml-attributes '(a (@ (href "/x") (id "y")) "z"))
   =&gt; ((href "/x") (id "y"))</pre>
 </div>
-<div class="entry" id="e4" data-name="sxml-children">
+<div class="entry" id="e6" data-name="sxml-children">
   <div class="entry-name">sxml-children</div>
   <pre class="entry-doc">Syntax: (sxml-children node)
 Library: (scm html parser)
@@ -138,7 +171,7 @@ Description: The children (elements and strings) of the SXML element
 Example:
   (sxml-children '(p (@ (class "x")) "a" (b "c"))) =&gt; ("a" (b "c"))</pre>
 </div>
-<div class="entry" id="e5" data-name="sxml-find">
+<div class="entry" id="e7" data-name="sxml-find">
   <div class="entry-name">sxml-find</div>
   <pre class="entry-doc">Syntax: (sxml-find node which)
 Library: (scm html parser)
@@ -150,7 +183,7 @@ Example:
   =&gt; ((a (@ (href "x")) "b") (a (@ (href "y")) "c"))
   (sxml-find doc (lambda (e) (sxml-attribute e 'id)))</pre>
 </div>
-<div class="entry" id="e6" data-name="sxml-tag">
+<div class="entry" id="e8" data-name="sxml-tag">
   <div class="entry-name">sxml-tag</div>
   <pre class="entry-doc">Syntax: (sxml-tag node)
 Library: (scm html parser)
@@ -160,7 +193,7 @@ Example:
   (sxml-tag '(p (@ (class "x")) "a")) =&gt; p
   (sxml-tag "a") =&gt; #f</pre>
 </div>
-<div class="entry" id="e7" data-name="sxml-text">
+<div class="entry" id="e9" data-name="sxml-text">
   <div class="entry-name">sxml-text</div>
   <pre class="entry-doc">Syntax: (sxml-text node)
 Library: (scm html parser)

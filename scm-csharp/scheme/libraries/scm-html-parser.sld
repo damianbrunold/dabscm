@@ -17,7 +17,9 @@
           (scm html)
           (scm string))
   (export html->sxml
+          html->text
           html-fragment->sxml
+          sxml->plain-text
           sxml-attribute
           sxml-attributes
           sxml-children
@@ -516,6 +518,123 @@ Example:
                 ((pair? x) (for-each walk x))
                 (else #f)))
         (get-output-string out)))
+
+    ;; --- plain text with the layout of the page --------------------
+
+    ;; elements that start a new paragraph (a blank line around them)
+    (define paragraph-tags
+      '(p h1 h2 h3 h4 h5 h6 blockquote pre ul ol dl table form fieldset figure
+        address))
+
+    ;; elements that start a new line
+    (define line-tags
+      '(div li tr dt dd br hr section article header footer nav aside main
+        caption figcaption summary details center option body html tbody thead
+        tfoot))
+
+    (define skipped-tags '(script style head template noscript title))
+
+    (define (sxml->plain-text node)
+      "Syntax: (sxml->plain-text node)
+Library: (scm html parser)
+Description: Renders the SXML node (an element or a list of nodes, as
+  html->sxml returns) as readable plain text: runs of white space become
+  one space, paragraphs (p, headings, lists, tables, blockquote, pre) are
+  separated by a blank line and other blocks (div, li, tr, br ...) start
+  a new line, list items begin with \"- \" and table cells are separated
+  by a tab. The text of pre is kept as it is. head, script and style are
+  left out. Unlike sxml-text, words in neighbouring blocks do not run
+  together.
+Example:
+  (sxml->plain-text '(div (p \"a  b\") (ul (li \"x\") (li \"y\"))))
+  => \"a b\\n\\n- x\\n- y\""
+      (let ((out (open-output-string))
+            (pending 0) ; newlines owed before the next text
+            (started? #f)
+            (line-start? #t)
+            (space? #f))
+        (define (flush)
+          (cond ((and (> pending 0) started?)
+                 (write-string (if (> pending 1) "\n\n" "\n") out)
+                 (set! line-start? #t))
+                ((and space? (not line-start?)) (write-char #\space out)))
+          (set! pending 0)
+          (set! space? #f))
+        (define (literal s)
+          (flush)
+          (write-string s out)
+          (set! started? #t)
+          (set! line-start? #f))
+        (define (break! n)
+          (set! pending (max pending n))
+          (set! space? #f))
+        (define (text s)
+          (string-for-each (lambda (c)
+                             (if (or (char=? c #\space)
+                                     (char=? c #\tab)
+                                     (char=? c #\newline)
+                                     (char=? c #\return)
+                                     (char=? c (integer->char 12))
+                                     (char=? c (integer->char 160)))
+                                 (when (and started? (= pending 0))
+                                   (set! space? #t))
+                                 (begin
+                                   (flush)
+                                   (write-char c out)
+                                   (set! started? #t)
+                                   (set! line-start? #f))))
+                           s))
+        (define (pre-text s)
+          (flush)
+          (write-string s out)
+          (when (> (string-length s) 0)
+            (set! started? #t)
+            (set! line-start?
+                  (char=? (string-ref s (- (string-length s) 1)) #\newline))))
+        (define (walk x in-pre?)
+          (cond ((string? x) (if in-pre? (pre-text x) (text x)))
+                ((sxml-tag x)
+                 =>
+                 (lambda (tag)
+                   (cond ((memq tag skipped-tags) #f)
+                         ;; a second br in a row makes an empty line
+                         ((eq? tag 'br)
+                          (set! pending (if (> pending 0) 2 1))
+                          (set! space? #f))
+                         (else (let ((n
+                                      (cond ((memq tag paragraph-tags) 2)
+                                            ((memq tag line-tags) 1)
+                                            (else 0))))
+                                 (when (> n 0) (break! n))
+                                 (when (eq? tag 'li) (literal "- "))
+                                 (when
+                                     (and (memq tag '(td th))
+                                          (not line-start?)
+                                          started?
+                                          (= pending 0))
+                                   (literal "\t"))
+                                 (for-each
+                                  (lambda (k)
+                                    (walk k (or in-pre? (eq? tag 'pre))))
+                                  (sxml-children x))
+                                 (when (> n 0) (break! n)))))))
+                ((pair? x) (for-each (lambda (k) (walk k in-pre?)) x))
+                (else #f)))
+        (walk node #f)
+        (get-output-string out)))
+
+    (define (html->text s)
+      "Syntax: (html->text string)
+Library: (scm html parser)
+Description: Parses the HTML string (a whole page or a fragment) and
+  returns its text laid out as sxml->plain-text does: paragraphs and
+  blocks on lines of their own, white space collapsed, script, style
+  and head left out. Useful for indexing HTML documents and showing
+  HTML e-mail as text.
+Example:
+  (html->text \"<p>Hallo<br>Welt</p><table><tr><td>a<td>b</table>\")
+  => \"Hallo\\nWelt\\n\\na\\tb\""
+      (sxml->plain-text (html->sxml s)))
 
     (define (sxml-find node which)
       "Syntax: (sxml-find node which)

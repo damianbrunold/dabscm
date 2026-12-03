@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm cfb) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="cfb-child">cfb-child</a>
+  <a href="#e1" data-name="cfb-children">cfb-children</a>
+  <a href="#e2" data-name="cfb-entry-name">cfb-entry-name</a>
+  <a href="#e3" data-name="cfb-entry-size">cfb-entry-size</a>
+  <a href="#e4" data-name="cfb-entry-type">cfb-entry-type</a>
+  <a href="#e5" data-name="cfb-entry?">cfb-entry?</a>
+  <a href="#e6" data-name="cfb-file?">cfb-file?</a>
+  <a href="#e7" data-name="cfb-read-stream">cfb-read-stream</a>
+  <a href="#e8" data-name="cfb-ref">cfb-ref</a>
+  <a href="#e9" data-name="cfb-root">cfb-root</a>
+  <a href="#e10" data-name="cfb-walk">cfb-walk</a>
+  <a href="#e11" data-name="cfb?">cfb?</a>
+  <a href="#e12" data-name="open-cfb">open-cfb</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm cfb)</span>
+</nav>
+
+<div class="lib-title scm">(scm cfb)</div>
+<p class="lib-sub">Compound File Binary (OLE2) reading — the container of .msg, .doc, .xls</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-cfb.html"><code>(scm cfb)</code></a> reads Compound File Binary files (MS-CFB, also called OLE2 or structured storage), the container of Outlook <code>.msg</code> mails and of Word, Excel and PowerPoint 97–2003 files. A compound file is a small file system: storages (directories) and streams (files) in a tree.</p>
+<p><a class="xref" href="#e12"><code>open-cfb</code></a> reads the file (or a bytevector) into memory and checks its structure; <a class="xref" href="#e9"><code>cfb-root</code></a>, <a class="xref" href="#e1"><code>cfb-children</code></a>, <a class="xref" href="#e0"><code>cfb-child</code></a> and <a class="xref" href="#e8"><code>cfb-ref</code></a> walk the tree, and <a class="xref" href="#e7"><code>cfb-read-stream</code></a> returns a stream's bytes, whether it is stored in regular sectors or in the mini stream. Both versions of the format are read (512- and 4096-byte sectors). Writing is not supported.</p>
+<p><a class="xref" href="scm-outlook-msg.html"><code>(scm outlook msg)</code></a> reads Outlook items on top of it.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm cfb))
+
+(define c (open-cfb "mail.msg"))
+(cfb-walk (lambda (path entry)
+            (display path) (display " ")
+            (display (cfb-entry-size entry)) (newline))
+          c)
+(cfb-read-stream c (cfb-ref c "__substg1.0_0037001F"))   ; UTF-16 subject
+(cfb-file? "Bericht.doc")                                 ; =&gt; #t</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">13 bindings</p>
+
+<div class="entry" id="e0" data-name="cfb-child">
+  <div class="entry-name">cfb-child</div>
+  <pre class="entry-doc">Syntax: (cfb-child cfb storage name)
+Library: (scm cfb)
+Description: Returns the entry named name (case ignored, as in compound
+  files) in the storage entry storage, or #f.
+Example:
+  (cfb-child msg (cfb-root msg) "__properties_version1.0")</pre>
+</div>
+<div class="entry" id="e1" data-name="cfb-children">
+  <div class="entry-name">cfb-children</div>
+  <pre class="entry-doc">Syntax: (cfb-children cfb entry)
+Library: (scm cfb)
+Description: Returns the entries in the storage entry (the root or a
+  storage) as a list, in the order of the directory's tree (by name
+  length, then name). A stream has no children.
+Example:
+  (map cfb-entry-name (cfb-children msg (cfb-root msg)))</pre>
+</div>
+<div class="entry" id="e2" data-name="cfb-entry-name">
+  <div class="entry-name">cfb-entry-name</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e3" data-name="cfb-entry-size">
+  <div class="entry-name">cfb-entry-size</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e4" data-name="cfb-entry-type">
+  <div class="entry-name">cfb-entry-type</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e5" data-name="cfb-entry?">
+  <div class="entry-name">cfb-entry?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e6" data-name="cfb-file?">
+  <div class="entry-name">cfb-file?</div>
+  <pre class="entry-doc">Syntax: (cfb-file? path)
+Library: (scm cfb)
+Description: Returns #t if the file at path begins with the signature of
+  a compound file (an Outlook .msg, a .doc, .xls or .ppt ...).
+Example:
+  (cfb-file? "mail.msg") =&gt; #t</pre>
+</div>
+<div class="entry" id="e7" data-name="cfb-read-stream">
+  <div class="entry-name">cfb-read-stream</div>
+  <pre class="entry-doc">Syntax: (cfb-read-stream cfb entry)
+Library: (scm cfb)
+Description: Returns the contents of the stream entry as a bytevector.
+  Small streams are read from the mini stream, larger ones from their
+  sectors.
+Example:
+  (cfb-read-stream msg (cfb-ref msg "__substg1.0_0037001F"))</pre>
+</div>
+<div class="entry" id="e8" data-name="cfb-ref">
+  <div class="entry-name">cfb-ref</div>
+  <pre class="entry-doc">Syntax: (cfb-ref cfb path [storage])
+Library: (scm cfb)
+Description: Returns the entry at path, names separated by /, below
+  storage (default: the root), or #f if there is none.
+Example:
+  (cfb-ref msg "__recip_version1.0_#00000000/__substg1.0_3001001F")</pre>
+</div>
+<div class="entry" id="e9" data-name="cfb-root">
+  <div class="entry-name">cfb-root</div>
+  <pre class="entry-doc">Syntax: (cfb-root cfb)
+Library: (scm cfb)
+Description: Returns the root storage entry of the compound file cfb.
+Example:
+  (cfb-entry-type (cfb-root msg)) =&gt; root</pre>
+</div>
+<div class="entry" id="e10" data-name="cfb-walk">
+  <div class="entry-name">cfb-walk</div>
+  <pre class="entry-doc">Syntax: (cfb-walk proc cfb)
+Library: (scm cfb)
+Description: Calls (proc path entry) for every storage and stream of the
+  compound file, depth first, with path the names from the root joined
+  by /.
+Example:
+  (cfb-walk (lambda (path e) (display path) (newline)) msg)</pre>
+</div>
+<div class="entry" id="e11" data-name="cfb?">
+  <div class="entry-name">cfb?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e12" data-name="open-cfb">
+  <div class="entry-name">open-cfb</div>
+  <pre class="entry-doc">Syntax: (open-cfb source)
+Library: (scm cfb)
+Description: Reads a compound file from source, a file name or a
+  bytevector, and returns a cfb object to read its storages and streams
+  with. Raises an error if source is not a compound file or its
+  structure is broken.
+Example:
+  (define msg (open-cfb "mail.msg"))
+  (map cfb-entry-name (cfb-children msg (cfb-root msg)))
+  =&gt; ("__nameid_version1.0" "__substg1.0_0037001F" ...)</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

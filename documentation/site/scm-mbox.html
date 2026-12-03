@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm mbox) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="mbox-file?">mbox-file?</a>
+  <a href="#e1" data-name="mbox-fold">mbox-fold</a>
+  <a href="#e2" data-name="mbox-for-each">mbox-for-each</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm mbox)</span>
+</nav>
+
+<div class="lib-title scm">(scm mbox)</div>
+<p class="lib-sub">Reading mbox mail folders, one message at a time</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-mbox.html"><code>(scm mbox)</code></a> reads mbox mail folders, as Thunderbird, mutt and Google Takeout write them. A message starts with a <code>From </code> line at the beginning of the file or after an empty line; lines quoted when the folder was written (<code>&gt;From </code>, <code>&gt;&gt;From </code> …) lose one <code>&gt;</code>, which reads both the mboxo and the mboxrd variant.</p>
+<p>The folder is read in blocks and only one message is in memory at a time, so folders of any size can be walked. Each message is passed on as a bytevector, ready for <a class="xref" href="scm-mime.html#e28"><code>parse-mime-message</code></a> from <a class="xref" href="scm-mime.html"><code>(scm mime)</code></a>.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm mbox) (scm mime))
+
+(mbox-for-each
+ (lambda (bytes)
+   (let ((msg (parse-mime-message bytes)))
+     (display (mime-part-header msg "subject"))
+     (newline)))
+ "Inbox.mbox")                                ; =&gt; the number of messages
+
+(mbox-fold (lambda (bytes n) (+ n 1)) 0 "Inbox.mbox")
+(mbox-file? "Inbox")                          ; =&gt; #t</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">3 bindings</p>
+
+<div class="entry" id="e0" data-name="mbox-file?">
+  <div class="entry-name">mbox-file?</div>
+  <pre class="entry-doc">Syntax: (mbox-file? path)
+Library: (scm mbox)
+Description: Returns #t if the file path begins like an mbox folder: with
+  a "From " line followed by a line that looks like a header field.
+Example:
+  (mbox-file? "Inbox") =&gt; #t</pre>
+</div>
+<div class="entry" id="e1" data-name="mbox-fold">
+  <div class="entry-name">mbox-fold</div>
+  <pre class="entry-doc">Syntax: (mbox-fold proc seed source)
+Library: (scm mbox)
+Description: Reads the messages of the mbox folder source (a file name or
+  a binary input port) in order and folds proc over them: (proc message
+  acc) is called with each message as a bytevector (without its "From "
+  separator line, the &gt;From quoting removed, line ends as in the file)
+  and the value of the previous call, seed for the first. Empty messages
+  are skipped. Returns the
+  last value. The file is read in blocks, one message at a time.
+Example:
+  (mbox-fold (lambda (msg n) (+ n 1)) 0 "Inbox.mbox") =&gt; 1342</pre>
+</div>
+<div class="entry" id="e2" data-name="mbox-for-each">
+  <div class="entry-name">mbox-for-each</div>
+  <pre class="entry-doc">Syntax: (mbox-for-each proc source)
+Library: (scm mbox)
+Description: Calls proc on each message of the mbox folder source (a
+  file name or a binary input port), in order, as a bytevector (see
+  mbox-fold), and returns the number of messages. Parse a message with
+  parse-mime-message from (scm mime).
+Example:
+  (mbox-for-each
+   (lambda (msg)
+     (display (mime-part-header (parse-mime-message msg) "subject"))
+     (newline))
+   "Inbox.mbox")</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

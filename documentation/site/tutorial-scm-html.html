@@ -217,7 +217,7 @@
 (sxml-tag main)                             ;; =&gt; div
 (sxml-text (car (sxml-find main 'h1)))      ;; =&gt; "Our teas"
 (sxml-attributes (last (sxml-find page 'a))) ;; =&gt; ((href "https://tea.example") (rel "nofollow"))</code></pre>
-<p><a class="xref" href="scm-html-parser.html#e5"><code>sxml-find</code></a> searches the whole tree by tag or by predicate. <a class="xref" href="scm-html-parser.html#e7"><code>sxml-text</code></a> gives the text a reader sees, without the contents of <code>script</code> and <code>style</code>.</p>
+<p><a class="xref" href="scm-html-parser.html#e7"><code>sxml-find</code></a> searches the whole tree by tag or by predicate. <a class="xref" href="scm-html-parser.html#e9"><code>sxml-text</code></a> gives the text a reader sees, without the contents of <code>script</code> and <code>style</code>.</p>
 <h2 id="example-scraping-a-table">Example: scraping a table</h2>
 <pre><code class="language-scheme">(define (table-rows tree)
   (map (lambda (tr) (map sxml-text (sxml-find tr 'td)))

@@ -64,6 +64,9 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm archive)`](libraries/scm-archive.md) | Archive and compression — tar, gzip, bzip2, xz, and zip operations |
 | [`(scm args)`](libraries/scm-args.md) | Declarative command-line argument parsing — options, flags, positionals, typed values |
 | [`(scm bytevector)`](libraries/scm-bytevector.md) | Multi-byte integers and IEEE floats in bytevectors, either byte order |
+| [`(scm cfb)`](libraries/scm-cfb.md) | Compound File Binary (OLE2) reading — the container of .msg, .doc, .xls |
+| [`(scm charset)`](libraries/scm-charset.md) | Character sets of mail and older documents — windows-1252, iso-8859-x, utf-16 |
+| [`(scm codec)`](libraries/scm-codec.md) | MIME transfer encodings — quoted-printable, lenient base64 |
 | [`(scm compile)`](libraries/scm-compile.md) | Compiler introspection, bytecode access, and type predicates |
 | [`(scm compression)`](libraries/scm-compression.md) | Data compression and decompression |
 | [`(scm crypto password)`](libraries/scm-crypto-password.md) |  |
@@ -118,6 +121,8 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm markdown)`](libraries/scm-markdown.md) | Markdown parser and HTML renderer (CommonMark subset) |
 | [`(scm match)`](libraries/scm-match.md) | Pattern matching |
 | [`(scm math)`](libraries/scm-math.md) | Math constants and non-standard numeric operations |
+| [`(scm mbox)`](libraries/scm-mbox.md) | Reading mbox mail folders, one message at a time |
+| [`(scm mime)`](libraries/scm-mime.md) | Reading e-mail — headers, addresses, MIME parts, body text, attachments |
 | [`(scm module)`](libraries/scm-module.md) | Module system — import, export, search paths, introspection |
 | [`(scm net email)`](libraries/scm-net-email.md) |  |
 | [`(scm net http client)`](libraries/scm-net-http-client.md) | HTTP client — GET, POST, and other request methods |
@@ -137,13 +142,16 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm net websocket)`](libraries/scm-net-websocket.md) | WebSocket client and server — also in HTTP servers via http-websocket-upgrade |
 | [`(scm odf spreadsheet)`](libraries/scm-odf-spreadsheet.md) | ODF spreadsheet creation (ODS format) |
 | [`(scm odf writer)`](libraries/scm-odf-writer.md) | ODF text document creation (ODT format) |
+| [`(scm ooxml docprops-reader)`](libraries/scm-ooxml-docprops-reader.md) | Document properties reading — title, author, dates of DOCX/XLSX/PPTX |
 | [`(scm ooxml docprops)`](libraries/scm-ooxml-docprops.md) | Document properties (docProps) for XLSX/DOCX |
 | [`(scm ooxml excel-reader)`](libraries/scm-ooxml-excel-reader.md) | Excel workbook reading (OOXML/XLSX format) |
 | [`(scm ooxml excel template)`](libraries/scm-ooxml-excel-template.md) |  |
 | [`(scm ooxml excel)`](libraries/scm-ooxml-excel.md) | Excel workbook and worksheet creation (OOXML/XLSX format) |
+| [`(scm ooxml presentation-reader)`](libraries/scm-ooxml-presentation-reader.md) | PowerPoint text reading — slides, titles, notes (OOXML/PPTX format) |
 | [`(scm ooxml presentation)`](libraries/scm-ooxml-presentation.md) |  |
 | [`(scm ooxml word-reader)`](libraries/scm-ooxml-word-reader.md) | Word document text reading (OOXML/DOCX format) |
 | [`(scm ooxml word)`](libraries/scm-ooxml-word.md) | Word document creation (OOXML/DOCX format) |
+| [`(scm outlook msg)`](libraries/scm-outlook-msg.md) | Outlook .msg reading — mails with recipients, bodies, attachments |
 | [`(scm pdf)`](libraries/scm-pdf.md) | PDF document creation — pages, drawing, fonts, text flow, TTF embedding, images, links, outlines |
 | [`(scm png)`](libraries/scm-png.md) | PNG image writing — grayscale, RGB, and RGBA |
 | [`(scm profiling)`](libraries/scm-profiling.md) | Execution profiling and performance measurement |
@@ -152,6 +160,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm raster)`](libraries/scm-raster.md) | Anti-aliased 2D rasterization — paths, fills, strokes, dashes, PNG output |
 | [`(scm reloader)`](libraries/scm-reloader.md) |  |
 | [`(scm repl)`](libraries/scm-repl.md) | REPL support — completions, syntax info, core form names |
+| [`(scm rtf)`](libraries/scm-rtf.md) | RTF reading — text, HTML encapsulated by Outlook, compressed RTF |
 | [`(scm scaffold starters)`](libraries/scm-scaffold-starters.md) | The starter applications' files (generated) |
 | [`(scm scaffold)`](libraries/scm-scaffold.md) | New applications from the starters: scm new-app |
 | [`(scm source format)`](libraries/scm-source-format.md) | Source formatter behind scm fmt — Emacs indentation, import/export sorting |

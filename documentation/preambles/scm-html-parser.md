@@ -47,6 +47,16 @@ The tree helpers find elements and read them:
 `sxml-text` leaves out the contents of `script` and `style`, so it gives the text
 a reader sees (white space as it is in the source).
 
+For text to read or to index, `html->text` (or `sxml->plain-text` on a parsed
+tree) keeps the layout: paragraphs, headings, lists and tables are separated
+by a blank line, other blocks and `<br>` start a new line, list items begin
+with `- `, table cells are separated by a tab and white space is collapsed
+except in `pre`:
+
+```scheme
+(html->text "<p>Hallo<br>Welt</p><ul><li>a<li>b</ul>")   ;; => "Hallo\nWelt\n\n- a\n- b"
+```
+
 ## Limits
 
 The parser follows the HTML5 tree construction rules where pages depend on them,

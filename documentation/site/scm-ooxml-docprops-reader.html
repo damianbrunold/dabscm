@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm ooxml docprops-reader) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="read-docprops">read-docprops</a>
+  <a href="#e1" data-name="read-docprops-from-bytevector">read-docprops-from-bytevector</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm ooxml docprops-reader)</span>
+</nav>
+
+<div class="lib-title scm">(scm ooxml docprops-reader)</div>
+<p class="lib-sub">Document properties reading — title, author, dates of DOCX/XLSX/PPTX</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-ooxml-docprops-reader.html"><code>(scm ooxml docprops-reader)</code></a> reads the document properties of Office files (<code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>): title, subject, author, keywords, the dates of creation and last change and the like from <code>docProps/core.xml</code>, the application, company and page or slide counts from <code>docProps/app.xml</code>. Only the properties the file has are returned. <a class="xref" href="scm-ooxml-docprops.html"><code>(scm ooxml docprops)</code></a> writes them.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm ooxml docprops-reader))
+
+(read-docprops "Bericht.docx")
+;; =&gt; ((title . "Jahresbericht") (creator . "Anna Muster")
+;;     (created . "2026-11-30T08:00:00Z") (application . "Microsoft Office Word"))</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">2 bindings</p>
+
+<div class="entry" id="e0" data-name="read-docprops">
+  <div class="entry-name">read-docprops</div>
+  <pre class="entry-doc">Syntax: (read-docprops path)
+Library: (scm ooxml docprops-reader)
+Description: Reads the document properties of the Office file (.docx,
+  .xlsx, .pptx) at path and returns them as an alist; only properties
+  the file has are included. Keys: title, subject, creator, keywords,
+  description, last-modified-by, revision, created, modified (ISO 8601
+  strings as stored), category, content-status, language, last-printed
+  (from docProps/core.xml) and application, company, manager, pages,
+  words, slides, notes, total-time (from docProps/app.xml; the counts as
+  numbers).
+Example:
+  (read-docprops "Bericht.docx")
+  =&gt; ((title . "Jahresbericht") (creator . "Anna Muster")
+      (created . "2026-11-30T08:00:00Z") (application . "Microsoft Office Word"))</pre>
+</div>
+<div class="entry" id="e1" data-name="read-docprops-from-bytevector">
+  <div class="entry-name">read-docprops-from-bytevector</div>
+  <pre class="entry-doc">Syntax: (read-docprops-from-bytevector bv)
+Library: (scm ooxml docprops-reader)
+Description: Like read-docprops, for the bytes of an Office file in the
+  bytevector bv (through a temporary file).
+Example:
+  (assq 'title (read-docprops-from-bytevector bytes))</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

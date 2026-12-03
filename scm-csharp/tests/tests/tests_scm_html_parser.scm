@@ -165,4 +165,20 @@
   (test-equal '((p "a") "<") (html-fragment->sxml "<p>a</p>&lt"))
   (test-equal '("<" (b "x")) (html-fragment->sxml "<<b>x</b>")))
 
+(test-group "html->text"
+  (test-equal "Hallo\nWelt\n\na\tb"
+              (html->text
+               "<p>Hallo<br>Welt</p><table><tr><td>a<td>b</table>"))
+  (test-equal "a b\n\n- x\n- y"
+              (sxml->plain-text '(div (p "a  b") (ul (li "x") (li "y")))))
+  ;; head, script and style are left out; pre keeps its white space
+  (test-equal "Sehr geehrte Frau Muster,\n\nText hier.\n\n  a\n  b\n\nend"
+              (html->text
+               "<html><head><title>T</title><style>p{}</style></head><body><div>Sehr geehrte <b>Frau</b> Muster,</div><div><br></div><div>Text&nbsp;hier.</div><pre>  a\n  b</pre>end<script>x()</script></body></html>"))
+  (test-equal "leading x y"
+              (html->text "  leading <span>x</span>  <span>y</span>  "))
+  (test-equal "a\n\nb" (html->text "<div>a</div><div><br></div><div>b</div>"))
+  (test-equal "" (html->text ""))
+  (test-equal "x" (sxml->plain-text "x")))
+
 (test-end "scm-html-parser")

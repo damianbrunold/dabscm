@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm charset) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="bytevector-&gt;string/charset">bytevector-&gt;string/charset</a>
+  <a href="#e1" data-name="charset-canonical-name">charset-canonical-name</a>
+  <a href="#e2" data-name="charset-known?">charset-known?</a>
+  <a href="#e3" data-name="codepage-&gt;charset">codepage-&gt;charset</a>
+  <a href="#e4" data-name="string-&gt;bytevector/charset">string-&gt;bytevector/charset</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm charset)</span>
+</nav>
+
+<div class="lib-title scm">(scm charset)</div>
+<p class="lib-sub">Character sets of mail and older documents — windows-1252, iso-8859-x, utf-16</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-charset.html"><code>(scm charset)</code></a> turns bytes into text, and text into bytes, in the character sets that e-mail and older documents use:</p>
+<ul>
+<li><code>utf-8</code> (decoded leniently: invalid bytes become U+FFFD), <code>us-ascii</code></li>
+<li><code>iso-8859-1</code>, <code>iso-8859-2</code>, <code>iso-8859-15</code>, <code>windows-1250</code> (Central European), <code>windows-1251</code> (Cyrillic), <code>windows-1252</code></li>
+<li><code>utf-16</code> (byte order mark, else big-endian), <code>utf-16le</code>, <code>utf-16be</code></li>
+</ul>
+<p>Names are matched without regard to case, with the usual aliases (<code>latin1</code>, <code>cp1252</code>, <code>ucs-2</code> …), and Windows code page numbers as Outlook and Office files give them (1252, 28591, 65001, 1200 …) are accepted too.</p>
+<p>Decoding never raises an error. An unknown charset is read as windows-1252, which maps every byte to a character, as mail readers and browsers do for unlabeled or mislabeled 8-bit text. The charset <code>'auto</code> (or <code>#f</code>) reads the bytes as UTF-8 when they are valid UTF-8 and as windows-1252 otherwise, which is right for most text files and unlabeled mail.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm charset))
+
+(bytevector-&gt;string/charset #u8(#x80 #x20 #xE4) "windows-1252") ; =&gt; "€ ä"
+(bytevector-&gt;string/charset bytes 'auto)        ; a text file of unknown origin
+(bytevector-&gt;string/charset bytes (codepage-&gt;charset 1252))
+
+(string-&gt;bytevector/charset "Grüße" "iso-8859-15")
+(charset-canonical-name "Latin1")               ; =&gt; "iso-8859-1"</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">5 bindings</p>
+
+<div class="entry" id="e0" data-name="bytevector-&gt;string/charset">
+  <div class="entry-name">bytevector-&gt;string/charset</div>
+  <pre class="entry-doc">Syntax: (bytevector-&gt;string/charset bv charset [start [end]])
+Library: (scm charset)
+Description: Decodes the bytes of bv (from start to end) in the charset
+  named by charset (a string or symbol, case ignored, or a Windows code
+  page number) and returns the string. Supported: utf-8, us-ascii,
+  iso-8859-1, iso-8859-2, iso-8859-15, windows-1250, windows-1251,
+  windows-1252, utf-16 (byte order mark, else big-endian), utf-16le and
+  utf-16be, with their usual aliases.
+  The symbol auto, or #f, decodes as UTF-8 if the bytes are valid UTF-8
+  and as windows-1252 otherwise. Decoding never raises: invalid sequences
+  become U+FFFD, and unknown charsets are read as windows-1252.
+Example:
+  (bytevector-&gt;string/charset #u8(#x80 #x20 #xE4) "windows-1252")
+  =&gt; "€ ä"
+  (bytevector-&gt;string/charset #u8(#xC3 #xA4) 'auto) =&gt; "ä"
+  (bytevector-&gt;string/charset #u8(#xE4) 'auto)      =&gt; "ä"</pre>
+</div>
+<div class="entry" id="e1" data-name="charset-canonical-name">
+  <div class="entry-name">charset-canonical-name</div>
+  <pre class="entry-doc">Syntax: (charset-canonical-name name)
+Library: (scm charset)
+Description: Returns the canonical lower-case name of the charset name
+  (a string, a symbol or a Windows code page number), such as
+  "windows-1252" for "CP1252", or #f if the charset is unknown. An
+  RFC 2231 language suffix ("utf-8*de") is ignored.
+Example:
+  (charset-canonical-name "Latin1") =&gt; "iso-8859-1"
+  (charset-canonical-name 65001)    =&gt; "utf-8"</pre>
+</div>
+<div class="entry" id="e2" data-name="charset-known?">
+  <div class="entry-name">charset-known?</div>
+  <pre class="entry-doc">Syntax: (charset-known? name)
+Library: (scm charset)
+Description: Returns #t if name (a string or symbol, case ignored, or a
+  Windows code page number) names a charset this library decodes, and
+  #f otherwise. Unknown charsets are still decoded, as windows-1252.
+Example:
+  (charset-known? "ISO-8859-15") =&gt; #t
+  (charset-known? 'cp1252)         =&gt; #t
+  (charset-known? "big5")         =&gt; #f</pre>
+</div>
+<div class="entry" id="e3" data-name="codepage-&gt;charset">
+  <div class="entry-name">codepage-&gt;charset</div>
+  <pre class="entry-doc">Syntax: (codepage-&gt;charset n)
+Library: (scm charset)
+Description: Returns the canonical charset name for the Windows code page
+  number n (as found in Outlook .msg and Office files), or #f if the code
+  page is not supported.
+Example:
+  (codepage-&gt;charset 1252)  =&gt; "windows-1252"
+  (codepage-&gt;charset 65001) =&gt; "utf-8"</pre>
+</div>
+<div class="entry" id="e4" data-name="string-&gt;bytevector/charset">
+  <div class="entry-name">string-&gt;bytevector/charset</div>
+  <pre class="entry-doc">Syntax: (string-&gt;bytevector/charset string charset)
+Library: (scm charset)
+Description: Encodes string in the charset named by charset (as for
+  bytevector-&gt;string/charset) and returns the bytevector. Characters the
+  charset cannot represent become ?. utf-16 is written big-endian with a
+  byte order mark. Raises an error if the charset is unknown.
+Example:
+  (string-&gt;bytevector/charset "€ ä" "windows-1252") =&gt; #u8(128 32 228)
+  (string-&gt;bytevector/charset "Ł" "iso-8859-2")     =&gt; #u8(163)</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

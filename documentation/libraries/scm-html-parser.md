@@ -51,6 +51,16 @@ The tree helpers find elements and read them:
 `sxml-text` leaves out the contents of `script` and `style`, so it gives the text
 a reader sees (white space as it is in the source).
 
+For text to read or to index, `html->text` (or `sxml->plain-text` on a parsed
+tree) keeps the layout: paragraphs, headings, lists and tables are separated
+by a blank line, other blocks and `<br>` start a new line, list items begin
+with `- `, table cells are separated by a tab and white space is collapsed
+except in `pre`:
+
+```scheme
+(html->text "<p>Hallo<br>Welt</p><ul><li>a<li>b</ul>")   ;; => "Hallo\nWelt\n\n- a\n- b"
+```
+
 ## Limits
 
 The parser follows the HTML5 tree construction rules where pages depend on them,
@@ -83,6 +93,21 @@ Example:
            (body (p (@ (class "x")) "a" (br) "b") (p "c & d")))
 ```
 
+### `html->text`
+
+```
+Syntax: (html->text string)
+Library: (scm html parser)
+Description: Parses the HTML string (a whole page or a fragment) and
+  returns its text laid out as sxml->plain-text does: paragraphs and
+  blocks on lines of their own, white space collapsed, script, style
+  and head left out. Useful for indexing HTML documents and showing
+  HTML e-mail as text.
+Example:
+  (html->text "<p>Hallo<br>Welt</p><table><tr><td>a<td>b</table>")
+  => "Hallo\nWelt\n\na\tb"
+```
+
 ### `html-fragment->sxml`
 
 ```
@@ -96,6 +121,24 @@ Description: Parses a piece of HTML (the content of an element, such as
 Example:
   (html-fragment->sxml "Hello <b>world</b><ul><li>a<li>b</ul>")
   => ("Hello " (b "world") (ul (li "a") (li "b")))
+```
+
+### `sxml->plain-text`
+
+```
+Syntax: (sxml->plain-text node)
+Library: (scm html parser)
+Description: Renders the SXML node (an element or a list of nodes, as
+  html->sxml returns) as readable plain text: runs of white space become
+  one space, paragraphs (p, headings, lists, tables, blockquote, pre) are
+  separated by a blank line and other blocks (div, li, tr, br ...) start
+  a new line, list items begin with "- " and table cells are separated
+  by a tab. The text of pre is kept as it is. head, script and style are
+  left out. Unlike sxml-text, words in neighbouring blocks do not run
+  together.
+Example:
+  (sxml->plain-text '(div (p "a  b") (ul (li "x") (li "y"))))
+  => "a b\n\n- x\n- y"
 ```
 
 ### `sxml-attribute`
