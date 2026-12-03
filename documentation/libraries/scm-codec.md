@@ -42,7 +42,8 @@ Description: Decodes base64 text as it appears in mail and returns the
   bytes as a bytevector. Line breaks and any other characters outside the
   base64 alphabet are skipped, decoding stops at the first =, and missing
   padding is supplied; a dangling single character is ignored. The
-  URL-safe alphabet (- and _) is accepted as well.
+  URL-safe alphabet (- and _) is accepted as well. The cleaning is done
+  by native string operations, so large attachments decode quickly.
 Example:
   (utf8->string (base64-decode/lenient "aGVs\r\nbG8")) => "hello"
 ```

@@ -7,7 +7,9 @@
 ;; missing padding is supplied.
 (define-library (scm codec)
   (import (scheme base)
-          (scm crypto))
+          (scm bytevector)
+          (scm crypto)
+          (scm string))
   (export base64-decode/lenient
           quoted-printable-decode
           quoted-printable-encode)
@@ -151,13 +153,6 @@ Example:
                        (loop (+ i 1)))
                       (else (emit (escape b)) (loop (+ i 1)))))))))
 
-    (define (base64-char? c)
-      (or (and (char>=? c #\A) (char<=? c #\Z))
-          (and (char>=? c #\a) (char<=? c #\z))
-          (and (char>=? c #\0) (char<=? c #\9))
-          (char=? c #\+)
-          (char=? c #\/)))
-
     (define (base64-decode/lenient x)
       "Syntax: (base64-decode/lenient string-or-bytevector)
 Library: (scm codec)
@@ -165,30 +160,21 @@ Description: Decodes base64 text as it appears in mail and returns the
   bytes as a bytevector. Line breaks and any other characters outside the
   base64 alphabet are skipped, decoding stops at the first =, and missing
   padding is supplied; a dangling single character is ignored. The
-  URL-safe alphabet (- and _) is accepted as well.
+  URL-safe alphabet (- and _) is accepted as well. The cleaning is done
+  by native string operations, so large attachments decode quickly.
 Example:
   (utf8->string (base64-decode/lenient \"aGVs\\r\\nbG8\")) => \"hello\""
-      (let* ((s (if (bytevector? x) (utf8->string* x) x))
-             (out (open-output-string)))
-        (let loop ((i 0))
-          (when (< i (string-length s))
-            (let ((c (string-ref s i)))
-              (cond ((char=? c #\=) #t)
-                    ((base64-char? c) (write-char c out) (loop (+ i 1)))
-                    ((char=? c #\-) (write-char #\+ out) (loop (+ i 1)))
-                    ((char=? c #\_) (write-char #\/ out) (loop (+ i 1)))
-                    (else (loop (+ i 1)))))))
-        (let* ((clean (get-output-string out))
-               (len (string-length clean))
-               (rem (remainder len 4))
-               (clean (cond ((= rem 1) (substring clean 0 (- len 1)))
-                            ((= rem 2) (string-append clean "=="))
-                            ((= rem 3) (string-append clean "="))
-                            (else clean))))
-          (if (string=? clean "") (bytevector) (base64-decode clean)))))
-
-    ;; bytes outside ASCII are not base64 anyway: read them as Latin-1
-    (define (utf8->string* bv)
-      (let ((s (make-string (bytevector-length bv))))
-        (do ((i 0 (+ i 1))) ((= i (bytevector-length bv)) s)
-          (string-set! s i (integer->char (bytevector-u8-ref bv i))))))))
+      (let* ((s (if (bytevector? x) (latin1->string x) x))
+             ;; = ends the data
+             (end (regex-search s "="))
+             (s (if end (substring s 0 (car (vector-ref end 0))) s))
+             (s (string-replace-all-regex s "[^A-Za-z0-9+/_-]+" ""))
+             (s (string-replace-all (string-replace-all s "-" "+") "_" "/"))
+             (k (string-length s))
+             (rem (remainder k 4))
+             ;; a dangling character is dropped, missing padding added
+             (s (cond ((= rem 1) (substring s 0 (- k 1)))
+                      ((= rem 2) (string-append s "=="))
+                      ((= rem 3) (string-append s "="))
+                      (else s))))
+        (if (string=? s "") (bytevector) (base64-decode s))))))
