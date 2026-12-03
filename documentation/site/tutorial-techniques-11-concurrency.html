@@ -240,7 +240,7 @@ counter                                     ;; =&gt; 40000</code></pre>
 (thread-start! broken)
 (guard (e ((uncaught-exception? e) 'thread-failed))
   (thread-join! broken))                    ;; =&gt; thread-failed</code></pre>
-<p><a class="xref" href="srfi-18.html#e35"><code>uncaught-exception-reason</code></a> gives the original error.</p>
+<p><a class="xref" href="srfi-18.html#e35"><code>uncaught-exception-reason</code></a> gives the original error. <code>run-parallel</code> does that for you: it joins all its threads and raises the first failing thread's own error.</p>
 <h2 id="sleeping-and-timeouts">Sleeping and timeouts</h2>
 <pre><code class="language-scheme">(thread-sleep! 0.01)                        ; a hundredth of a second
 (define slow (make-thread (lambda () (thread-sleep! 5) 'late)))

@@ -13,6 +13,7 @@
 (test-equal "scm-system.md:61" '#t (string? (sys-scm-version)))
 (test-equal "scm-system.md:62" '#t (integer? (current-pid)))
 (test-equal "scm-system.md:75" '(1 4 9 16) (run-parallel (lambda (n) (* n n)) '(1 2 3 4)))
-(test-equal "scm-system.md:81" '36 (string-length (uuidgen)))
+(test-equal "scm-system.md:82" '"bad item" (guard (e ((error-object? e) (error-object-message e))) (run-parallel (lambda (n) (if (= n 3) (error "bad item" n) n)) '(1 2 3 4))))
+(test-equal "scm-system.md:90" '36 (string-length (uuidgen)))
 (sleep 0.01)
 (test-end "tutorial-scm-system")

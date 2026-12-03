@@ -161,7 +161,9 @@ lost:
   (thread-join! broken))                    ;; => thread-failed
 ```
 
-`uncaught-exception-reason` gives the original error.
+`uncaught-exception-reason` gives the original error. `run-parallel` does
+that for you: it joins all its threads and raises the first failing thread's
+own error.
 
 ## Sleeping and timeouts
 

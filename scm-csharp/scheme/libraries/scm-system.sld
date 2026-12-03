@@ -72,14 +72,25 @@
       "Syntax: (run-parallel fn values)
 Library: (scm system)
 Description: Runs fn in parallel over each element of values using one thread per
-  element and returns the results as a list in the same order. Exceptions raised
-  in any thread are propagated when joining.
+  element and returns the results as a list in the same order. Every thread is
+  joined; if any raised, the first such thread's own condition is raised again
+  (not SRFI 18's uncaught-exception wrapper), so the error keeps its message.
 Example:
   (run-parallel (lambda (x) (* x x)) '(1 2 3 4)) => (1 4 9 16)"
       (let* ((threads (map (lambda (v) (make-thread (lambda () (fn v))))
                            values))
-             (_ (for-each thread-start! threads)))
-        (map thread-join! threads)))
+             (_ (for-each thread-start! threads))
+             (failed #f)
+             (results
+              (map (lambda (t)
+                     (guard (e ((uncaught-exception? e)
+                                (unless failed (set! failed e))
+                                #f))
+                       (thread-join! t)))
+                   threads)))
+        (if failed
+            (raise (uncaught-exception-reason failed))
+            results)))
     (define sys-machine-name (%primitive "sys-machine-name"))
     (define sys-num-cpu-cores (%primitive "sys-num-cpu-cores"))
     (define sys-os-version (%primitive "sys-os-version"))

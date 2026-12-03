@@ -75,6 +75,15 @@ keeps the order:
 (run-parallel (lambda (n) (* n n)) '(1 2 3 4))    ;; => (1 4 9 16)
 ```
 
+It waits for every thread. If one raised, the first failing thread's own
+condition is raised again, message and all:
+
+```scheme
+(guard (e ((error-object? e) (error-object-message e)))
+  (run-parallel (lambda (n) (if (= n 3) (error "bad item" n) n))
+                '(1 2 3 4)))                       ;; => "bad item"
+```
+
 ## Odds and ends
 
 ```scheme

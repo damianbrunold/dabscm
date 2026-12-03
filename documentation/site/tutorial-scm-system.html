@@ -175,6 +175,10 @@
 <h2 id="parallel-work">Parallel work</h2>
 <p><code>run-parallel</code> maps a procedure over a list with one thread per element and keeps the order:</p>
 <pre><code class="language-scheme">(run-parallel (lambda (n) (* n n)) '(1 2 3 4))    ;; =&gt; (1 4 9 16)</code></pre>
+<p>It waits for every thread. If one raised, the first failing thread's own condition is raised again, message and all:</p>
+<pre><code class="language-scheme">(guard (e ((error-object? e) (error-object-message e)))
+  (run-parallel (lambda (n) (if (= n 3) (error "bad item" n) n))
+                '(1 2 3 4)))                       ;; =&gt; "bad item"</code></pre>
 <h2 id="odds-and-ends">Odds and ends</h2>
 <pre><code class="language-scheme">(string-length (uuidgen))                         ;; =&gt; 36
 (sleep 0.01)</code></pre>

@@ -40,6 +40,6 @@
 (thread-sleep! 0.01)
 (define slow (make-thread (lambda () (thread-sleep! 5) 'late)))
 (thread-start! slow)
-(test-equal "techniques-11-concurrency.md:172" 'timed-out (thread-join! slow 0.05 'timed-out))
+(test-equal "techniques-11-concurrency.md:174" 'timed-out (thread-join! slow 0.05 'timed-out))
 (thread-terminate! slow)
 (test-end "tutorial-techniques-11-concurrency")
