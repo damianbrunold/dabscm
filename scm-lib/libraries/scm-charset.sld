@@ -51,6 +51,8 @@
         ("cp1252" . "windows-1252")
         ("x-cp1252" . "windows-1252")
         ("ms-ansi" . "windows-1252")
+        ("ibm437" . "cp437")
+        ("cp437" . "cp437")
         ("windows-1250" . "windows-1250")
         ("cp1250" . "windows-1250")
         ("x-cp1250" . "windows-1250")
@@ -68,6 +70,7 @@
     (define codepages
       '((1252 . "windows-1252")
         (1250 . "windows-1250")
+        (437 . "cp437")
         (1251 . "windows-1251")
         (28591 . "iso-8859-1")
         (28592 . "iso-8859-2")
@@ -189,6 +192,22 @@ Example:
         #x043E #x043F #x0440 #x0441 #x0442 #x0443 #x0444 #x0445 #x0446 #x0447
         #x0448 #x0449 #x044A #x044B #x044C #x044D #x044E #x044F))
 
+    ;; IBM code page 437 0x80..0xFF (DOS; the file names of zips)
+    (define cp437-high
+      #(#x00C7 #x00FC #x00E9 #x00E2 #x00E4 #x00E0 #x00E5 #x00E7 #x00EA #x00EB
+        #x00E8 #x00EF #x00EE #x00EC #x00C4 #x00C5 #x00C9 #x00E6 #x00C6 #x00F4
+        #x00F6 #x00F2 #x00FB #x00F9 #x00FF #x00D6 #x00DC #x00A2 #x00A3 #x00A5
+        #x20A7 #x0192 #x00E1 #x00ED #x00F3 #x00FA #x00F1 #x00D1 #x00AA #x00BA
+        #x00BF #x2310 #x00AC #x00BD #x00BC #x00A1 #x00AB #x00BB #x2591 #x2592
+        #x2593 #x2502 #x2524 #x2561 #x2562 #x2556 #x2555 #x2563 #x2551 #x2557
+        #x255D #x255C #x255B #x2510 #x2514 #x2534 #x252C #x251C #x2500 #x253C
+        #x255E #x255F #x255A #x2554 #x2569 #x2566 #x2560 #x2550 #x256C #x2567
+        #x2568 #x2564 #x2565 #x2559 #x2558 #x2552 #x2553 #x256B #x256A #x2518
+        #x250C #x2588 #x2584 #x258C #x2590 #x2580 #x03B1 #x00DF #x0393 #x03C0
+        #x03A3 #x03C3 #x00B5 #x03C4 #x03A6 #x0398 #x03A9 #x03B4 #x221E #x03C6
+        #x03B5 #x2229 #x2261 #x00B1 #x2265 #x2264 #x2320 #x2321 #x00F7 #x2248
+        #x00B0 #x2219 #x00B7 #x221A #x207F #x00B2 #x25A0 #x00A0))
+
     ;; iso-8859-2 0xA0..0xFF
     (define latin2-high
       #(#x00A0 #x0104 #x02D8 #x0141 #x00A4 #x013D #x015A #x00A7 #x00A8 #x0160
@@ -223,6 +242,9 @@ Example:
             ((string=? charset "windows-1250")
              (lambda (b)
                (if (>= b #x80) (vector-ref cp1250-high (- b #x80)) b)))
+            ((string=? charset "cp437")
+             (lambda (b)
+               (if (>= b #x80) (vector-ref cp437-high (- b #x80)) b)))
             ((string=? charset "windows-1251")
              (lambda (b)
                (if (>= b #x80) (vector-ref cp1251-high (- b #x80)) b)))
@@ -360,7 +382,7 @@ Description: Decodes the bytes of bv (from start to end) in the charset
   named by charset (a string or symbol, case ignored, or a Windows code
   page number) and returns the string. Supported: utf-8, us-ascii,
   iso-8859-1, iso-8859-2, iso-8859-15, windows-1250, windows-1251,
-  windows-1252, utf-16 (byte order mark, else big-endian), utf-16le and
+  windows-1252, cp437 (DOS, as in the file names of zips), utf-16 (byte order mark, else big-endian), utf-16le and
   utf-16be, with their usual aliases.
   The symbol auto, or #f, decodes as UTF-8 if the bytes are valid UTF-8
   and as windows-1252 otherwise. Decoding never raises: invalid sequences
@@ -404,11 +426,11 @@ Example:
                                    ((= (vector-ref cp1252-high i) cp)
                                     (+ #x80 i))
                                    (else (loop (+ i 1)))))))))
-            ((member charset '("windows-1250" "windows-1251"))
+            ((member charset '("windows-1250" "windows-1251" "cp437"))
              (let
-                 ((table (if (string=? charset "windows-1250")
-                             cp1250-high
-                             cp1251-high)))
+                 ((table (cond ((string=? charset "windows-1250") cp1250-high)
+                               ((string=? charset "windows-1251") cp1251-high)
+                               (else cp437-high))))
                (lambda (cp)
                  (if (< cp #x80)
                      cp

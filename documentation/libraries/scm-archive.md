@@ -61,7 +61,8 @@ Example:
 ```
 Syntax: (close-input-zip zip)
 Library: (scm zip)
-Description: Closes the given ZIP input archive, releasing all underlying resources.
+Description: Closes the given ZIP input archive, releasing all underlying
+  resources.
 Example:
   (let ((z (open-input-zip-file "archive.zip")))
     (close-input-zip z))
@@ -152,7 +153,11 @@ Example:
 ```
 Syntax: (open-input-zip-file filename)
 Library: (scm zip)
-Description: Opens an existing ZIP archive at filename for reading and returns a ZIP reader object.
+Description: Opens an existing ZIP archive at filename for reading and
+  returns a ZIP reader object. An archive the native reader refuses,
+  such as one from Windows with file names in the DOS code page, is read
+  by a reader in Scheme instead (names decoded as UTF-8 where the
+  archive says so, else as code page 437; stored and deflated entries).
 Example:
   (define z (open-input-zip-file "archive.zip"))
   (zip-entry-names z)
@@ -309,7 +314,8 @@ Example:
 ```
 Syntax: (zip-read-entry-bytevector zip name)
 Library: (scm zip)
-Description: Reads the contents of the entry named name from the ZIP archive zip and returns it as a bytevector.
+Description: Reads the contents of the entry named name from the ZIP
+  archive zip and returns it as a bytevector.
 Example:
   (zip-read-entry-bytevector z "hello.txt") => #u8(72 101 108 108 111)
 ```

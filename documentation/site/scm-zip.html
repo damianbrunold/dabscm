@@ -129,7 +129,8 @@ Example:
   <div class="entry-name">close-input-zip</div>
   <pre class="entry-doc">Syntax: (close-input-zip zip)
 Library: (scm zip)
-Description: Closes the given ZIP input archive, releasing all underlying resources.
+Description: Closes the given ZIP input archive, releasing all underlying
+  resources.
 Example:
   (let ((z (open-input-zip-file "archive.zip")))
     (close-input-zip z))</pre>
@@ -157,7 +158,11 @@ Example:
   <div class="entry-name">open-input-zip-file</div>
   <pre class="entry-doc">Syntax: (open-input-zip-file filename)
 Library: (scm zip)
-Description: Opens an existing ZIP archive at filename for reading and returns a ZIP reader object.
+Description: Opens an existing ZIP archive at filename for reading and
+  returns a ZIP reader object. An archive the native reader refuses,
+  such as one from Windows with file names in the DOS code page, is read
+  by a reader in Scheme instead (names decoded as UTF-8 where the
+  archive says so, else as code page 437; stored and deflated entries).
 Example:
   (define z (open-input-zip-file "archive.zip"))
   (zip-entry-names z)
@@ -242,9 +247,10 @@ Example:
   <div class="entry-name">zip-entry-size</div>
   <pre class="entry-doc">Syntax: (zip-entry-size zip name)
 Library: (scm zip)
-Description: Returns the uncompressed size in bytes the archive declares for the entry named
-  name, or #f if it declares none. Check it before reading an entry of an archive you did not
-  make (a small archive can unpack to gigabytes); zip-extract-entry also enforces a limit.
+Description: Returns the uncompressed size in bytes the archive declares
+  for the entry named name, or #f if it declares none. Check it before
+  reading an entry of an archive you did not make (a small archive can
+  unpack to gigabytes); zip-extract-entry also enforces a limit.
 Example:
   (zip-entry-size z "hello.txt") =&gt; 5</pre>
 </div>
@@ -252,9 +258,10 @@ Example:
   <div class="entry-name">zip-extract-entry</div>
   <pre class="entry-doc">Syntax: (zip-extract-entry zip name path [max-bytes])
 Library: (scm zip)
-Description: Writes the contents of the entry named name to the file at path, in pieces, so the
-  entry may be larger than memory, and returns the number of bytes written. With max-bytes, an
-  entry that unpacks to more raises an error (whatever size the archive declares) and the
+Description: Writes the contents of the entry named name to the file at
+  path, in pieces, so the entry may be larger than memory, and returns
+  the number of bytes written. With max-bytes, an entry that unpacks to
+  more raises an error (whatever size the archive declares) and the
   partial file is deleted.
 Example:
   (zip-extract-entry z "video.mp4" "/tmp/video.mp4" (* 1024 1024 1024)) =&gt; 52428800</pre>
@@ -273,7 +280,8 @@ Example:
   <div class="entry-name">zip-read-entry-bytevector</div>
   <pre class="entry-doc">Syntax: (zip-read-entry-bytevector zip name)
 Library: (scm zip)
-Description: Reads the contents of the entry named name from the ZIP archive zip and returns it as a bytevector.
+Description: Reads the contents of the entry named name from the ZIP
+  archive zip and returns it as a bytevector.
 Example:
   (zip-read-entry-bytevector z "hello.txt") =&gt; #u8(72 101 108 108 111)</pre>
 </div>

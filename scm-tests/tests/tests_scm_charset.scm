@@ -29,6 +29,14 @@
   (test-equal "Łš" (dec #u8(#xA3 #xB9) "latin2"))
   (test-equal "čŠ€" (dec #u8(#xE8 #x8A #x80) "windows-1250"))
   (test-equal "Жж" (dec #u8(#xC6 #xE6) 1251))
+  (test-equal "Kursbestätigung ÄÖÜß"
+              (dec (bytevector-append (string->utf8 "Kursbest") #u8(#x84)
+                                      (string->utf8 "tigung ")
+                                      #u8(#x8E #x99 #x9A #xE1))
+                   "cp437"))
+  (let ((all (let ((bv (make-bytevector 256)))
+               (do ((i 0 (+ i 1))) ((= i 256) bv) (bytevector-u8-set! bv i i)))))
+    (test-equal all (string->bytevector/charset (dec all "cp437") "IBM437")))
   (test-equal (string-append "A" fffd) (dec #u8(#x41 #xE4) "us-ascii"))
   ;; unknown charsets read as windows-1252
   (test-equal "€" (dec #u8(#x80) "x-mac-unknown"))

@@ -47,7 +47,7 @@
 <p><a class="xref" href="scm-charset.html"><code>(scm charset)</code></a> turns bytes into text, and text into bytes, in the character sets that e-mail and older documents use:</p>
 <ul>
 <li><code>utf-8</code> (decoded leniently: invalid bytes become U+FFFD), <code>us-ascii</code></li>
-<li><code>iso-8859-1</code>, <code>iso-8859-2</code>, <code>iso-8859-15</code>, <code>windows-1250</code> (Central European), <code>windows-1251</code> (Cyrillic), <code>windows-1252</code></li>
+<li><code>iso-8859-1</code>, <code>iso-8859-2</code>, <code>iso-8859-15</code>, <code>cp437</code> (DOS, file names in zips), <code>windows-1250</code> (Central European), <code>windows-1251</code> (Cyrillic), <code>windows-1252</code></li>
 <li><code>utf-16</code> (byte order mark, else big-endian), <code>utf-16le</code>, <code>utf-16be</code></li>
 </ul>
 <p>Names are matched without regard to case, with the usual aliases (<code>latin1</code>, <code>cp1252</code>, <code>ucs-2</code> …), and Windows code page numbers as Outlook and Office files give them (1252, 28591, 65001, 1200 …) are accepted too.</p>
@@ -73,7 +73,7 @@ Description: Decodes the bytes of bv (from start to end) in the charset
   named by charset (a string or symbol, case ignored, or a Windows code
   page number) and returns the string. Supported: utf-8, us-ascii,
   iso-8859-1, iso-8859-2, iso-8859-15, windows-1250, windows-1251,
-  windows-1252, utf-16 (byte order mark, else big-endian), utf-16le and
+  windows-1252, cp437 (DOS, as in the file names of zips), utf-16 (byte order mark, else big-endian), utf-16le and
   utf-16be, with their usual aliases.
   The symbol auto, or #f, decodes as UTF-8 if the bytes are valid UTF-8
   and as windows-1252 otherwise. Decoding never raises: invalid sequences

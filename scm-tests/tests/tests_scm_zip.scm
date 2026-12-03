@@ -2,6 +2,8 @@
 
 (import (scheme base)
         (scheme file)
+        (scm bytevector)
+        (scm compression)
         (scm fs)
         (scm test)
         (scm zip))
@@ -82,11 +84,17 @@
       (write-bytes! file (get-output-zip-bytevector z))
       (call-with-input-zip file
         (lambda (zin)
-          (test-equal '("a.bin" "b.bin" "c.txt" "d.txt") (zip-entry-names zin))
-          (test-equal (bytevector 1 2 3) (zip-read-entry-bytevector zin "a.bin"))
-          (test-equal (bytevector 4 5) (zip-read-entry-bytevector zin "b.bin"))
-          (test-equal "text" (utf8->string (zip-read-entry-bytevector zin "c.txt")))
-          (test-equal "d" (utf8->string (zip-read-entry-bytevector zin "d.txt")))))
+          (test-equal '("a.bin" "b.bin" "c.txt" "d.txt")
+                      (zip-entry-names zin))
+          (test-equal (bytevector 1 2 3)
+                      (zip-read-entry-bytevector zin "a.bin"))
+          (test-equal (bytevector 4 5)
+                      (zip-read-entry-bytevector zin "b.bin"))
+          (test-equal "text"
+                      (utf8->string (zip-read-entry-bytevector zin "c.txt")))
+          (test-equal "d"
+                      (utf8->string (zip-read-entry-bytevector zin
+                                                               "d.txt")))))
       (delete-file file))))
 
 ;; The central directory records of an archive, as (name host . unix-mode):
@@ -99,14 +107,18 @@
   (let* ((eocd (let loop ((i (- (bytevector-length zip) 22)))
                  (if (= (u32 i) #x06054b50) i (loop (- i 1)))))
          (count (u16 (+ eocd 10))))
-    (let loop ((p (u32 (+ eocd 16))) (n 0) (acc '()))
+    (let loop ((p (u32 (+ eocd 16)))
+               (n 0)
+               (acc '()))
       (if (= n count)
           (reverse acc)
           (let ((name-len (u16 (+ p 28))))
             (loop (+ p 46 name-len (u16 (+ p 30)) (u16 (+ p 32)))
                   (+ n 1)
                   (cons (cons (utf8->string
-                               (bytevector-copy zip (+ p 46) (+ p 46 name-len)))
+                               (bytevector-copy zip
+                                                (+ p 46)
+                                                (+ p 46 name-len)))
                               (cons (bytevector-u8-ref zip (+ p 5))
                                     (u16 (+ p 40))))
                         acc)))))))
@@ -116,7 +128,8 @@
 ;; but .NET on Unix gives every entry the mode 0644 itself
 (define (plain-or-unix records)
   (map (lambda (r)
-         (let ((host (cadr r)) (mode (cddr r)))
+         (let ((host (cadr r))
+               (mode (cddr r)))
            (cond ((and (= host 3) (not (memv mode '(0 #o100644)))) r)
                  ((or (odd? mode)
                       (odd? (quotient mode 8))
@@ -141,11 +154,15 @@
     (zip-add-file-entry z "bin/über" (path "small.bin") #t #o700)
     (zip-add-stored-entry z "stored.txt" (string->utf8 "abc")))
   (call-with-output-zip (path "modes.zip") fill!)
-  (test-equal expected (plain-or-unix (central-records (read-bytes (path "modes.zip")))))
+  (test-equal expected
+              (plain-or-unix (central-records
+                              (read-bytes (path "modes.zip")))))
   (let ((z (open-output-zip-bytevector)))
     (fill! z)
     (close-output-zip z)
-    (test-equal expected (plain-or-unix (central-records (get-output-zip-bytevector z)))))
+    (test-equal expected
+                (plain-or-unix (central-records
+                                (get-output-zip-bytevector z)))))
   ;; the archive still reads back
   (call-with-input-zip (path "modes.zip")
     (lambda (z)
@@ -159,10 +176,96 @@
       (test-error (zip-add-file-entry z "y" (path "small.bin") #t #o10000))
       (test-error (zip-add-file-entry z "y" (path "small.bin") #t -1))))
   (test-equal '(("x" plain))
-              (plain-or-unix (central-records (read-bytes (path "modes.zip"))))))
+              (plain-or-unix (central-records
+                              (read-bytes (path "modes.zip"))))))
 
 (for-each (lambda (f) (when (file-exists? (path f)) (delete-file (path f))))
           '("big.bin" "small.bin" "a.zip" "out.bin" "out2.bin" "modes.zip"))
+;; an archive from Windows: file names in code page 437, without the UTF-8
+;; flag, one entry stored and one deflated
+(define (le16 n)
+  (let ((b (make-bytevector 2)))
+    (bytevector-u16-set! b 0 n 'little)
+    b))
+(define (le32 n)
+  (let ((b (make-bytevector 4)))
+    (bytevector-u32-set! b 0 n 'little)
+    b))
+(define (dos-zip entries) ; ((name-bytes method data stored) ...)
+  (let loop ((l entries)
+             (local (bytevector))
+             (central (bytevector)))
+    (if (null? l)
+        (bytevector-append local central
+                           (le32 #x06054b50)
+                           (le16 0)
+                           (le16 0)
+                           (le16 (length entries))
+                           (le16 (length entries))
+                           (le32 (bytevector-length central))
+                           (le32 (bytevector-length local))
+                           (le16 0))
+        (let* ((name (list-ref (car l) 0))
+               (method (list-ref (car l) 1))
+               (data (list-ref (car l) 2))
+               (stored (list-ref (car l) 3))
+               (offset (bytevector-length local))
+               (fields (bytevector-append (le16 20)
+                                          (le16 0)
+                                          (le16 method)
+                                          (le16 0)
+                                          (le16 0)
+                                          (le32 0)
+                                          (le32 (bytevector-length stored))
+                                          (le32 (bytevector-length data))
+                                          (le16 (bytevector-length name)))))
+          (loop (cdr l)
+                (bytevector-append local
+                                   (le32 #x04034b50)
+                                   fields
+                                   (le16 0)
+                                   name
+                                   stored)
+                (bytevector-append central
+                                   (le32 #x02014b50)
+                                   (le16 20)
+                                   fields
+                                   (le16 0)
+                                   (le16 0)
+                                   (le16 0)
+                                   (le16 0)
+                                   (le32 0)
+                                   (le32 offset)
+                                   name))))))
+(define dos-name
+  (bytevector-append (string->utf8 "Kursbest")
+                     (bytevector #x84)
+                     (string->utf8 "tigung.txt")))
+(define text (string->utf8 "Bestätigung für den Kurs"))
+(write-bytes! (path "dos.zip")
+              (dos-zip (list (list dos-name 0 text text)
+                             (list (bytevector-append
+                                    (string->utf8 "Gr")
+                                    (bytevector #x81)
+                                    (string->utf8 "sse.txt"))
+                                   8
+                                   text
+                                   (deflate-compress text)))))
+(let ((z (open-input-zip-file (path "dos.zip"))))
+  (test-equal '("Kursbestätigung.txt" "Grüsse.txt") (zip-entry-names z))
+  (test-equal text (zip-read-entry-bytevector z "Kursbestätigung.txt"))
+  (test-equal text (zip-read-entry-bytevector z "Grüsse.txt"))
+  (test-equal (bytevector-length text) (zip-entry-size z "Grüsse.txt"))
+  (test-equal (bytevector-length text)
+              (zip-extract-entry z "Grüsse.txt" (path "out.txt")))
+  (test-equal text (read-bytes (path "out.txt")))
+  (test-error (zip-read-entry-bytevector z "missing"))
+  (close-input-zip z))
+(test-equal '("Kursbestätigung.txt" "Grüsse.txt")
+            (call-with-input-zip (path "dos.zip") zip-entry-names))
+(write-bytes! (path "not.zip") (string->utf8 "no zip at all"))
+(test-error (open-input-zip-file (path "not.zip")))
+
 (delete-directory dir)
 
 (test-end "scm zip")

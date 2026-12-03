@@ -8,7 +8,7 @@ Character sets of mail and older documents — windows-1252, iso-8859-x, utf-16
 sets that e-mail and older documents use:
 
 - `utf-8` (decoded leniently: invalid bytes become U+FFFD), `us-ascii`
-- `iso-8859-1`, `iso-8859-2`, `iso-8859-15`, `windows-1250` (Central European),
+- `iso-8859-1`, `iso-8859-2`, `iso-8859-15`, `cp437` (DOS, file names in zips), `windows-1250` (Central European),
   `windows-1251` (Cyrillic), `windows-1252`
 - `utf-16` (byte order mark, else big-endian), `utf-16le`, `utf-16be`
 
@@ -47,7 +47,7 @@ Description: Decodes the bytes of bv (from start to end) in the charset
   named by charset (a string or symbol, case ignored, or a Windows code
   page number) and returns the string. Supported: utf-8, us-ascii,
   iso-8859-1, iso-8859-2, iso-8859-15, windows-1250, windows-1251,
-  windows-1252, utf-16 (byte order mark, else big-endian), utf-16le and
+  windows-1252, cp437 (DOS, as in the file names of zips), utf-16 (byte order mark, else big-endian), utf-16le and
   utf-16be, with their usual aliases.
   The symbol auto, or #f, decodes as UTF-8 if the bytes are valid UTF-8
   and as windows-1252 otherwise. Decoding never raises: invalid sequences

@@ -4,7 +4,7 @@
 sets that e-mail and older documents use:
 
 - `utf-8` (decoded leniently: invalid bytes become U+FFFD), `us-ascii`
-- `iso-8859-1`, `iso-8859-2`, `iso-8859-15`, `windows-1250` (Central European),
+- `iso-8859-1`, `iso-8859-2`, `iso-8859-15`, `cp437` (DOS, file names in zips), `windows-1250` (Central European),
   `windows-1251` (Cyrillic), `windows-1252`
 - `utf-16` (byte order mark, else big-endian), `utf-16le`, `utf-16be`
 
