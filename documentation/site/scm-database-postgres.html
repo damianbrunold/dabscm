@@ -26,27 +26,28 @@
   <a href="#e0" data-name="make-pg-pool">make-pg-pool</a>
   <a href="#e1" data-name="pg-close">pg-close</a>
   <a href="#e2" data-name="pg-connect">pg-connect</a>
-  <a href="#e3" data-name="pg-cursor-close">pg-cursor-close</a>
-  <a href="#e4" data-name="pg-cursor-columns">pg-cursor-columns</a>
-  <a href="#e5" data-name="pg-cursor-fetch">pg-cursor-fetch</a>
-  <a href="#e6" data-name="pg-cursor-for-each">pg-cursor-for-each</a>
-  <a href="#e7" data-name="pg-cursor-open">pg-cursor-open</a>
-  <a href="#e8" data-name="pg-exec">pg-exec</a>
-  <a href="#e9" data-name="pg-format-sql">pg-format-sql</a>
-  <a href="#e10" data-name="pg-pool-checkin">pg-pool-checkin</a>
-  <a href="#e11" data-name="pg-pool-checkout">pg-pool-checkout</a>
-  <a href="#e12" data-name="pg-pool-close-all!">pg-pool-close-all!</a>
-  <a href="#e13" data-name="pg-pool?">pg-pool?</a>
-  <a href="#e14" data-name="pg-query">pg-query</a>
-  <a href="#e15" data-name="pg-quote-int">pg-quote-int</a>
-  <a href="#e16" data-name="pg-quote-literal">pg-quote-literal</a>
-  <a href="#e17" data-name="pg-result-&gt;alist-list">pg-result-&gt;alist-list</a>
-  <a href="#e18" data-name="pg-result-columns">pg-result-columns</a>
-  <a href="#e19" data-name="pg-result-rows">pg-result-rows</a>
-  <a href="#e20" data-name="with-pg-connection">with-pg-connection</a>
-  <a href="#e21" data-name="with-pg-pool-connection">with-pg-pool-connection</a>
-  <a href="#e22" data-name="with-pg-query">with-pg-query</a>
-  <a href="#e23" data-name="with-pg-transaction">with-pg-transaction</a>
+  <a href="#e3" data-name="pg-connection-ssl?">pg-connection-ssl?</a>
+  <a href="#e4" data-name="pg-cursor-close">pg-cursor-close</a>
+  <a href="#e5" data-name="pg-cursor-columns">pg-cursor-columns</a>
+  <a href="#e6" data-name="pg-cursor-fetch">pg-cursor-fetch</a>
+  <a href="#e7" data-name="pg-cursor-for-each">pg-cursor-for-each</a>
+  <a href="#e8" data-name="pg-cursor-open">pg-cursor-open</a>
+  <a href="#e9" data-name="pg-exec">pg-exec</a>
+  <a href="#e10" data-name="pg-format-sql">pg-format-sql</a>
+  <a href="#e11" data-name="pg-pool-checkin">pg-pool-checkin</a>
+  <a href="#e12" data-name="pg-pool-checkout">pg-pool-checkout</a>
+  <a href="#e13" data-name="pg-pool-close-all!">pg-pool-close-all!</a>
+  <a href="#e14" data-name="pg-pool?">pg-pool?</a>
+  <a href="#e15" data-name="pg-query">pg-query</a>
+  <a href="#e16" data-name="pg-quote-int">pg-quote-int</a>
+  <a href="#e17" data-name="pg-quote-literal">pg-quote-literal</a>
+  <a href="#e18" data-name="pg-result-&gt;alist-list">pg-result-&gt;alist-list</a>
+  <a href="#e19" data-name="pg-result-columns">pg-result-columns</a>
+  <a href="#e20" data-name="pg-result-rows">pg-result-rows</a>
+  <a href="#e21" data-name="with-pg-connection">with-pg-connection</a>
+  <a href="#e22" data-name="with-pg-pool-connection">with-pg-pool-connection</a>
+  <a href="#e23" data-name="with-pg-query">with-pg-query</a>
+  <a href="#e24" data-name="with-pg-transaction">with-pg-transaction</a>
 </nav>
 
 <main>
@@ -60,7 +61,7 @@
 </nav>
 
 <div class="lib-title scm">(scm database postgres)</div>
-<p class="lib-sub">PostgreSQL database connectivity</p>
+<p class="lib-sub">PostgreSQL client — queries, cursors, pools, TLS (sslmode), postgres:// URIs</p>
 <p class="lib-tutorials">Tutorials: <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
@@ -73,20 +74,29 @@
     ;; parameterized query — $1, $2, ... placeholders
     (define res (pg-query conn "SELECT id, name FROM users WHERE id = $1" 42))
     (pg-result-&gt;alist-list res)))   ;; =&gt; ((("id" . 42) ("name" . "Ada")))</code></pre>
-<p><a class="xref" href="#e8"><code>pg-exec</code></a> runs statements that don't return rows; <a class="xref" href="#e18"><code>pg-result-columns</code></a> / <a class="xref" href="#e19"><code>pg-result-rows</code></a> access a result directly; and <a class="xref" href="#e7"><code>pg-cursor-open</code></a> / <a class="xref" href="#e5"><code>pg-cursor-fetch</code></a> / <a class="xref" href="#e6"><code>pg-cursor-for-each</code></a> iterate large result sets without loading them all at once. See <a class="xref" href="scm-database-migrations.html"><code>(scm database migrations)</code></a> to apply schema migrations.</p>
+<h2>Connecting securely</h2>
+<p>Connections ask the server for TLS first and use it when it is offered (<code>sslmode</code> <code>prefer</code>, the libpq default). <code>require</code> insists on TLS without checking the certificate. <code>verify-full</code> also verifies the certificate and the host name against the system's certificate authorities, which suits managed databases. <code>disable</code> turns TLS off. The server can also be given as a URI:</p>
+<pre><code class="language-scheme">(pg-connect "db.example.com" 5432 "app" password "shop" '((sslmode . verify-full)))
+(pg-connect "postgres://app:secret@db.example.com/shop?sslmode=require")
+(pg-connection-ssl? conn)   ;; =&gt; #t when encrypted</code></pre>
+<p>As with libpq, <code>PGSSLMODE</code> sets the default, and parts missing from a URI come from <code>PGHOST</code>, <code>PGUSER</code>, <code>PGPASSWORD</code> and <code>PGDATABASE</code>. <a class="xref" href="#e0"><code>make-pg-pool</code></a> takes the same arguments, followed by the capacity, and then the options.</p>
+<p><a class="xref" href="#e9"><code>pg-exec</code></a> runs statements that don't return rows; <a class="xref" href="#e19"><code>pg-result-columns</code></a> / <a class="xref" href="#e20"><code>pg-result-rows</code></a> access a result directly; and <a class="xref" href="#e8"><code>pg-cursor-open</code></a> / <a class="xref" href="#e6"><code>pg-cursor-fetch</code></a> / <a class="xref" href="#e7"><code>pg-cursor-for-each</code></a> iterate large result sets without loading them all at once. See <a class="xref" href="scm-database-migrations.html"><code>(scm database migrations)</code></a> to apply schema migrations.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">24 bindings</p>
+<p class="export-count">25 bindings</p>
 
 <div class="entry" id="e0" data-name="make-pg-pool">
   <div class="entry-name">make-pg-pool</div>
-  <pre class="entry-doc">Syntax: (make-pg-pool host port user password database capacity)
+  <pre class="entry-doc">Syntax: (make-pg-pool host port user password database capacity [options])
+       (make-pg-pool uri capacity [options])
 Library: (scm database postgres)
 Description: Creates an empty pg connection pool. Connections are created
-  lazily on first checkout, up to capacity. Use with-pg-pool-connection
-  to borrow a connection, and pg-pool-close-all! to tear it down.
+  lazily on first checkout, up to capacity, with pg-connect's arguments
+  and options (such as sslmode). Use with-pg-pool-connection to borrow a
+  connection, and pg-pool-close-all! to tear it down.
 Example:
-  (define pool (make-pg-pool "localhost" 5432 "u" "p" "db" 8))</pre>
+  (define pool (make-pg-pool "localhost" 5432 "u" "p" "db" 8))
+  (define pool2 (make-pg-pool "postgres://u:p@db.example.com/db?sslmode=require" 8))</pre>
 </div>
 <div class="entry" id="e1" data-name="pg-close">
   <div class="entry-name">pg-close</div>
@@ -98,14 +108,32 @@ Example:
 </div>
 <div class="entry" id="e2" data-name="pg-connect">
   <div class="entry-name">pg-connect</div>
-  <pre class="entry-doc">Syntax: (pg-connect host port user password database)
+  <pre class="entry-doc">Syntax: (pg-connect host port user password database [options])
+       (pg-connect uri [options])
 Library: (scm database postgres)
-Description: Opens a TCP connection to a PostgreSQL server and performs authentication.
-  Supports trust, MD5, and SCRAM-SHA-256 authentication. Returns a connection object.
+Description: Opens a connection to a PostgreSQL server and authenticates
+  (trust, MD5 or SCRAM-SHA-256); returns a connection object. The server
+  may also be given as a URI, postgres://user:password@host:port/database
+  ?sslmode=...; missing parts come from PGHOST, PGUSER, PGPASSWORD and
+  PGDATABASE, else localhost, 5432, $USER, "" and the user name.
+  options is an alist; (sslmode . mode) chooses TLS, as libpq does:
+  disable (none), prefer (TLS if the server offers it, the default; also
+  from PGSSLMODE), require (TLS, the server certificate not checked) or
+  verify-full (TLS, certificate and host name verified against the
+  system's CAs).
 Example:
-  (define conn (pg-connect "localhost" 5432 "alice" "secret" "mydb"))</pre>
+  (define conn (pg-connect "localhost" 5432 "alice" "secret" "mydb"))
+  (pg-connect "db.example.com" 5432 "app" pw "shop" '((sslmode . verify-full)))
+  (pg-connect "postgres://app:pw@db.example.com/shop?sslmode=require")</pre>
 </div>
-<div class="entry" id="e3" data-name="pg-cursor-close">
+<div class="entry" id="e3" data-name="pg-connection-ssl?">
+  <div class="entry-name">pg-connection-ssl?</div>
+  <pre class="entry-doc">Syntax: (pg-connection-ssl? conn)
+Library: (scm database postgres)
+Description: True if the connection conn is encrypted with TLS.
+Example: (pg-connection-ssl? (pg-connect "postgres://app@db/shop?sslmode=require")) =&gt; #t</pre>
+</div>
+<div class="entry" id="e4" data-name="pg-cursor-close">
   <div class="entry-name">pg-cursor-close</div>
   <pre class="entry-doc">Syntax: (pg-cursor-close cursor)
 Library: (scm database postgres)
@@ -114,7 +142,7 @@ Description: Closes the cursor and commits the transaction. Returns #t. Safe to 
 Example:
   (pg-cursor-close cur)</pre>
 </div>
-<div class="entry" id="e4" data-name="pg-cursor-columns">
+<div class="entry" id="e5" data-name="pg-cursor-columns">
   <div class="entry-name">pg-cursor-columns</div>
   <pre class="entry-doc">Syntax: (pg-cursor-columns cursor)
 Library: (scm database postgres)
@@ -122,7 +150,7 @@ Description: Returns the column name vector for the cursor, or #f before the fir
 Example:
   (pg-cursor-columns cur) =&gt; #("id" "name")</pre>
 </div>
-<div class="entry" id="e5" data-name="pg-cursor-fetch">
+<div class="entry" id="e6" data-name="pg-cursor-fetch">
   <div class="entry-name">pg-cursor-fetch</div>
   <pre class="entry-doc">Syntax: (pg-cursor-fetch cursor [n])
 Library: (scm database postgres)
@@ -131,7 +159,7 @@ Description: Fetches up to n rows from cursor (default 1). Returns a list of row
 Example:
   (pg-cursor-fetch cur 100)</pre>
 </div>
-<div class="entry" id="e6" data-name="pg-cursor-for-each">
+<div class="entry" id="e7" data-name="pg-cursor-for-each">
   <div class="entry-name">pg-cursor-for-each</div>
   <pre class="entry-doc">Syntax: (pg-cursor-for-each cursor proc [batch-size])
 Library: (scm database postgres)
@@ -140,7 +168,7 @@ Description: Calls proc on each row vector from cursor in batches (default 100).
 Example:
   (pg-cursor-for-each cur (lambda (row) (display (vector-ref row 0))) 50)</pre>
 </div>
-<div class="entry" id="e7" data-name="pg-cursor-open">
+<div class="entry" id="e8" data-name="pg-cursor-open">
   <div class="entry-name">pg-cursor-open</div>
   <pre class="entry-doc">Syntax: (pg-cursor-open conn sql)
 Library: (scm database postgres)
@@ -149,7 +177,7 @@ Description: Opens a server-side cursor for the given SQL query. Returns a curso
 Example:
   (define cur (pg-cursor-open conn "SELECT id, name FROM users ORDER BY id"))</pre>
 </div>
-<div class="entry" id="e8" data-name="pg-exec">
+<div class="entry" id="e9" data-name="pg-exec">
   <div class="entry-name">pg-exec</div>
   <pre class="entry-doc">Syntax: (pg-exec conn sql [param ...])
 Library: (scm database postgres)
@@ -164,7 +192,7 @@ Example:
   (pg-exec conn "INSERT INTO users (name, age) VALUES ($1, $2)"
            "Ada" 36)</pre>
 </div>
-<div class="entry" id="e9" data-name="pg-format-sql">
+<div class="entry" id="e10" data-name="pg-format-sql">
   <div class="entry-name">pg-format-sql</div>
   <pre class="entry-doc">Syntax: (pg-format-sql sql params)
 Library: (scm database postgres)
@@ -178,7 +206,7 @@ Example:
   (pg-format-sql "WHERE slug = $1 AND age &gt; $2" '("a'b" 18))
   =&gt; "WHERE slug = 'a''b' AND age &gt; 18"</pre>
 </div>
-<div class="entry" id="e10" data-name="pg-pool-checkin">
+<div class="entry" id="e11" data-name="pg-pool-checkin">
   <div class="entry-name">pg-pool-checkin</div>
   <pre class="entry-doc">Syntax: (pg-pool-checkin pool conn ok?)
 Library: (scm database postgres)
@@ -187,7 +215,7 @@ Description: Returns conn to the pool. If ok? is #t, the connection
   discarded — use this when an exception suggests the connection is
   in an unknown state. Prefer with-pg-pool-connection.</pre>
 </div>
-<div class="entry" id="e11" data-name="pg-pool-checkout">
+<div class="entry" id="e12" data-name="pg-pool-checkout">
   <div class="entry-name">pg-pool-checkout</div>
   <pre class="entry-doc">Syntax: (pg-pool-checkout pool)
 Library: (scm database postgres)
@@ -197,7 +225,7 @@ Description: Borrows a connection from the pool. If an idle connection
   checkin frees one up. Prefer with-pg-pool-connection — it handles
   the matching checkin under exceptions.</pre>
 </div>
-<div class="entry" id="e12" data-name="pg-pool-close-all!">
+<div class="entry" id="e13" data-name="pg-pool-close-all!">
   <div class="entry-name">pg-pool-close-all!</div>
   <pre class="entry-doc">Syntax: (pg-pool-close-all! pool)
 Library: (scm database postgres)
@@ -205,11 +233,11 @@ Description: Marks the pool as shut down and closes every idle
   connection. Connections currently checked out will be closed when
   they are checked back in. Subsequent checkouts raise.</pre>
 </div>
-<div class="entry" id="e13" data-name="pg-pool?">
+<div class="entry" id="e14" data-name="pg-pool?">
   <div class="entry-name">pg-pool?</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e14" data-name="pg-query">
+<div class="entry" id="e15" data-name="pg-query">
   <div class="entry-name">pg-query</div>
   <pre class="entry-doc">Syntax: (pg-query conn sql [param ...])
 Library: (scm database postgres)
@@ -227,7 +255,7 @@ Example:
   (pg-query conn "SELECT * FROM users WHERE name = $1 AND age &gt; $2"
             "Ada" 30)</pre>
 </div>
-<div class="entry" id="e15" data-name="pg-quote-int">
+<div class="entry" id="e16" data-name="pg-quote-int">
   <div class="entry-name">pg-quote-int</div>
   <pre class="entry-doc">Syntax: (pg-quote-int n)
 Library: (scm database postgres)
@@ -240,7 +268,7 @@ Example:
   (pg-quote-int "42") =&gt; "42"
   (pg-quote-int "x") raises an error</pre>
 </div>
-<div class="entry" id="e16" data-name="pg-quote-literal">
+<div class="entry" id="e17" data-name="pg-quote-literal">
   <div class="entry-name">pg-quote-literal</div>
   <pre class="entry-doc">Syntax: (pg-quote-literal s)
 Library: (scm database postgres)
@@ -248,7 +276,7 @@ Description: Returns s wrapped in single quotes with internal single quotes doub
 Example:
   (pg-quote-literal "O'Brien") =&gt; "'O''Brien'"</pre>
 </div>
-<div class="entry" id="e17" data-name="pg-result-&gt;alist-list">
+<div class="entry" id="e18" data-name="pg-result-&gt;alist-list">
   <div class="entry-name">pg-result-&gt;alist-list</div>
   <pre class="entry-doc">Syntax: (pg-result-&gt;alist-list result)
 Library: (scm database postgres)
@@ -257,7 +285,7 @@ Description: Converts a query result to a list of association lists, one per row
 Example:
   (pg-result-&gt;alist-list result) =&gt; (("id" . "1") ("name" . "alice")) ...)</pre>
 </div>
-<div class="entry" id="e18" data-name="pg-result-columns">
+<div class="entry" id="e19" data-name="pg-result-columns">
   <div class="entry-name">pg-result-columns</div>
   <pre class="entry-doc">Syntax: (pg-result-columns result)
 Library: (scm database postgres)
@@ -265,7 +293,7 @@ Description: Returns the column name vector from a query result.
 Example:
   (pg-result-columns result) =&gt; #("id" "name")</pre>
 </div>
-<div class="entry" id="e19" data-name="pg-result-rows">
+<div class="entry" id="e20" data-name="pg-result-rows">
   <div class="entry-name">pg-result-rows</div>
   <pre class="entry-doc">Syntax: (pg-result-rows result)
 Library: (scm database postgres)
@@ -274,7 +302,7 @@ Description: Returns the list of row vectors from a query result. Each row is a 
 Example:
   (pg-result-rows result) =&gt; (#("1" "alice") #("2" "bob"))</pre>
 </div>
-<div class="entry" id="e20" data-name="with-pg-connection">
+<div class="entry" id="e21" data-name="with-pg-connection">
   <div class="entry-name">with-pg-connection</div>
   <pre class="entry-doc">Syntax: (with-pg-connection host port user password database proc)
 Library: (scm database postgres)
@@ -284,7 +312,7 @@ Example:
   (with-pg-connection "localhost" 5432 "user" "pass" "db"
     (lambda (conn) (display (pg-result-&gt;alist-list (pg-query conn "SELECT 1")))))</pre>
 </div>
-<div class="entry" id="e21" data-name="with-pg-pool-connection">
+<div class="entry" id="e22" data-name="with-pg-pool-connection">
   <div class="entry-name">with-pg-pool-connection</div>
   <pre class="entry-doc">Syntax: (with-pg-pool-connection pool proc)
 Library: (scm database postgres)
@@ -297,7 +325,7 @@ Example:
   (with-pg-pool-connection pool
     (lambda (c) (pg-result-rows (pg-query c "SELECT 1"))))</pre>
 </div>
-<div class="entry" id="e22" data-name="with-pg-query">
+<div class="entry" id="e23" data-name="with-pg-query">
   <div class="entry-name">with-pg-query</div>
   <pre class="entry-doc">Syntax: (with-pg-query host port user password database sql proc)
 Library: (scm database postgres)
@@ -307,7 +335,7 @@ Example:
   (with-pg-query "localhost" 5432 "user" "pass" "db" "SELECT * FROM t"
     (lambda (conn cursor) (pg-cursor-for-each cursor display)))</pre>
 </div>
-<div class="entry" id="e23" data-name="with-pg-transaction">
+<div class="entry" id="e24" data-name="with-pg-transaction">
   <div class="entry-name">with-pg-transaction</div>
   <pre class="entry-doc">Syntax: (with-pg-transaction conn proc)
 Library: (scm database postgres)

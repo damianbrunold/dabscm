@@ -1,12 +1,15 @@
 (define-library (scm database postgres)
   (import (scheme base)
           (scheme inexact)
+          (scheme process-context)
           (srfi 18)
           (scm core)
           (scm crypto)
-          (scm net sockets))
+          (scm net sockets)
+          (scm uri))
   (export pg-close
           pg-connect
+          pg-connection-ssl?
           pg-cursor-close
           pg-cursor-columns
           pg-cursor-fetch
@@ -384,21 +387,128 @@ Example:
 
     ;; --- Connection lifecycle ---
 
-    ;; Connect to PostgreSQL; returns a connection vector #(in out socket)
-    (define (pg-connect host port user password database)
-      "Syntax: (pg-connect host port user password database)
+    ;; --- Connecting: arguments, TLS ---
+
+    ;; The sslmode: the options' (or the URI's), else PGSSLMODE, else prefer
+    (define (pg-ssl-mode options)
+      (let* ((e (assq 'sslmode options))
+             (v (cond (e (cdr e))
+                      ((get-environment-variable "PGSSLMODE")
+                       =>
+                       (lambda (x) x))
+                      (else 'prefer)))
+             (m (if (string? v) (string->symbol v) v)))
+        (case m
+          ((disable allow) 'disable)
+          ((prefer require verify-full) m)
+          ((verify-ca) 'verify-full)
+          (else (error "pg-connect: unknown sslmode" v)))))
+
+    ;; Asks the server for TLS (an SSLRequest) and starts it when the
+    ;; server agrees; #t if the connection is encrypted now
+    (define (pg-start-ssl! sock host mode)
+      (if (eq? mode 'disable)
+          #f
+          (let ((out (socket-binary-output-port sock))
+                (in (socket-binary-input-port sock)))
+            ;; length 8, request code 80877103
+            (write-bytevector (bytevector 0 0 0 8 4 210 22 47) out)
+            (flush-output-port out)
+            (let ((answer (read-u8 in)))
+              (cond ((eqv? answer 83) ; S
+                     (socket-starttls! sock host (eq? mode 'verify-full))
+                     #t)
+                    ((memq mode '(require verify-full))
+                     (error "pg-connect: the server does not offer SSL" host))
+                    (else #f))))))
+
+    (define (pg-uri? x)
+      (and (string? x)
+           (let ((u (guard (e (else #f)) (uri-parse x))))
+             (and u (member (uri-scheme u) '("postgres" "postgresql")) #t))))
+
+    ;; (values host port user password database options) of the arguments
+    ;; of pg-connect: host port user password database [options], or a
+    ;; postgres:// URI [options]
+    (define (pg-connect-args who args)
+      (define (env name default) (or (get-environment-variable name) default))
+      (cond ((and (pair? args)
+                  (pg-uri? (car args))
+                  (or (null? (cdr args)) (null? (cddr args))))
+             (let* ((u (uri-parse (car args)))
+                    (options (append (if (pair? (cdr args)) (cadr args) '())
+                                     (map
+                                      (lambda (e)
+                                        (cons (string->symbol (car e))
+                                              (cdr e)))
+                                      (uri-query-alist u))))
+                    (user (or (uri-user u)
+                              (env "PGUSER" (env "USER" "postgres"))))
+                    (segs (uri-path-segments u))
+                    (database (if (and (pair? segs)
+                                       (not (string=? (car segs) "")))
+                                  (car segs)
+                                  (env "PGDATABASE" user))))
+               (values (if (and (uri-host u) (not (string=? (uri-host u) "")))
+                           (uri-host u)
+                           (env "PGHOST" "localhost"))
+                       (or (uri-port u) 5432)
+                       user
+                       (or (uri-password u) (env "PGPASSWORD" ""))
+                       database
+                       options)))
+            ((and (>= (length args) 5) (<= (length args) 6))
+             (values (list-ref args 0)
+                     (list-ref args 1)
+                     (list-ref args 2)
+                     (list-ref args 3)
+                     (list-ref args 4)
+                     (if (= (length args) 6) (list-ref args 5) '())))
+            (else (error (string-append who
+                                        ": expected host port user password database [options], or a postgres:// URI [options]")
+                         args))))
+
+    ;; Connect to PostgreSQL; returns a connection vector
+    ;; #(in out socket ssl?)
+    (define (pg-connect . args)
+      "Syntax: (pg-connect host port user password database [options])
+       (pg-connect uri [options])
 Library: (scm database postgres)
-Description: Opens a TCP connection to a PostgreSQL server and performs authentication.
-  Supports trust, MD5, and SCRAM-SHA-256 authentication. Returns a connection object.
+Description: Opens a connection to a PostgreSQL server and authenticates
+  (trust, MD5 or SCRAM-SHA-256); returns a connection object. The server
+  may also be given as a URI, postgres://user:password@host:port/database
+  ?sslmode=...; missing parts come from PGHOST, PGUSER, PGPASSWORD and
+  PGDATABASE, else localhost, 5432, $USER, \"\" and the user name.
+  options is an alist; (sslmode . mode) chooses TLS, as libpq does:
+  disable (none), prefer (TLS if the server offers it, the default; also
+  from PGSSLMODE), require (TLS, the server certificate not checked) or
+  verify-full (TLS, certificate and host name verified against the
+  system's CAs).
 Example:
-  (define conn (pg-connect \"localhost\" 5432 \"alice\" \"secret\" \"mydb\"))"
-      (let* ((sock (tcp-connect host port))
-             (in (socket-binary-input-port sock))
-             (out (socket-binary-output-port sock)))
-        (pg-send-startup! out user database)
-        (pg-handle-auth! in out user password)
-        (pg-wait-ready! in)
-        (vector in out sock)))
+  (define conn (pg-connect \"localhost\" 5432 \"alice\" \"secret\" \"mydb\"))
+  (pg-connect \"db.example.com\" 5432 \"app\" pw \"shop\" '((sslmode . verify-full)))
+  (pg-connect \"postgres://app:pw@db.example.com/shop?sslmode=require\")"
+      (let-values
+          (((host port user password database options)
+            (pg-connect-args "pg-connect" args)))
+        (let* ((sock (tcp-connect host port))
+               (ssl? (guard (e (else (socket-close sock) (raise e)))
+                       (pg-start-ssl! sock host (pg-ssl-mode options))))
+               ;; the ports after a TLS upgrade are the encrypted ones
+               (in (socket-binary-input-port sock))
+               (out (socket-binary-output-port sock)))
+          (guard (e (else (socket-close sock) (raise e)))
+            (pg-send-startup! out user database)
+            (pg-handle-auth! in out user password)
+            (pg-wait-ready! in))
+          (vector in out sock ssl?))))
+
+    (define (pg-connection-ssl? conn)
+      "Syntax: (pg-connection-ssl? conn)
+Library: (scm database postgres)
+Description: True if the connection conn is encrypted with TLS.
+Example: (pg-connection-ssl? (pg-connect \"postgres://app@db/shop?sslmode=require\")) => #t"
+      (and (> (vector-length conn) 3) (vector-ref conn 3)))
 
     ;; Close a PostgreSQL connection
     (define (pg-close conn)
@@ -1042,14 +1152,15 @@ Example:
     ;; ============================================================
 
     (define-record-type pg-pool
-      (%make-pool host port user password database capacity idle in-use mutex
-                  cv shutdown?)
+      (%make-pool host port user password database options capacity idle
+                  in-use mutex cv shutdown?)
       pg-pool?
       (host pool-host)
       (port pool-port)
       (user pool-user)
       (password pool-password)
       (database pool-database)
+      (options pool-options)
       (capacity pool-capacity)
       (idle pool-idle pool-idle-set!)
       (in-use pool-in-use pool-in-use-set!)
@@ -1057,23 +1168,51 @@ Example:
       (cv pool-cv)
       (shutdown? pool-shutdown? pool-shutdown-set!))
 
-    (define (make-pg-pool host port user password database capacity)
-      "Syntax: (make-pg-pool host port user password database capacity)
+    (define (make-pg-pool . args)
+      "Syntax: (make-pg-pool host port user password database capacity [options])
+       (make-pg-pool uri capacity [options])
 Library: (scm database postgres)
 Description: Creates an empty pg connection pool. Connections are created
-  lazily on first checkout, up to capacity. Use with-pg-pool-connection
-  to borrow a connection, and pg-pool-close-all! to tear it down.
+  lazily on first checkout, up to capacity, with pg-connect's arguments
+  and options (such as sslmode). Use with-pg-pool-connection to borrow a
+  connection, and pg-pool-close-all! to tear it down.
 Example:
-  (define pool (make-pg-pool \"localhost\" 5432 \"u\" \"p\" \"db\" 8))"
-      (cond ((not (and (integer? capacity) (> capacity 0)))
-             (error "make-pg-pool: capacity must be a positive integer"
-                    capacity))
-            (else (%make-pool host port user password database capacity
-                              '()
-                              0
-                              (make-mutex)
-                              (make-condition-variable)
-                              #f))))
+  (define pool (make-pg-pool \"localhost\" 5432 \"u\" \"p\" \"db\" 8))
+  (define pool2 (make-pg-pool \"postgres://u:p@db.example.com/db?sslmode=require\" 8))"
+      (let-values (((connect-args capacity options)
+                    (cond ((and (pair? args)
+                                (pg-uri? (car args))
+                                (<= 2 (length args) 3))
+                           (values (list (car args))
+                                   (cadr args)
+                                   (if (= (length args) 3) (caddr args) '())))
+                          ((<= 6 (length args) 7)
+                           (values (list-head args 5)
+                                   (list-ref args 5)
+                                   (if (= (length args) 7)
+                                       (list-ref args 6)
+                                       '())))
+                          (else (error
+                                 "make-pg-pool: expected host port user password database capacity [options], or uri capacity [options]"
+                                 args)))))
+        (cond ((not (and (integer? capacity) (> capacity 0)))
+               (error "make-pg-pool: capacity must be a positive integer"
+                      capacity))
+              (else (let-values
+                        (((host port user password database opts)
+                          (pg-connect-args
+                           "make-pg-pool"
+                           (append connect-args (list options)))))
+                      (%make-pool host port user password database opts
+                                  capacity
+                                  '()
+                                  0
+                                  (make-mutex)
+                                  (make-condition-variable)
+                                  #f))))))
+
+    (define (list-head l k)
+      (if (= k 0) '() (cons (car l) (list-head (cdr l) (- k 1)))))
 
     (define (pg-pool-checkout pool)
       "Syntax: (pg-pool-checkout pool)
@@ -1111,7 +1250,8 @@ Description: Borrows a connection from the pool. If an idle connection
                              (pool-port pool)
                              (pool-user pool)
                              (pool-password pool)
-                             (pool-database pool))))
+                             (pool-database pool)
+                             (pool-options pool))))
               (else
                ;; At capacity and nothing idle — wait. mutex-unlock! with a
                ;; condition variable atomically releases the mutex and

@@ -131,7 +131,9 @@
     ((scm crypto) . "Cryptographic hashing and encoding utilities")
     ((scm csv) . "CSV parsing")
     ((scm database migrations) . "Forward-only SQL migration runner")
-    ((scm database postgres) . "PostgreSQL database connectivity")
+    ((scm database postgres)
+     .
+     "PostgreSQL client — queries, cursors, pools, TLS (sslmode), postgres:// URIs")
     ((scm database sqlserver) . "SQL Server database connectivity")
     ((scm data)
      .
@@ -343,7 +345,9 @@
     ((scm yaml)
      .
      "YAML 1.2 reading and writing — mappings as alists, anchors, merge keys, documents")
-    ((scm uri) . "URI percent-encoding and decoding")
+    ((scm uri)
+     .
+     "URIs (RFC 3986) — parsing, building, resolving, query strings, percent-encoding")
     ((scm xml) . "XML file reading and navigation")
     ((scm zip) . "ZIP archive creation and entry writing")
     ((srfi 1)

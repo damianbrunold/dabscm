@@ -1,5 +1,7 @@
 (import (scheme base)
+        (srfi 18)
         (scm database postgres)
+        (scm net sockets)
         (scm test))
 
 (test-runner-factory scm-test-runner)
@@ -149,5 +151,80 @@
   (test-equal "money=$ value" (pg-format-sql "money=$ value" '()))
   ;; Empty template.
   (test-equal "" (pg-format-sql "" '())))
+
+;; TLS negotiation against a fake server on a local port: it answers the
+;; SSLRequest with N (no TLS) and the startup message with an error. sslmode
+;; prefer goes on without TLS and gets the error; require gives up.
+(define fake-port 15433)
+
+(define (u32 bv i)
+  (+ (* 16777216 (bytevector-u8-ref bv i))
+     (* 65536 (bytevector-u8-ref bv (+ i 1)))
+     (* 256 (bytevector-u8-ref bv (+ i 2)))
+     (bytevector-u8-ref bv (+ i 3))))
+
+;; serves connections times; returns the requests it saw
+(define (fake-server listener times)
+  (let ((seen '()))
+    (let ((t (make-thread (lambda ()
+                            (do ((k 0 (+ k 1))) ((= k times))
+                              (let* ((s (tcp-accept listener))
+                                     (in (socket-binary-input-port s))
+                                     (out (socket-binary-output-port s))
+                                     (req (read-bytevector 8 in)))
+                                (set! seen (cons (u32 req 4) seen))
+                                (write-u8 78 out) ; N
+                                (flush-output-port out)
+                                ;; the startup message, if the client goes on
+                                (let ((len (read-bytevector 4 in)))
+                                  (unless (eof-object? len)
+                                    (read-bytevector (- (u32 len 0) 4) in)
+                                    (let
+                                        ((body
+                                          (string->utf8
+                                           "SFATAL\x0;C28000\x0;Mno such user\x0;\x0;")))
+                                      (write-u8 69 out) ; E
+                                      (write-bytevector
+                                       (bytevector
+                                        0
+                                        0
+                                        0
+                                        (+ 4 (bytevector-length body)))
+                                       out)
+                                      (write-bytevector body out)
+                                      (flush-output-port out))))
+                                (socket-close s)))
+                            seen))))
+      (thread-start! t)
+      t)))
+
+(test-group "sslmode"
+  (let* ((listener (tcp-listen fake-port))
+         (server (fake-server listener 3))
+         (err (lambda (thunk)
+                (guard (e ((error-object? e) (error-object-message e)))
+                  (thunk)
+                  'connected))))
+    ;; prefer: the server says no, the client goes on without TLS
+    (test-assert (not (eq? 'connected
+                           (err (lambda ()
+                                  (pg-connect "127.0.0.1" fake-port "u" "p"
+                                              "db"
+                                              '((sslmode . prefer))))))))
+    ;; the same with a URI
+    (test-assert (not (eq? 'connected
+                           (err (lambda ()
+                                  (pg-connect
+                                   "postgres://u:p@127.0.0.1:15433/db?sslmode=prefer"))))))
+    (test-equal "pg-connect: the server does not offer SSL"
+                (err (lambda ()
+                       (pg-connect "127.0.0.1" fake-port "u" "p" "db"
+                                   '((sslmode . require))))))
+    ;; every client asked for TLS first (request code 80877103)
+    (test-equal '(80877103 80877103 80877103) (thread-join! server))
+    (socket-close listener))
+  (test-error (pg-connect "127.0.0.1" fake-port "u" "p" "db"
+                          '((sslmode . sometimes))))
+  (test-error (pg-connect "127.0.0.1" fake-port)))
 
 (test-end "scm-db-postgres")

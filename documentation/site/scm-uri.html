@@ -23,8 +23,26 @@
 
 <nav class="toc">
   <h2>Bindings</h2>
-  <a href="#e0" data-name="percent-decode">percent-decode</a>
-  <a href="#e1" data-name="percent-encode">percent-encode</a>
+  <a href="#e0" data-name="alist-&gt;query-string">alist-&gt;query-string</a>
+  <a href="#e1" data-name="percent-decode">percent-decode</a>
+  <a href="#e2" data-name="percent-encode">percent-encode</a>
+  <a href="#e3" data-name="query-string-&gt;alist">query-string-&gt;alist</a>
+  <a href="#e4" data-name="uri-&gt;string">uri-&gt;string</a>
+  <a href="#e5" data-name="uri-build">uri-build</a>
+  <a href="#e6" data-name="uri-fragment">uri-fragment</a>
+  <a href="#e7" data-name="uri-host">uri-host</a>
+  <a href="#e8" data-name="uri-parse">uri-parse</a>
+  <a href="#e9" data-name="uri-password">uri-password</a>
+  <a href="#e10" data-name="uri-path">uri-path</a>
+  <a href="#e11" data-name="uri-path-segments">uri-path-segments</a>
+  <a href="#e12" data-name="uri-port">uri-port</a>
+  <a href="#e13" data-name="uri-query">uri-query</a>
+  <a href="#e14" data-name="uri-query-alist">uri-query-alist</a>
+  <a href="#e15" data-name="uri-resolve">uri-resolve</a>
+  <a href="#e16" data-name="uri-scheme">uri-scheme</a>
+  <a href="#e17" data-name="uri-user">uri-user</a>
+  <a href="#e18" data-name="uri-userinfo">uri-userinfo</a>
+  <a href="#e19" data-name="uri?">uri?</a>
 </nav>
 
 <main>
@@ -38,22 +56,54 @@
 </nav>
 
 <div class="lib-title scm">(scm uri)</div>
-<p class="lib-sub">URI percent-encoding and decoding</p>
+<p class="lib-sub">URIs (RFC 3986) — parsing, building, resolving, query strings, percent-encoding</p>
 <p class="lib-tutorials">Tutorials: <a href="tutorial-scm-templating.html">(scm templating) and (scm uri): templates and URLs</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
-<p><a class="xref" href="scm-uri.html"><code>(scm uri)</code></a> provides URI percent-encoding and decoding — the <code>%XX</code> escaping used in query strings, form bodies, and path segments.</p>
-<h2>Usage</h2>
+<p><a class="xref" href="scm-uri.html"><code>(scm uri)</code></a> parses, builds and resolves URIs (RFC 3986), reads and writes query strings, and does the percent-encoding (<code>%XX</code>) they use.</p>
+<h2>Percent-encoding</h2>
 <pre><code class="language-scheme">(import (scm uri))
 
 (percent-encode "a b/c")   ;; =&gt; "a%20b%2Fc"
 (percent-decode "a%20b")   ;; =&gt; "a b"</code></pre>
-<p><a class="xref" href="#e1"><code>percent-encode</code></a> leaves the RFC 3986 unreserved set (<code>A–Z a–z 0–9 - _ . ~</code>) untouched and UTF-8-encodes everything else before escaping. <a class="xref" href="#e0"><code>percent-decode</code></a> reverses it, and by default also treats <code>+</code> as a space (the form-urlencoded convention); pass <code>#f</code> as a second argument to keep <code>+</code> literal.</p>
+<p><a class="xref" href="#e2"><code>percent-encode</code></a> leaves the RFC 3986 unreserved set (<code>A–Z a–z 0–9 - _ . ~</code>) untouched and UTF-8-encodes everything else before escaping. <a class="xref" href="#e1"><code>percent-decode</code></a> reverses it, and by default also treats <code>+</code> as a space (the form-urlencoded convention); pass <code>#f</code> as a second argument to keep <code>+</code> literal.</p>
+<h2>Parsing</h2>
+<p><a class="xref" href="#e8"><code>uri-parse</code></a> splits a URI, or a relative reference, into its parts. Absent parts are <code>#f</code>; path, query and fragment keep their escapes. <a class="xref" href="#e17"><code>uri-user</code></a>, <a class="xref" href="#e9"><code>uri-password</code></a>, <a class="xref" href="#e11"><code>uri-path-segments</code></a> and <a class="xref" href="#e14"><code>uri-query-alist</code></a> decode them:</p>
+<pre><code class="language-scheme">(define u (uri-parse "https://ada:pa%40ss@example.com:8443/a/b%20c?q=x+y#top"))
+(uri-scheme u)          ;; =&gt; "https"
+(uri-host u)            ;; =&gt; "example.com"
+(uri-port u)            ;; =&gt; 8443
+(uri-path u)            ;; =&gt; "/a/b%20c"
+(uri-path-segments u)   ;; =&gt; ("a" "b c")
+(uri-query-alist u)     ;; =&gt; (("q" . "x y"))
+(uri-password u)        ;; =&gt; "pa@ss"
+(uri-&gt;string u)         ;; the text again</code></pre>
+<p>IPv6 hosts come without their brackets (<code>http://[::1]:8080/</code> has the host <code>"::1"</code>). Spaces, control characters and a bad port raise an error.</p>
+<h2>Building and resolving</h2>
+<pre><code class="language-scheme">(uri-build '((scheme . "https") (host . "example.com")
+             (path "docs" "a b") (query ("q" . "x y"))))
+;; =&gt; "https://example.com/docs/a%20b?q=x%20y"
+
+(uri-resolve "https://example.com/a/b/c" "../d?x=1")
+;; =&gt; "https://example.com/a/d?x=1"
+
+(alist-&gt;query-string '(("q" . "a b") ("page" . 2)))   ;; =&gt; "q=a%20b&amp;page=2"
+(query-string-&gt;alist "q=a+b&amp;page=2")                  ;; =&gt; (("q" . "a b") ("page" . "2"))</code></pre>
+<p><a class="xref" href="#e15"><code>uri-resolve</code></a> follows RFC 3986, section 5.2, including the removal of <code>.</code> and <code>..</code> segments, which makes it suitable for links found in HTML pages.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">2 bindings</p>
+<p class="export-count">20 bindings</p>
 
-<div class="entry" id="e0" data-name="percent-decode">
+<div class="entry" id="e0" data-name="alist-&gt;query-string">
+  <div class="entry-name">alist-&gt;query-string</div>
+  <pre class="entry-doc">Syntax: (alist-&gt;query-string alist)
+Library: (scm uri)
+Description: A query string from an alist of (name . value): both
+  percent-encoded, pairs joined with &amp;. A value may be a string, a
+  number or a symbol; #f gives the name alone.
+Example: (alist-&gt;query-string '(("q" . "a b") ("page" . 2))) =&gt; "q=a%20b&amp;page=2"</pre>
+</div>
+<div class="entry" id="e1" data-name="percent-decode">
   <div class="entry-name">percent-decode</div>
   <pre class="entry-doc">Syntax: (percent-decode s [plus-as-space?])
 Library: (scm uri)
@@ -66,7 +116,7 @@ Example:
   (percent-decode "a+b") =&gt; "a b"
   (percent-decode "a+b" #f) =&gt; "a+b"</pre>
 </div>
-<div class="entry" id="e1" data-name="percent-encode">
+<div class="entry" id="e2" data-name="percent-encode">
   <div class="entry-name">percent-encode</div>
   <pre class="entry-doc">Syntax: (percent-encode s)
 Library: (scm uri)
@@ -76,6 +126,132 @@ Description: Encodes string s as UTF-8 and percent-escapes every byte
 Example:
   (percent-encode "a b/c") =&gt; "a%20b%2Fc"
   (percent-encode "hello") =&gt; "hello"</pre>
+</div>
+<div class="entry" id="e3" data-name="query-string-&gt;alist">
+  <div class="entry-name">query-string-&gt;alist</div>
+  <pre class="entry-doc">Syntax: (query-string-&gt;alist string)
+Library: (scm uri)
+Description: The pairs of a query string (or a form body) name=value&amp;...
+  as an alist of decoded strings, in order; + is a space. A name without
+  = has the value ""; empty pieces are left out.
+Example: (query-string-&gt;alist "q=a+b&amp;lang=de&amp;x") =&gt; (("q" . "a b") ("lang" . "de") ("x" . ""))</pre>
+</div>
+<div class="entry" id="e4" data-name="uri-&gt;string">
+  <div class="entry-name">uri-&gt;string</div>
+  <pre class="entry-doc">Syntax: (uri-&gt;string uri)
+Library: (scm uri)
+Description: The text of the uri record u: scheme, authority (userinfo,
+  host, port), path, query and fragment as they are in it.
+Example: (uri-&gt;string (uri-parse "HTTP://example.com/a?b#c")) =&gt; "http://example.com/a?b#c"</pre>
+</div>
+<div class="entry" id="e5" data-name="uri-build">
+  <div class="entry-name">uri-build</div>
+  <pre class="entry-doc">Syntax: (uri-build alist)
+Library: (scm uri)
+Description: A URI string from its parts, given in alist with the keys
+  scheme, user, password, host, port, path, query and fragment (all
+  optional). user, password and fragment are encoded; path is a string
+  used as it is, or a list of segments, which are encoded and joined
+  with / after a leading /; query is a string used as it is, or an alist
+  for alist-&gt;query-string.
+Example:
+  (uri-build '((scheme . "https") (host . "example.com")
+               (path "docs" "a b") (query ("q" . "x y"))))
+    =&gt; "https://example.com/docs/a%20b?q=x%20y"</pre>
+</div>
+<div class="entry" id="e6" data-name="uri-fragment">
+  <div class="entry-name">uri-fragment</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e7" data-name="uri-host">
+  <div class="entry-name">uri-host</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e8" data-name="uri-parse">
+  <div class="entry-name">uri-parse</div>
+  <pre class="entry-doc">Syntax: (uri-parse string)
+Library: (scm uri)
+Description: Parses a URI or a relative reference (RFC 3986) into a uri
+  record. Read its parts with uri-scheme (lower case), uri-userinfo,
+  uri-user and uri-password (decoded), uri-host (without the brackets of
+  an IPv6 address), uri-port (a number), uri-path, uri-query and
+  uri-fragment (as written, escapes kept), uri-path-segments and
+  uri-query-alist (decoded). A part that is not there is #f. Raises an
+  error for white space, control characters, a bad port or an
+  unclosed IPv6 bracket.
+Example:
+  (define u (uri-parse "https://ada@example.com:8443/a/b?x=1#top"))
+  (uri-host u) =&gt; "example.com"
+  (uri-port u) =&gt; 8443
+  (uri-query-alist u) =&gt; (("x" . "1"))</pre>
+</div>
+<div class="entry" id="e9" data-name="uri-password">
+  <div class="entry-name">uri-password</div>
+  <pre class="entry-doc">Syntax: (uri-password uri)
+Library: (scm uri)
+Description: The password of the userinfo of uri (a uri record or a
+  string; after the first :), decoded, or #f.
+Example: (uri-password "postgres://alice:s%40cret@db/shop") =&gt; "s@cret"</pre>
+</div>
+<div class="entry" id="e10" data-name="uri-path">
+  <div class="entry-name">uri-path</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e11" data-name="uri-path-segments">
+  <div class="entry-name">uri-path-segments</div>
+  <pre class="entry-doc">Syntax: (uri-path-segments uri)
+Library: (scm uri)
+Description: The segments of the path of uri (a uri record or a string),
+  decoded (+ stays +); the empty segment before the first / of an
+  absolute path is left out, so "/a/b/" gives ("a" "b" "").
+Example: (uri-path-segments "https://x/files/a%20b/c") =&gt; ("files" "a b" "c")</pre>
+</div>
+<div class="entry" id="e12" data-name="uri-port">
+  <div class="entry-name">uri-port</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e13" data-name="uri-query">
+  <div class="entry-name">uri-query</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e14" data-name="uri-query-alist">
+  <div class="entry-name">uri-query-alist</div>
+  <pre class="entry-doc">Syntax: (uri-query-alist uri)
+Library: (scm uri)
+Description: The query of uri (a uri record or a string) decoded as by
+  query-string-&gt;alist; () without a query.
+Example: (uri-query-alist "/search?q=scheme&amp;page=2") =&gt; (("q" . "scheme") ("page" . "2"))</pre>
+</div>
+<div class="entry" id="e15" data-name="uri-resolve">
+  <div class="entry-name">uri-resolve</div>
+  <pre class="entry-doc">Syntax: (uri-resolve base reference)
+Library: (scm uri)
+Description: The URI a relative reference stands for in a document at
+  base (RFC 3986, 5.2), as a string; base and reference are uri records
+  or strings. . and .. segments are removed.
+Example:
+  (uri-resolve "https://example.com/a/b/c" "../d?x=1") =&gt; "https://example.com/a/d?x=1"
+  (uri-resolve "https://example.com/a/b" "//cdn.example.com/s.js") =&gt; "https://cdn.example.com/s.js"</pre>
+</div>
+<div class="entry" id="e16" data-name="uri-scheme">
+  <div class="entry-name">uri-scheme</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e17" data-name="uri-user">
+  <div class="entry-name">uri-user</div>
+  <pre class="entry-doc">Syntax: (uri-user uri)
+Library: (scm uri)
+Description: The user name of the userinfo of uri (a uri record or a
+  string), decoded, or #f.
+Example: (uri-user "postgres://alice:s%40cret@db/shop") =&gt; "alice"</pre>
+</div>
+<div class="entry" id="e18" data-name="uri-userinfo">
+  <div class="entry-name">uri-userinfo</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e19" data-name="uri?">
+  <div class="entry-name">uri?</div>
+  <div class="nodoc">(no documentation)</div>
 </div>
 
 </main>

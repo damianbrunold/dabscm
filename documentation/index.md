@@ -87,7 +87,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm data verbs)`](libraries/scm-data-verbs.md) | dplyr/tidyr-style data-frame verbs — where, mutate, summarise, joins, pivots |
 | [`(scm data)`](libraries/scm-data.md) | Data analysis in one import — frames, verbs, stats, tests, IO, charts, maps, reports |
 | [`(scm database migrations)`](libraries/scm-database-migrations.md) | Forward-only SQL migration runner |
-| [`(scm database postgres)`](libraries/scm-database-postgres.md) | PostgreSQL database connectivity |
+| [`(scm database postgres)`](libraries/scm-database-postgres.md) | PostgreSQL client — queries, cursors, pools, TLS (sslmode), postgres:// URIs |
 | [`(scm database sqlserver)`](libraries/scm-database-sqlserver.md) | SQL Server database connectivity |
 | [`(scm datetime)`](libraries/scm-datetime.md) | Date and time operations |
 | [`(scm deb webapp)`](libraries/scm-deb-webapp.md) | Debian package for a dabscm web application (systemd, /opt + /etc + /var/lib) |
@@ -185,7 +185,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm tnef)`](libraries/scm-tnef.md) | TNEF (winmail.dat) reading — the attachments and text Outlook packs inside |
 | [`(scm toml)`](libraries/scm-toml.md) | TOML reading and writing |
 | [`(scm truetype)`](libraries/scm-truetype.md) | TrueType font reading — glyph outlines, advances, kerning, OpenType features, text as paths |
-| [`(scm uri)`](libraries/scm-uri.md) | URI percent-encoding and decoding |
+| [`(scm uri)`](libraries/scm-uri.md) | URIs (RFC 3986) — parsing, building, resolving, query strings, percent-encoding |
 | [`(scm xml)`](libraries/scm-xml.md) | XML file reading and navigation |
 | [`(scm yaml)`](libraries/scm-yaml.md) | YAML 1.2 reading and writing — mappings as alists, anchors, merge keys, documents |
 | [`(scm zip)`](libraries/scm-zip.md) | ZIP archive creation and entry writing |

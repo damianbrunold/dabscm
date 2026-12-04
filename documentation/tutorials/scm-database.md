@@ -42,6 +42,11 @@ tested.
 - `with-pg-connection` closes the connection however the procedure ends.
 - Passwords are checked with SCRAM-SHA-256 (the PostgreSQL default), MD5,
   or trust.
+- The connection uses TLS when the server offers it. `'((sslmode . require))`
+  insists on it, and `'((sslmode . verify-full))` also checks the server's
+  certificate and name, as libpq does.
+- The server can also be given as a URI, such as
+  `(pg-connect "postgres://teashop:secret@db.example.com/teashop?sslmode=require")`.
 
 ## Parameters
 

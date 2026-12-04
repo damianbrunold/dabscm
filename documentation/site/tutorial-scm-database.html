@@ -163,14 +163,16 @@
 <ul>
 <li>Rows are vectors in column order, or alists keyed by column name.</li>
 <li>Values come back as Scheme values: integers, strings, <code>#t</code>/<code>#f</code>, and the symbol <code>null</code> for SQL NULL.</li>
-<li><a class="xref" href="scm-database-postgres.html#e20"><code>with-pg-connection</code></a> closes the connection however the procedure ends.</li>
+<li><a class="xref" href="scm-database-postgres.html#e21"><code>with-pg-connection</code></a> closes the connection however the procedure ends.</li>
 <li>Passwords are checked with SCRAM-SHA-256 (the PostgreSQL default), MD5, or trust.</li>
+<li>The connection uses TLS when the server offers it. <code>'((sslmode . require))</code> insists on it, and <code>'((sslmode . verify-full))</code> also checks the server's certificate and name, as libpq does.</li>
+<li>The server can also be given as a URI, such as <code>(pg-connect "postgres://teashop:secret@db.example.com/teashop?sslmode=require")</code>.</li>
 </ul>
 <h2 id="parameters">Parameters</h2>
 <p>Values go into a query as <code>$1</code>, <code>$2</code> … placeholders, never by pasting strings together:</p>
 <pre><code class="language-scheme no-test">(pg-query conn "SELECT * FROM teas WHERE origin = $1 AND kg &gt;= $2" "Japan" 10)
 (pg-exec conn "INSERT INTO teas (name, origin, kg) VALUES ($1, $2, $3)" "Gyokuro" "Japan" 5)</code></pre>
-<p>The client turns each value into a correctly quoted SQL literal. <a class="xref" href="scm-database-postgres.html#e9"><code>pg-format-sql</code></a> shows the SQL that is sent:</p>
+<p>The client turns each value into a correctly quoted SQL literal. <a class="xref" href="scm-database-postgres.html#e10"><code>pg-format-sql</code></a> shows the SQL that is sent:</p>
 <pre><code class="language-scheme">(pg-format-sql "SELECT * FROM teas WHERE name = $1 AND kg &gt; $2 AND organic = $3"
                '("Lu'an Melon Seed" 2.5 #t))
 ;; =&gt; "SELECT * FROM teas WHERE name = 'Lu''an Melon Seed' AND kg &gt; 2.5 AND organic = TRUE"
@@ -186,9 +188,9 @@
 (pg-format-sql "SELECT $2" '(7))           ;; =&gt; error
 (pg-quote-literal "O'Brien")                ;; =&gt; "'O''Brien'"
 (pg-quote-int "42; DROP TABLE teas")        ;; =&gt; error</code></pre>
-<p><a class="xref" href="scm-database-postgres.html#e16"><code>pg-quote-literal</code></a> and <a class="xref" href="scm-database-postgres.html#e15"><code>pg-quote-int</code></a> are for the rare SQL that has to be built by hand.</p>
+<p><a class="xref" href="scm-database-postgres.html#e17"><code>pg-quote-literal</code></a> and <a class="xref" href="scm-database-postgres.html#e16"><code>pg-quote-int</code></a> are for the rare SQL that has to be built by hand.</p>
 <h2 id="transactions">Transactions</h2>
-<p><a class="xref" href="scm-database-postgres.html#e23"><code>with-pg-transaction</code></a> runs a procedure between <code>BEGIN</code> and <code>COMMIT</code>; if it raises, the transaction is rolled back and the error raised again, so either all statements take effect or none:</p>
+<p><a class="xref" href="scm-database-postgres.html#e24"><code>with-pg-transaction</code></a> runs a procedure between <code>BEGIN</code> and <code>COMMIT</code>; if it raises, the transaction is rolled back and the error raised again, so either all statements take effect or none:</p>
 <pre><code class="language-scheme no-test">(define (sell! conn tea kg)
   (with-pg-transaction conn
     (lambda (c)
@@ -209,7 +211,7 @@
 (pg-pool-close-all! pool)</code></pre>
 <p>At most 8 connections are opened, on demand. A connection whose procedure raised is closed instead of returned, as its state is unknown.</p>
 <h2 id="large-results-cursors">Large results: cursors</h2>
-<p><a class="xref" href="scm-database-postgres.html#e14"><code>pg-query</code></a> reads the whole result into memory. A cursor fetches it in batches, for exports and reports over millions of rows:</p>
+<p><a class="xref" href="scm-database-postgres.html#e15"><code>pg-query</code></a> reads the whole result into memory. A cursor fetches it in batches, for exports and reports over millions of rows:</p>
 <pre><code class="language-scheme no-test">(with-pg-transaction conn
   (lambda (c)
     (let ((cur (pg-cursor-open c "SELECT * FROM sales WHERE sold_at &gt;= $1" "2025-01-01")))

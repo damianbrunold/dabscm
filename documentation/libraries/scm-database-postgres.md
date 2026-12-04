@@ -1,6 +1,6 @@
 # `(scm database postgres)`
 
-PostgreSQL database connectivity
+PostgreSQL client — queries, cursors, pools, TLS (sslmode), postgres:// URIs
 
 ## Overview
 
@@ -21,6 +21,24 @@ query lifetimes.
     (pg-result->alist-list res)))   ;; => ((("id" . 42) ("name" . "Ada")))
 ```
 
+## Connecting securely
+
+Connections ask the server for TLS first and use it when it is offered
+(`sslmode` `prefer`, the libpq default). `require` insists on TLS without checking
+the certificate. `verify-full` also verifies the certificate and the host name
+against the system's certificate authorities, which suits managed databases.
+`disable` turns TLS off. The server can also be given as a URI:
+
+```scheme
+(pg-connect "db.example.com" 5432 "app" password "shop" '((sslmode . verify-full)))
+(pg-connect "postgres://app:secret@db.example.com/shop?sslmode=require")
+(pg-connection-ssl? conn)   ;; => #t when encrypted
+```
+
+As with libpq, `PGSSLMODE` sets the default, and parts missing from a URI come
+from `PGHOST`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`. `make-pg-pool` takes the
+same arguments, followed by the capacity, and then the options.
+
 `pg-exec` runs statements that don't return rows; `pg-result-columns` /
 `pg-result-rows` access a result directly; and `pg-cursor-open` /
 `pg-cursor-fetch` / `pg-cursor-for-each` iterate large result sets without loading
@@ -32,13 +50,16 @@ them all at once. See `(scm database migrations)` to apply schema migrations.
 ### `make-pg-pool`
 
 ```
-Syntax: (make-pg-pool host port user password database capacity)
+Syntax: (make-pg-pool host port user password database capacity [options])
+       (make-pg-pool uri capacity [options])
 Library: (scm database postgres)
 Description: Creates an empty pg connection pool. Connections are created
-  lazily on first checkout, up to capacity. Use with-pg-pool-connection
-  to borrow a connection, and pg-pool-close-all! to tear it down.
+  lazily on first checkout, up to capacity, with pg-connect's arguments
+  and options (such as sslmode). Use with-pg-pool-connection to borrow a
+  connection, and pg-pool-close-all! to tear it down.
 Example:
   (define pool (make-pg-pool "localhost" 5432 "u" "p" "db" 8))
+  (define pool2 (make-pg-pool "postgres://u:p@db.example.com/db?sslmode=require" 8))
 ```
 
 ### `pg-close`
@@ -54,12 +75,32 @@ Example:
 ### `pg-connect`
 
 ```
-Syntax: (pg-connect host port user password database)
+Syntax: (pg-connect host port user password database [options])
+       (pg-connect uri [options])
 Library: (scm database postgres)
-Description: Opens a TCP connection to a PostgreSQL server and performs authentication.
-  Supports trust, MD5, and SCRAM-SHA-256 authentication. Returns a connection object.
+Description: Opens a connection to a PostgreSQL server and authenticates
+  (trust, MD5 or SCRAM-SHA-256); returns a connection object. The server
+  may also be given as a URI, postgres://user:password@host:port/database
+  ?sslmode=...; missing parts come from PGHOST, PGUSER, PGPASSWORD and
+  PGDATABASE, else localhost, 5432, $USER, "" and the user name.
+  options is an alist; (sslmode . mode) chooses TLS, as libpq does:
+  disable (none), prefer (TLS if the server offers it, the default; also
+  from PGSSLMODE), require (TLS, the server certificate not checked) or
+  verify-full (TLS, certificate and host name verified against the
+  system's CAs).
 Example:
   (define conn (pg-connect "localhost" 5432 "alice" "secret" "mydb"))
+  (pg-connect "db.example.com" 5432 "app" pw "shop" '((sslmode . verify-full)))
+  (pg-connect "postgres://app:pw@db.example.com/shop?sslmode=require")
+```
+
+### `pg-connection-ssl?`
+
+```
+Syntax: (pg-connection-ssl? conn)
+Library: (scm database postgres)
+Description: True if the connection conn is encrypted with TLS.
+Example: (pg-connection-ssl? (pg-connect "postgres://app@db/shop?sslmode=require")) => #t
 ```
 
 ### `pg-cursor-close`
