@@ -170,13 +170,16 @@
 (bytevector-copy png 1 4)                   ;; =&gt; #u8(80 78 71)</code></pre>
 <p>The bytes 2–4 of every PNG file spell "PNG". <a class="xref" href="scm-png.html#e2"><code>png-encode-grayscale</code></a> (one byte per pixel), <a class="xref" href="scm-png.html#e4"><code>png-encode-rgba</code></a> (four, with transparency) and <a class="xref" href="scm-png.html#e1"><code>png-encode</code></a> (any of the four colour types) work the same way.</p>
 <h2 id="reading-images">Reading images</h2>
-<p><a class="xref" href="scm-image.html"><code>(scm image)</code></a> decodes PNG and JPEG into RGBA images, four bytes per pixel:</p>
+<p><a class="xref" href="scm-image.html"><code>(scm image)</code></a> decodes PNG, JPEG, GIF and BMP into RGBA images, four bytes per pixel:</p>
 <pre><code class="language-scheme">(define img (image-decode png))
 (list (image-width img) (image-height img)) ;; =&gt; (64 32)
 (bytevector-copy (image-pixels img) 0 4)    ;; =&gt; #u8(0 80 0 255)</code></pre>
-<p><a class="xref" href="scm-image.html#e11"><code>image-read</code></a> reads a file. JPEGs are turned upright by their EXIF orientation, as browsers show them.</p>
+<p><a class="xref" href="scm-image.html#e13"><code>image-read</code></a> reads a file. JPEGs are turned upright by their EXIF orientation, as browsers show them. A GIF gives its first frame; <a class="xref" href="scm-image.html#e1"><code>gif-frames</code></a> gives every frame of an animation as it is shown, with its delay in milliseconds. <a class="xref" href="scm-image.html#e2"><code>image-&gt;bmp</code></a> writes a BMP, for old programs that want one:</p>
+<pre><code class="language-scheme">(define bmp (image-&gt;bmp img))
+(cdr (assq 'format (image-info bmp)))         ;; =&gt; bmp
+(equal? (image-pixels (image-decode bmp)) (image-pixels img)) ;; =&gt; #t</code></pre>
 <h2 id="checking-uploads">Checking uploads</h2>
-<p><a class="xref" href="scm-image.html#e8"><code>image-info</code></a> reads only the header: the format and size, or <code>#f</code> for something that is not a PNG or JPEG. Check uploads with it before decoding, so a file cannot claim a gigantic size and use up the memory:</p>
+<p><a class="xref" href="scm-image.html#e10"><code>image-info</code></a> reads only the header: the format and size, or <code>#f</code> for something that is not a PNG or JPEG. Check uploads with it before decoding, so a file cannot claim a gigantic size and use up the memory:</p>
 <pre><code class="language-scheme">(image-info png)                            ;; =&gt; ((format . png) (width . 64) (height . 32) (orientation . 1))
 (image-info (string-&gt;utf8 "GIF89a..."))     ;; =&gt; #f
 
@@ -187,7 +190,7 @@
 
 (acceptable-upload? png)                    ;; =&gt; #t
 (acceptable-upload? (bytevector 1 2 3))     ;; =&gt; #f</code></pre>
-<p><a class="xref" href="scm-image.html#e5"><code>image-decode</code></a> refuses more than 50 million pixels by default anyway (option <code>max-pixels</code>).</p>
+<p><a class="xref" href="scm-image.html#e7"><code>image-decode</code></a> refuses more than 50 million pixels by default anyway (option <code>max-pixels</code>).</p>
 <h2 id="thumbnails-crops-jpeg">Thumbnails, crops, JPEG</h2>
 <pre><code class="language-scheme">(define big (image-decode png))
 (define thumb (image-fit big 16 16))
@@ -200,7 +203,7 @@
 (define jpeg (image-&gt;jpeg thumb 80))
 (image-info jpeg)                           ;; =&gt; ((format . jpeg) (width . 16) (height . 8) (orientation . 1))
 (image-info (image-&gt;png cropped))            ;; =&gt; ((format . png) (width . 32) (height . 32) (orientation . 1))</code></pre>
-<p><a class="xref" href="scm-image.html#e6"><code>image-fit</code></a> keeps the aspect ratio and never enlarges; <a class="xref" href="scm-image.html#e12"><code>image-resize</code></a> scales to an exact size (box filter when shrinking, bilinear when enlarging). JPEG is the format for photos, PNG for graphics with sharp edges or transparency.</p>
+<p><a class="xref" href="scm-image.html#e8"><code>image-fit</code></a> keeps the aspect ratio and never enlarges; <a class="xref" href="scm-image.html#e14"><code>image-resize</code></a> scales to an exact size (box filter when shrinking, bilinear when enlarging). JPEG is the format for photos, PNG for graphics with sharp edges or transparency.</p>
 <h2 id="drawing">Drawing</h2>
 <p><a class="xref" href="scm-raster.html"><code>(scm raster)</code></a> draws anti-aliased shapes on a canvas; images and canvases convert into each other, so a photo can get a caption or a watermark:</p>
 <pre><code class="language-scheme">(define c (image-&gt;canvas big))

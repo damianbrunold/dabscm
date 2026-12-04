@@ -1,7 +1,7 @@
 ## Overview
 
-`(scm image)` decodes PNG and JPEG files, scales, crops and turns images, and
-encodes them as PNG or JPEG. An image is width × height pixels of straight
+`(scm image)` decodes PNG, JPEG, GIF and BMP files, scales, crops and turns
+images, and encodes them as PNG, JPEG or BMP. An image is width × height pixels of straight
 RGBA (8 bits per channel, rows top to bottom), the pixel format of
 `(scm raster)` canvases, so you can decode a photo, draw on it and encode it
 again.
@@ -13,13 +13,20 @@ again.
   Subsampled colour is interpolated as libjpeg does, so pixels come out
   within a few levels of libjpeg's. Arithmetic-coded, lossless and 12-bit
   JPEGs are refused.
+- **GIF**: GIF87a and GIF89a, interlaced, with transparency; `image-decode`
+  gives the first frame, `gif-frames` every frame of an animation as shown
+  (frames drawn over each other by their disposal methods) with its delay.
+- **BMP**: the core, info, V4 and V5 headers; 1, 4, 8, 16, 24 and 32 bits per
+  pixel, bit-field masks with alpha, RLE4 and RLE8, rows top-down or
+  bottom-up. `image->bmp` writes 32-bit BMPs with alpha.
 - **EXIF orientation**: JPEGs are turned upright when decoded, as browsers
   show them (`(orient . #f)` keeps them as stored).
 - **Limits**: `image-decode` refuses images of more than 50 million pixels
   (option `max-pixels`) before decoding them, so an upload cannot claim a
   gigantic size and exhaust memory. `image-info` reads only the headers.
 
-Decoding, resizing, orientation and JPEG encoding run as native code (the
+GIF and BMP are decoded in Scheme. PNG and JPEG decoding, resizing,
+orientation and JPEG encoding run as native code (the
 same algorithms in the Java and .NET builds, which give identical pixels): a
 12-megapixel JPEG decodes in about a second.
 

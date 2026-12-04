@@ -3,7 +3,7 @@ title: (scm image), (scm png), (scm qr), (scm svg raster): images
 part: libraries
 order: 1024
 libraries: (scm image) (scm png) (scm qr) (scm svg raster) (scm svg core)
-summary: Pixels as bytevectors, writing PNG files, decoding PNG and JPEG, checking uploads, thumbnails, crops, JPEG output, drawing with (scm raster), QR codes as PNG, SVG and text, rendering SVG to PNG.
+summary: Pixels as bytevectors, writing PNG files, decoding PNG, JPEG, GIF and BMP, checking uploads, thumbnails, crops, JPEG output, drawing with (scm raster), QR codes as PNG, SVG and text, rendering SVG to PNG.
 ---
 # (scm image), (scm png), (scm qr), (scm svg raster): images
 
@@ -48,7 +48,8 @@ byte per pixel), `png-encode-rgba` (four, with transparency) and
 
 ## Reading images
 
-`(scm image)` decodes PNG and JPEG into RGBA images, four bytes per pixel:
+`(scm image)` decodes PNG, JPEG, GIF and BMP into RGBA images, four bytes
+per pixel:
 
 ```scheme
 (define img (image-decode png))
@@ -57,7 +58,16 @@ byte per pixel), `png-encode-rgba` (four, with transparency) and
 ```
 
 `image-read` reads a file. JPEGs are turned upright by their EXIF
-orientation, as browsers show them.
+orientation, as browsers show them. A GIF gives its first frame;
+`gif-frames` gives every frame of an animation as it is shown, with its
+delay in milliseconds. `image->bmp` writes a BMP, for old programs that
+want one:
+
+```scheme
+(define bmp (image->bmp img))
+(cdr (assq 'format (image-info bmp)))         ;; => bmp
+(equal? (image-pixels (image-decode bmp)) (image-pixels img)) ;; => #t
+```
 
 ## Checking uploads
 

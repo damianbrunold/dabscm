@@ -397,7 +397,7 @@ jar                                         ;; =&gt; #f
 <ul>
 <li><a class="xref" href="scm-net-http-multipart.html#e2"><code>parse-multipart-bytes</code></a> keeps binary files intact; <a class="xref" href="scm-net-http-multipart.html#e1"><code>parse-multipart</code></a> is for text-only forms.</li>
 <li>Never use the uploaded file name as a path: it comes from the client. Store under a name of your own, as here, and keep the original name as data.</li>
-<li>Check what arrived (<a class="xref" href="scm-image.html"><code>(scm image)</code></a>'s <a class="xref" href="scm-image.html#e8"><code>image-info</code></a> for pictures).</li>
+<li>Check what arrived (<a class="xref" href="scm-image.html"><code>(scm image)</code></a>'s <a class="xref" href="scm-image.html#e10"><code>image-info</code></a> for pictures).</li>
 <li>Bodies above 4 MB get 413 unless the server is started with a larger limit; bodies above 1 MB are spooled to a temporary file (<a class="xref" href="scm-net-http-request.html#e3"><code>http-request-body-file</code></a>), which can be moved into place.</li>
 </ul>
 <h2 id="putting-it-together">Putting it together</h2>

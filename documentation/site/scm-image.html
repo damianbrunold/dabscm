@@ -24,21 +24,23 @@
 <nav class="toc">
   <h2>Bindings</h2>
   <a href="#e0" data-name="canvas-&gt;image">canvas-&gt;image</a>
-  <a href="#e1" data-name="image-&gt;canvas">image-&gt;canvas</a>
-  <a href="#e2" data-name="image-&gt;jpeg">image-&gt;jpeg</a>
-  <a href="#e3" data-name="image-&gt;png">image-&gt;png</a>
-  <a href="#e4" data-name="image-crop">image-crop</a>
-  <a href="#e5" data-name="image-decode">image-decode</a>
-  <a href="#e6" data-name="image-fit">image-fit</a>
-  <a href="#e7" data-name="image-height">image-height</a>
-  <a href="#e8" data-name="image-info">image-info</a>
-  <a href="#e9" data-name="image-orient">image-orient</a>
-  <a href="#e10" data-name="image-pixels">image-pixels</a>
-  <a href="#e11" data-name="image-read">image-read</a>
-  <a href="#e12" data-name="image-resize">image-resize</a>
-  <a href="#e13" data-name="image-width">image-width</a>
-  <a href="#e14" data-name="image?">image?</a>
-  <a href="#e15" data-name="make-image">make-image</a>
+  <a href="#e1" data-name="gif-frames">gif-frames</a>
+  <a href="#e2" data-name="image-&gt;bmp">image-&gt;bmp</a>
+  <a href="#e3" data-name="image-&gt;canvas">image-&gt;canvas</a>
+  <a href="#e4" data-name="image-&gt;jpeg">image-&gt;jpeg</a>
+  <a href="#e5" data-name="image-&gt;png">image-&gt;png</a>
+  <a href="#e6" data-name="image-crop">image-crop</a>
+  <a href="#e7" data-name="image-decode">image-decode</a>
+  <a href="#e8" data-name="image-fit">image-fit</a>
+  <a href="#e9" data-name="image-height">image-height</a>
+  <a href="#e10" data-name="image-info">image-info</a>
+  <a href="#e11" data-name="image-orient">image-orient</a>
+  <a href="#e12" data-name="image-pixels">image-pixels</a>
+  <a href="#e13" data-name="image-read">image-read</a>
+  <a href="#e14" data-name="image-resize">image-resize</a>
+  <a href="#e15" data-name="image-width">image-width</a>
+  <a href="#e16" data-name="image?">image?</a>
+  <a href="#e17" data-name="make-image">make-image</a>
 </nav>
 
 <main>
@@ -52,18 +54,20 @@
 </nav>
 
 <div class="lib-title scm">(scm image)</div>
-<p class="lib-sub">Image decoding (PNG, JPEG), resizing, cropping, EXIF orientation, PNG and JPEG encoding</p>
+<p class="lib-sub">Image decoding (PNG, JPEG, GIF, BMP), resizing, cropping, EXIF orientation, PNG, JPEG and BMP encoding</p>
 <p class="lib-tutorials">Tutorials: <a href="tutorial-scm-images.html">(scm image), (scm png), (scm qr), (scm svg raster): images</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
-<p><a class="xref" href="scm-image.html"><code>(scm image)</code></a> decodes PNG and JPEG files, scales, crops and turns images, and encodes them as PNG or JPEG. An image is width × height pixels of straight RGBA (8 bits per channel, rows top to bottom), the pixel format of <a class="xref" href="scm-raster.html"><code>(scm raster)</code></a> canvases, so you can decode a photo, draw on it and encode it again.</p>
+<p><a class="xref" href="scm-image.html"><code>(scm image)</code></a> decodes PNG, JPEG, GIF and BMP files, scales, crops and turns images, and encodes them as PNG, JPEG or BMP. An image is width × height pixels of straight RGBA (8 bits per channel, rows top to bottom), the pixel format of <a class="xref" href="scm-raster.html"><code>(scm raster)</code></a> canvases, so you can decode a photo, draw on it and encode it again.</p>
 <ul>
 <li><strong>PNG</strong>: every colour type and bit depth (1 to 16 bits), palettes, transparency (tRNS), Adam7 interlacing.</li>
 <li><strong>JPEG</strong>: baseline and progressive Huffman-coded frames, any sampling factors, restart intervals; grayscale, YCbCr, RGB, CMYK and YCCK (Adobe). Subsampled colour is interpolated as libjpeg does, so pixels come out within a few levels of libjpeg's. Arithmetic-coded, lossless and 12-bit JPEGs are refused.</li>
+<li><strong>GIF</strong>: GIF87a and GIF89a, interlaced, with transparency; <a class="xref" href="#e7"><code>image-decode</code></a> gives the first frame, <a class="xref" href="#e1"><code>gif-frames</code></a> every frame of an animation as shown (frames drawn over each other by their disposal methods) with its delay.</li>
+<li><strong>BMP</strong>: the core, info, V4 and V5 headers; 1, 4, 8, 16, 24 and 32 bits per pixel, bit-field masks with alpha, RLE4 and RLE8, rows top-down or bottom-up. <a class="xref" href="#e2"><code>image-&gt;bmp</code></a> writes 32-bit BMPs with alpha.</li>
 <li><strong>EXIF orientation</strong>: JPEGs are turned upright when decoded, as browsers show them (<code>(orient . #f)</code> keeps them as stored).</li>
-<li><strong>Limits</strong>: <a class="xref" href="#e5"><code>image-decode</code></a> refuses images of more than 50 million pixels (option <code>max-pixels</code>) before decoding them, so an upload cannot claim a gigantic size and exhaust memory. <a class="xref" href="#e8"><code>image-info</code></a> reads only the headers.</li>
+<li><strong>Limits</strong>: <a class="xref" href="#e7"><code>image-decode</code></a> refuses images of more than 50 million pixels (option <code>max-pixels</code>) before decoding them, so an upload cannot claim a gigantic size and exhaust memory. <a class="xref" href="#e10"><code>image-info</code></a> reads only the headers.</li>
 </ul>
-<p>Decoding, resizing, orientation and JPEG encoding run as native code (the same algorithms in the Java and .NET builds, which give identical pixels): a 12-megapixel JPEG decodes in about a second.</p>
+<p>GIF and BMP are decoded in Scheme. PNG and JPEG decoding, resizing, orientation and JPEG encoding run as native code (the same algorithms in the Java and .NET builds, which give identical pixels): a 12-megapixel JPEG decodes in about a second.</p>
 <h2>Common uses</h2>
 <pre><code class="language-scheme">(import (scm image))
 
@@ -87,7 +91,7 @@
 (image-&gt;png (canvas-&gt;image c))</code></pre>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">16 bindings</p>
+<p class="export-count">18 bindings</p>
 
 <div class="entry" id="e0" data-name="canvas-&gt;image">
   <div class="entry-name">canvas-&gt;image</div>
@@ -97,7 +101,27 @@ Description: An image with a copy of a (scm raster) canvas's pixels.
 Example:
   (image-height (canvas-&gt;image (make-canvas 3 2))) =&gt; 2</pre>
 </div>
-<div class="entry" id="e1" data-name="image-&gt;canvas">
+<div class="entry" id="e1" data-name="gif-frames">
+  <div class="entry-name">gif-frames</div>
+  <pre class="entry-doc">Syntax: (gif-frames bytevector [option ...])
+Library: (scm image)
+Description: Decodes all frames of a GIF, also animated ones: a list of
+  (image . delay-ms), each image the whole picture as shown at that
+  frame (frames drawn over each other, by their disposal methods).
+  Options as for image-decode.
+Example:
+  (length (gif-frames (read-file "spinner.gif"))) =&gt; 12</pre>
+</div>
+<div class="entry" id="e2" data-name="image-&gt;bmp">
+  <div class="entry-name">image-&gt;bmp</div>
+  <pre class="entry-doc">Syntax: (image-&gt;bmp image)
+Library: (scm image)
+Description: Encodes image as a BMP file (32 bits per pixel with alpha,
+  BITMAPV4HEADER), as a bytevector.
+Example:
+  (image-width (image-decode (image-&gt;bmp (make-image 3 2)))) =&gt; 3</pre>
+</div>
+<div class="entry" id="e3" data-name="image-&gt;canvas">
   <div class="entry-name">image-&gt;canvas</div>
   <pre class="entry-doc">Syntax: (image-&gt;canvas image)
 Library: (scm image)
@@ -106,7 +130,7 @@ Description: A (scm raster) canvas with a copy of the image's pixels, to
 Example:
   (canvas-width (image-&gt;canvas (make-image 3 2))) =&gt; 3</pre>
 </div>
-<div class="entry" id="e2" data-name="image-&gt;jpeg">
+<div class="entry" id="e4" data-name="image-&gt;jpeg">
   <div class="entry-name">image-&gt;jpeg</div>
   <pre class="entry-doc">Syntax: (image-&gt;jpeg image [quality])
 Library: (scm image)
@@ -115,7 +139,7 @@ Description: The image as a baseline JPEG file (bytevector) at quality 1
 Example:
   (bytevector-u8-ref (image-&gt;jpeg (make-image 8 8)) 0) =&gt; 255</pre>
 </div>
-<div class="entry" id="e3" data-name="image-&gt;png">
+<div class="entry" id="e5" data-name="image-&gt;png">
   <div class="entry-name">image-&gt;png</div>
   <pre class="entry-doc">Syntax: (image-&gt;png image)
 Library: (scm image)
@@ -123,7 +147,7 @@ Description: The image as a PNG file (bytevector, RGBA).
 Example:
   (bytevector-u8-ref (image-&gt;png (make-image 1 1)) 1) =&gt; 80</pre>
 </div>
-<div class="entry" id="e4" data-name="image-crop">
+<div class="entry" id="e6" data-name="image-crop">
   <div class="entry-name">image-crop</div>
   <pre class="entry-doc">Syntax: (image-crop image x y width height)
 Library: (scm image)
@@ -132,21 +156,22 @@ Description: The width x height part of the image whose top-left pixel
 Example:
   (image-width (image-crop (make-image 10 10) 2 2 5 3)) =&gt; 5</pre>
 </div>
-<div class="entry" id="e5" data-name="image-decode">
+<div class="entry" id="e7" data-name="image-decode">
   <div class="entry-name">image-decode</div>
   <pre class="entry-doc">Syntax: (image-decode bytevector [option ...])
 Library: (scm image)
-Description: Decodes a PNG or JPEG image. Options: (max-pixels . n)
-  refuses images of more than n pixels before decoding them (default
-  50 000 000: about 200 MB of pixels); (orient . #f) keeps a JPEG as
-  stored instead of turning it upright by its EXIF orientation. Signals
-  an error for data that is not a well-formed PNG or JPEG, or uses what
+Description: Decodes a PNG, JPEG, GIF or BMP image. Options:
+  (max-pixels . n) refuses images of more than n pixels before decoding
+  them (default 50 000 000: about 200 MB of pixels); (orient . #f) keeps
+  a JPEG as stored instead of turning it upright by its EXIF
+  orientation. A GIF gives its first frame (gif-frames gives all).
+  Signals an error for data that is not a well-formed image, or uses what
   the decoder does not support (arithmetic coding, lossless JPEG, 12-bit
-  samples).
+  samples, BMPs with embedded JPEG or PNG).
 Example:
   (image-width (image-decode (image-&gt;png (make-image 3 2)))) =&gt; 3</pre>
 </div>
-<div class="entry" id="e6" data-name="image-fit">
+<div class="entry" id="e8" data-name="image-fit">
   <div class="entry-name">image-fit</div>
   <pre class="entry-doc">Syntax: (image-fit image max-width max-height)
 Library: (scm image)
@@ -158,23 +183,23 @@ Example:
   (let ((t (image-fit (make-image 4000 3000) 400 400)))
     (list (image-width t) (image-height t)))  =&gt; (400 300)</pre>
 </div>
-<div class="entry" id="e7" data-name="image-height">
+<div class="entry" id="e9" data-name="image-height">
   <div class="entry-name">image-height</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e8" data-name="image-info">
+<div class="entry" id="e10" data-name="image-info">
   <div class="entry-name">image-info</div>
   <pre class="entry-doc">Syntax: (image-info bytevector)
 Library: (scm image)
 Description: What the headers of an image file say, without decoding
-  it: an alist ((format . png | jpeg) (width . w) (height . h)
+  it: an alist ((format . png | jpeg | gif | bmp) (width . w) (height . h)
   (orientation . 1-8)), width and height as stored (before orientation),
-  or #f if bytevector is not a PNG or JPEG.
+  or #f if bytevector is not an image of these formats.
 Example:
   (image-info (image-&gt;png (make-image 3 2)))
   =&gt; ((format . png) (width . 3) (height . 2) (orientation . 1))</pre>
 </div>
-<div class="entry" id="e9" data-name="image-orient">
+<div class="entry" id="e11" data-name="image-orient">
   <div class="entry-name">image-orient</div>
   <pre class="entry-doc">Syntax: (image-orient image orientation)
 Library: (scm image)
@@ -185,20 +210,20 @@ Description: The image turned and mirrored by an EXIF orientation: 1 as
 Example:
   (image-width (image-orient (make-image 3 2) 6)) =&gt; 2</pre>
 </div>
-<div class="entry" id="e10" data-name="image-pixels">
+<div class="entry" id="e12" data-name="image-pixels">
   <div class="entry-name">image-pixels</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e11" data-name="image-read">
+<div class="entry" id="e13" data-name="image-read">
   <div class="entry-name">image-read</div>
   <pre class="entry-doc">Syntax: (image-read path [option ...])
 Library: (scm image)
-Description: Reads and decodes the PNG or JPEG file at path; options as
-  for image-decode.
+Description: Reads and decodes the PNG, JPEG, GIF or BMP file at path;
+  options as for image-decode.
 Example:
   (image-width (image-read "photo.jpg")) =&gt; 4032</pre>
 </div>
-<div class="entry" id="e12" data-name="image-resize">
+<div class="entry" id="e14" data-name="image-resize">
   <div class="entry-name">image-resize</div>
   <pre class="entry-doc">Syntax: (image-resize image width height [method])
 Library: (scm image)
@@ -210,15 +235,15 @@ Description: The image scaled to width x height pixels. method is 'box
 Example:
   (image-height (image-resize (make-image 400 300) 200 150)) =&gt; 150</pre>
 </div>
-<div class="entry" id="e13" data-name="image-width">
+<div class="entry" id="e15" data-name="image-width">
   <div class="entry-name">image-width</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e14" data-name="image?">
+<div class="entry" id="e16" data-name="image?">
   <div class="entry-name">image?</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e15" data-name="make-image">
+<div class="entry" id="e17" data-name="make-image">
   <div class="entry-name">make-image</div>
   <pre class="entry-doc">Syntax: (make-image width height [pixels])
 Library: (scm image)

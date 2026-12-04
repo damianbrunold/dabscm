@@ -1,11 +1,11 @@
 # `(scm image)`
 
-Image decoding (PNG, JPEG), resizing, cropping, EXIF orientation, PNG and JPEG encoding
+Image decoding (PNG, JPEG, GIF, BMP), resizing, cropping, EXIF orientation, PNG, JPEG and BMP encoding
 
 ## Overview
 
-`(scm image)` decodes PNG and JPEG files, scales, crops and turns images, and
-encodes them as PNG or JPEG. An image is width × height pixels of straight
+`(scm image)` decodes PNG, JPEG, GIF and BMP files, scales, crops and turns
+images, and encodes them as PNG, JPEG or BMP. An image is width × height pixels of straight
 RGBA (8 bits per channel, rows top to bottom), the pixel format of
 `(scm raster)` canvases, so you can decode a photo, draw on it and encode it
 again.
@@ -17,13 +17,20 @@ again.
   Subsampled colour is interpolated as libjpeg does, so pixels come out
   within a few levels of libjpeg's. Arithmetic-coded, lossless and 12-bit
   JPEGs are refused.
+- **GIF**: GIF87a and GIF89a, interlaced, with transparency; `image-decode`
+  gives the first frame, `gif-frames` every frame of an animation as shown
+  (frames drawn over each other by their disposal methods) with its delay.
+- **BMP**: the core, info, V4 and V5 headers; 1, 4, 8, 16, 24 and 32 bits per
+  pixel, bit-field masks with alpha, RLE4 and RLE8, rows top-down or
+  bottom-up. `image->bmp` writes 32-bit BMPs with alpha.
 - **EXIF orientation**: JPEGs are turned upright when decoded, as browsers
   show them (`(orient . #f)` keeps them as stored).
 - **Limits**: `image-decode` refuses images of more than 50 million pixels
   (option `max-pixels`) before decoding them, so an upload cannot claim a
   gigantic size and exhaust memory. `image-info` reads only the headers.
 
-Decoding, resizing, orientation and JPEG encoding run as native code (the
+GIF and BMP are decoded in Scheme. PNG and JPEG decoding, resizing,
+orientation and JPEG encoding run as native code (the
 same algorithms in the Java and .NET builds, which give identical pixels): a
 12-megapixel JPEG decodes in about a second.
 
@@ -63,6 +70,30 @@ Library: (scm image)
 Description: An image with a copy of a (scm raster) canvas's pixels.
 Example:
   (image-height (canvas->image (make-canvas 3 2))) => 2
+```
+
+### `gif-frames`
+
+```
+Syntax: (gif-frames bytevector [option ...])
+Library: (scm image)
+Description: Decodes all frames of a GIF, also animated ones: a list of
+  (image . delay-ms), each image the whole picture as shown at that
+  frame (frames drawn over each other, by their disposal methods).
+  Options as for image-decode.
+Example:
+  (length (gif-frames (read-file "spinner.gif"))) => 12
+```
+
+### `image->bmp`
+
+```
+Syntax: (image->bmp image)
+Library: (scm image)
+Description: Encodes image as a BMP file (32 bits per pixel with alpha,
+  BITMAPV4HEADER), as a bytevector.
+Example:
+  (image-width (image-decode (image->bmp (make-image 3 2)))) => 3
 ```
 
 ### `image->canvas`
@@ -113,13 +144,14 @@ Example:
 ```
 Syntax: (image-decode bytevector [option ...])
 Library: (scm image)
-Description: Decodes a PNG or JPEG image. Options: (max-pixels . n)
-  refuses images of more than n pixels before decoding them (default
-  50 000 000: about 200 MB of pixels); (orient . #f) keeps a JPEG as
-  stored instead of turning it upright by its EXIF orientation. Signals
-  an error for data that is not a well-formed PNG or JPEG, or uses what
+Description: Decodes a PNG, JPEG, GIF or BMP image. Options:
+  (max-pixels . n) refuses images of more than n pixels before decoding
+  them (default 50 000 000: about 200 MB of pixels); (orient . #f) keeps
+  a JPEG as stored instead of turning it upright by its EXIF
+  orientation. A GIF gives its first frame (gif-frames gives all).
+  Signals an error for data that is not a well-formed image, or uses what
   the decoder does not support (arithmetic coding, lossless JPEG, 12-bit
-  samples).
+  samples, BMPs with embedded JPEG or PNG).
 Example:
   (image-width (image-decode (image->png (make-image 3 2)))) => 3
 ```
@@ -148,9 +180,9 @@ Example:
 Syntax: (image-info bytevector)
 Library: (scm image)
 Description: What the headers of an image file say, without decoding
-  it: an alist ((format . png | jpeg) (width . w) (height . h)
+  it: an alist ((format . png | jpeg | gif | bmp) (width . w) (height . h)
   (orientation . 1-8)), width and height as stored (before orientation),
-  or #f if bytevector is not a PNG or JPEG.
+  or #f if bytevector is not an image of these formats.
 Example:
   (image-info (image->png (make-image 3 2)))
   => ((format . png) (width . 3) (height . 2) (orientation . 1))
@@ -178,8 +210,8 @@ Example:
 ```
 Syntax: (image-read path [option ...])
 Library: (scm image)
-Description: Reads and decodes the PNG or JPEG file at path; options as
-  for image-decode.
+Description: Reads and decodes the PNG, JPEG, GIF or BMP file at path;
+  options as for image-decode.
 Example:
   (image-width (image-read "photo.jpg")) => 4032
 ```

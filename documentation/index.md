@@ -114,7 +114,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm html builder)`](libraries/scm-html-builder.md) | SXML-shaped HTML5 builder with automatic escaping |
 | [`(scm html parser)`](libraries/scm-html-parser.md) | Forgiving HTML parser producing SXML, as browsers read pages |
 | [`(scm html)`](libraries/scm-html.md) | HTML escaping, unescaping and tag stripping |
-| [`(scm image)`](libraries/scm-image.md) | Image decoding (PNG, JPEG), resizing, cropping, EXIF orientation, PNG and JPEG encoding |
+| [`(scm image)`](libraries/scm-image.md) | Image decoding (PNG, JPEG, GIF, BMP), resizing, cropping, EXIF orientation, PNG, JPEG and BMP encoding |
 | [`(scm ini)`](libraries/scm-ini.md) | INI, .env and Java .properties files — reading, writing, editing in place |
 | [`(scm io)`](libraries/scm-io.md) | Extended I/O — formatting, port utilities, property lists |
 | [`(scm json simple)`](libraries/scm-json-simple.md) | High-level JSON codec — parse and serialize JSON as Scheme data |
