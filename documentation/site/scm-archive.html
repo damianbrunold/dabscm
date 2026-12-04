@@ -38,16 +38,18 @@
   <a href="#e12" data-name="tar-create">tar-create</a>
   <a href="#e13" data-name="tar-extract">tar-extract</a>
   <a href="#e14" data-name="tar-list">tar-list</a>
-  <a href="#e15" data-name="unxz">unxz</a>
-  <a href="#e16" data-name="xz">xz</a>
-  <a href="#e17" data-name="zip-add-binary-entry">zip-add-binary-entry</a>
-  <a href="#e18" data-name="zip-add-stored-entry">zip-add-stored-entry</a>
-  <a href="#e19" data-name="zip-add-text-entry">zip-add-text-entry</a>
-  <a href="#e20" data-name="zip-entry-names">zip-entry-names</a>
-  <a href="#e21" data-name="zip-files-equal?">zip-files-equal?</a>
-  <a href="#e22" data-name="zip-read-entry-bytevector">zip-read-entry-bytevector</a>
-  <a href="#e23" data-name="zlib-compress">zlib-compress</a>
-  <a href="#e24" data-name="zlib-decompress">zlib-decompress</a>
+  <a href="#e15" data-name="tar-read">tar-read</a>
+  <a href="#e16" data-name="tar-write">tar-write</a>
+  <a href="#e17" data-name="unxz">unxz</a>
+  <a href="#e18" data-name="xz">xz</a>
+  <a href="#e19" data-name="zip-add-binary-entry">zip-add-binary-entry</a>
+  <a href="#e20" data-name="zip-add-stored-entry">zip-add-stored-entry</a>
+  <a href="#e21" data-name="zip-add-text-entry">zip-add-text-entry</a>
+  <a href="#e22" data-name="zip-entry-names">zip-entry-names</a>
+  <a href="#e23" data-name="zip-files-equal?">zip-files-equal?</a>
+  <a href="#e24" data-name="zip-read-entry-bytevector">zip-read-entry-bytevector</a>
+  <a href="#e25" data-name="zlib-compress">zlib-compress</a>
+  <a href="#e26" data-name="zlib-decompress">zlib-decompress</a>
 </nav>
 
 <main>
@@ -65,7 +67,7 @@
 <p class="lib-tutorials">Tutorials: <a href="tutorial-techniques-03-files.html">Files and directories</a>, <a href="tutorial-scm-archive.html">(scm archive), (scm zip), (scm compression): archives</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
-<p><a class="xref" href="scm-archive.html"><code>(scm archive)</code></a> works with whole-file archives and compressed files: it creates, extracts, and lists tar archives and compresses/decompresses individual files with gzip, bzip2, and xz. It also re-exports the in-memory ZIP and compression helpers from <a class="xref" href="scm-zip.html"><code>(scm zip)</code></a> and <a class="xref" href="scm-compression.html"><code>(scm compression)</code></a>. The tar/bzip2/xz operations shell out to the corresponding native tools.</p>
+<p><a class="xref" href="scm-archive.html"><code>(scm archive)</code></a> works with whole-file archives and compressed files: it creates, extracts, and lists tar archives and compresses/decompresses individual files with gzip, bzip2, and xz. It also re-exports the in-memory ZIP and compression helpers from <a class="xref" href="scm-zip.html"><code>(scm zip)</code></a> and <a class="xref" href="scm-compression.html"><code>(scm compression)</code></a>. The tar procedures use the <code>tar</code> program when there is one and otherwise do the work themselves for <code>.tar</code> and <code>.tar.gz</code>; bzip2 and xz need their programs.</p>
 <h2>Common uses</h2>
 <p>Create, list, and extract a tar archive:</p>
 <pre><code class="language-scheme">(import (scm archive))
@@ -76,10 +78,16 @@
 <p>Compress and decompress a single file:</p>
 <pre><code class="language-scheme">(gzip "big.log")        ;; =&gt; big.log.gz
 (gunzip "big.log.gz")   ;; =&gt; big.log</code></pre>
-<p><a class="xref" href="#e1"><code>bzip2</code></a> / <a class="xref" href="#e0"><code>bunzip2</code></a> and <a class="xref" href="#e16"><code>xz</code></a> / <a class="xref" href="#e15"><code>unxz</code></a> work the same way for those formats.</p>
+<p><a class="xref" href="#e1"><code>bzip2</code></a> / <a class="xref" href="#e0"><code>bunzip2</code></a> and <a class="xref" href="#e18"><code>xz</code></a> / <a class="xref" href="#e17"><code>unxz</code></a> work the same way for those formats.</p>
+<h2>tar without the tar program</h2>
+<p>With the option <code>'pure</code>, or when no <code>tar</code> program is installed (Windows, small containers), the tar procedures work in Scheme: ustar, pax and GNU archives are read, including long names, symbolic and hard links; permissions and times are kept. Extraction refuses entries that would land outside the target directory (<code>..</code>, paths through a link of the archive); a leading <code>/</code> is dropped, as <code>tar</code> does.</p>
+<p><a class="xref" href="#e16"><code>tar-write</code></a> and <a class="xref" href="#e15"><code>tar-read</code></a> do the same in memory. Entries are alists with <code>name</code>, <code>type</code> (<code>file</code>, <code>directory</code>, <code>symlink</code>, <code>hardlink</code>), <code>data</code>, <code>mode</code>, <code>mtime</code> and <code>link</code>:</p>
+<pre><code class="language-scheme">(define bv (tar-write '(((name . "notes/hello.txt") (data . "hi")))
+                      '((gzip . #t))))
+(map (lambda (e) (cdr (assq 'name e))) (tar-read bv))   ;; =&gt; ("notes/hello.txt")</code></pre>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">25 bindings</p>
+<p class="export-count">27 bindings</p>
 
 <div class="entry" id="e0" data-name="bunzip2">
   <div class="entry-name">bunzip2</div>
@@ -210,9 +218,9 @@ Description: Creates a tar archive at path archive containing the listed
   '(work-dir . dir) (run as if cwd = dir), 'pure (force the built-in
   implementation even when native tar is present).
   Uses the native tar command when available. If no native tar is found,
-  a built-in pure-Scheme USTAR implementation handles plain .tar and
-  .tar.gz archives (regular files and directories only); .tar.bz2/.tar.xz
-  still require native tools.
+  the built-in implementation (tar-write) writes plain .tar and .tar.gz
+  archives with files, directories and symlinks, their permissions and
+  times; .tar.bz2/.tar.xz still require native tools.
 Example:
   (tar-create "backup.tar.gz" '("src" "docs"))</pre>
 </div>
@@ -224,9 +232,12 @@ Description: Extracts archive into the current directory (or 'work-dir).
   Compression is auto-detected from extension or forced via 'gzip / 'bzip2.
   Options: '(work-dir . dir), 'verbose, 'pure (force the built-in
   implementation even when native tar is present).
-  Uses the native tar command when available; otherwise a built-in
-  pure-Scheme implementation extracts plain .tar and .tar.gz archives
-  (.tar.bz2/.tar.xz still require native tools).
+  Uses the native tar command when available; otherwise the built-in
+  implementation (tar-read) extracts plain .tar and .tar.gz archives with
+  permissions, times, symlinks and hard links, and refuses entries that
+  would land outside the target directory (absolute paths, .., paths
+  through a link of the archive); .tar.bz2/.tar.xz still require native
+  tools.
 Example:
   (tar-extract "backup.tar.gz" '(work-dir . "/tmp/restore"))</pre>
 </div>
@@ -238,13 +249,42 @@ Description: Returns a list of entry names contained in archive.
   Compression is auto-detected; force with 'gzip or 'bzip2.
   Options: 'gzip, 'bzip2, 'pure (force the built-in implementation even
   when native tar is present).
-  Uses the native tar command when available; otherwise a built-in
-  pure-Scheme implementation lists plain .tar and .tar.gz archives
+  Uses the native tar command when available; otherwise the built-in
+  implementation (tar-read) lists plain .tar and .tar.gz archives
   (.tar.bz2/.tar.xz still require native tools).
 Example:
   (tar-list "backup.tar.gz")</pre>
 </div>
-<div class="entry" id="e15" data-name="unxz">
+<div class="entry" id="e15" data-name="tar-read">
+  <div class="entry-name">tar-read</div>
+  <pre class="entry-doc">Syntax: (tar-read bytevector)
+Library: (scm archive)
+Description: Returns the entries of a tar archive (gzip-compressed or not,
+  told by its first bytes) as a list of alists: name, type (file,
+  directory, symlink, hardlink or other), size, mode, mtime (seconds), link
+  (for links) and data (a bytevector, for files). Reads ustar, pax and GNU
+  archives, also long names; pax global headers are left out. A header
+  with a wrong checksum is an error.
+Example:
+  (map (lambda (e) (cdr (assq 'name e))) (tar-read (file-&gt;bytevector "x.tar.gz")))</pre>
+</div>
+<div class="entry" id="e16" data-name="tar-write">
+  <div class="entry-name">tar-write</div>
+  <pre class="entry-doc">Syntax: (tar-write entries [options])
+Library: (scm archive)
+Description: Returns a tar archive (ustar, with pax records for long names
+  and link targets) of entries as a bytevector. An entry is an alist:
+  (name . "dir/file") and (data . bytevector-or-string) for a file;
+  (type . directory), (type . symlink) or (type . hardlink) with
+  (link . "target"); optional (mode . #o755) (default 644 for files, 755
+  for directories) and (mtime . seconds) (default 0). A name ending in /
+  is a directory. options: (gzip . #t) compresses the result (.tar.gz).
+Example:
+  (tar-read (tar-write '(((name . "hello.txt") (data . "hi")))))
+    =&gt; (((name . "hello.txt") (type . file) (size . 2) (mode . 420)
+         (mtime . 0) (data . #u8(104 105))))</pre>
+</div>
+<div class="entry" id="e17" data-name="unxz">
   <div class="entry-name">unxz</div>
   <pre class="entry-doc">Syntax: (unxz path [option ...])
 Library: (scm archive)
@@ -253,7 +293,7 @@ Description: Decompresses path (which should end in .xz) in place via
 Example:
   (unxz "big.log.xz")</pre>
 </div>
-<div class="entry" id="e16" data-name="xz">
+<div class="entry" id="e18" data-name="xz">
   <div class="entry-name">xz</div>
   <pre class="entry-doc">Syntax: (xz path [option ...])
 Library: (scm archive)
@@ -262,7 +302,7 @@ Description: Compresses path into path.xz using the native xz command.
 Example:
   (xz "big.log")</pre>
 </div>
-<div class="entry" id="e17" data-name="zip-add-binary-entry">
+<div class="entry" id="e19" data-name="zip-add-binary-entry">
   <div class="entry-name">zip-add-binary-entry</div>
   <pre class="entry-doc">Syntax: (zip-add-binary-entry zip name [timestamp])
 Library: (scm zip)
@@ -272,7 +312,7 @@ Description: Creates a new binary entry named name in the ZIP archive zip and
 Example:
   (let ((port (zip-add-binary-entry zip "data.bin"))) (write-bytevector bv port))</pre>
 </div>
-<div class="entry" id="e18" data-name="zip-add-stored-entry">
+<div class="entry" id="e20" data-name="zip-add-stored-entry">
   <div class="entry-name">zip-add-stored-entry</div>
   <pre class="entry-doc">Syntax: (zip-add-stored-entry zip name bytevector [timestamp])
 Library: (scm zip)
@@ -284,7 +324,7 @@ Description: Creates a new uncompressed (STORED) entry named name in the
 Example:
   (zip-add-stored-entry zip "mimetype" (string-&gt;utf8 "application/xml") 0)</pre>
 </div>
-<div class="entry" id="e19" data-name="zip-add-text-entry">
+<div class="entry" id="e21" data-name="zip-add-text-entry">
   <div class="entry-name">zip-add-text-entry</div>
   <pre class="entry-doc">Syntax: (zip-add-text-entry zip name [timestamp])
 Library: (scm zip)
@@ -294,7 +334,7 @@ Description: Creates a new text entry named name in the ZIP archive zip and
 Example:
   (let ((port (zip-add-text-entry zip "readme.txt"))) (display "Hello" port))</pre>
 </div>
-<div class="entry" id="e20" data-name="zip-entry-names">
+<div class="entry" id="e22" data-name="zip-entry-names">
   <div class="entry-name">zip-entry-names</div>
   <pre class="entry-doc">Syntax: (zip-entry-names zip)
 Library: (scm zip)
@@ -302,7 +342,7 @@ Description: Returns a list of entry name strings in the ZIP archive zip.
 Example:
   (zip-entry-names z) =&gt; ("file1.txt" "dir/file2.txt")</pre>
 </div>
-<div class="entry" id="e21" data-name="zip-files-equal?">
+<div class="entry" id="e23" data-name="zip-files-equal?">
   <div class="entry-name">zip-files-equal?</div>
   <pre class="entry-doc">Syntax: (zip-files-equal? file1 file2)
 Library: (scm zip)
@@ -312,7 +352,7 @@ Description: Returns #t if the two ZIP files have the same entry names and ident
 Example:
   (zip-files-equal? "a.xlsx" "b.xlsx") =&gt; #t</pre>
 </div>
-<div class="entry" id="e22" data-name="zip-read-entry-bytevector">
+<div class="entry" id="e24" data-name="zip-read-entry-bytevector">
   <div class="entry-name">zip-read-entry-bytevector</div>
   <pre class="entry-doc">Syntax: (zip-read-entry-bytevector zip name)
 Library: (scm zip)
@@ -321,7 +361,7 @@ Description: Reads the contents of the entry named name from the ZIP
 Example:
   (zip-read-entry-bytevector z "hello.txt") =&gt; #u8(72 101 108 108 111)</pre>
 </div>
-<div class="entry" id="e23" data-name="zlib-compress">
+<div class="entry" id="e25" data-name="zlib-compress">
   <div class="entry-name">zlib-compress</div>
   <pre class="entry-doc">Syntax: (zlib-compress bytevector [level])
 Library: (scm compression)
@@ -331,7 +371,7 @@ Description: Compresses bytevector using ZLib framing (RFC 1950) and returns
 Example:
   (utf8-&gt;string (zlib-decompress (zlib-compress (string-&gt;utf8 "hello")))) =&gt; "hello"</pre>
 </div>
-<div class="entry" id="e24" data-name="zlib-decompress">
+<div class="entry" id="e26" data-name="zlib-decompress">
   <div class="entry-name">zlib-decompress</div>
   <pre class="entry-doc">Syntax: (zlib-decompress bytevector)
 Library: (scm compression)

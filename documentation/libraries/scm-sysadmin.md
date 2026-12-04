@@ -1592,9 +1592,9 @@ Description: Creates a tar archive at path archive containing the listed
   '(work-dir . dir) (run as if cwd = dir), 'pure (force the built-in
   implementation even when native tar is present).
   Uses the native tar command when available. If no native tar is found,
-  a built-in pure-Scheme USTAR implementation handles plain .tar and
-  .tar.gz archives (regular files and directories only); .tar.bz2/.tar.xz
-  still require native tools.
+  the built-in implementation (tar-write) writes plain .tar and .tar.gz
+  archives with files, directories and symlinks, their permissions and
+  times; .tar.bz2/.tar.xz still require native tools.
 Example:
   (tar-create "backup.tar.gz" '("src" "docs"))
 ```
@@ -1608,9 +1608,12 @@ Description: Extracts archive into the current directory (or 'work-dir).
   Compression is auto-detected from extension or forced via 'gzip / 'bzip2.
   Options: '(work-dir . dir), 'verbose, 'pure (force the built-in
   implementation even when native tar is present).
-  Uses the native tar command when available; otherwise a built-in
-  pure-Scheme implementation extracts plain .tar and .tar.gz archives
-  (.tar.bz2/.tar.xz still require native tools).
+  Uses the native tar command when available; otherwise the built-in
+  implementation (tar-read) extracts plain .tar and .tar.gz archives with
+  permissions, times, symlinks and hard links, and refuses entries that
+  would land outside the target directory (absolute paths, .., paths
+  through a link of the archive); .tar.bz2/.tar.xz still require native
+  tools.
 Example:
   (tar-extract "backup.tar.gz" '(work-dir . "/tmp/restore"))
 ```
@@ -1624,8 +1627,8 @@ Description: Returns a list of entry names contained in archive.
   Compression is auto-detected; force with 'gzip or 'bzip2.
   Options: 'gzip, 'bzip2, 'pure (force the built-in implementation even
   when native tar is present).
-  Uses the native tar command when available; otherwise a built-in
-  pure-Scheme implementation lists plain .tar and .tar.gz archives
+  Uses the native tar command when available; otherwise the built-in
+  implementation (tar-read) lists plain .tar and .tar.gz archives
   (.tar.bz2/.tar.xz still require native tools).
 Example:
   (tar-list "backup.tar.gz")

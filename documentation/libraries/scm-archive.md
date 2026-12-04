@@ -7,8 +7,9 @@ Archive and compression — tar, gzip, bzip2, xz, and zip operations
 `(scm archive)` works with whole-file archives and compressed files: it creates,
 extracts, and lists tar archives and compresses/decompresses individual files
 with gzip, bzip2, and xz. It also re-exports the in-memory ZIP and compression
-helpers from `(scm zip)` and `(scm compression)`. The tar/bzip2/xz operations
-shell out to the corresponding native tools.
+helpers from `(scm zip)` and `(scm compression)`. The tar procedures use the
+`tar` program when there is one and otherwise do the work themselves for
+`.tar` and `.tar.gz`; bzip2 and xz need their programs.
 
 ## Common uses
 
@@ -30,6 +31,25 @@ Compress and decompress a single file:
 ```
 
 `bzip2` / `bunzip2` and `xz` / `unxz` work the same way for those formats.
+
+## tar without the tar program
+
+With the option `'pure`, or when no `tar` program is installed (Windows,
+small containers), the tar procedures work in Scheme: ustar, pax and GNU
+archives are read, including long names, symbolic and hard links;
+permissions and times are kept. Extraction refuses entries that would land
+outside the target directory (`..`, paths through a link of the archive);
+a leading `/` is dropped, as `tar` does.
+
+`tar-write` and `tar-read` do the same in memory. Entries are alists with
+`name`, `type` (`file`, `directory`, `symlink`, `hardlink`), `data`, `mode`,
+`mtime` and `link`:
+
+```scheme
+(define bv (tar-write '(((name . "notes/hello.txt") (data . "hi")))
+                      '((gzip . #t))))
+(map (lambda (e) (cdr (assq 'name e))) (tar-read bv))   ;; => ("notes/hello.txt")
+```
 
 
 ## Exports
@@ -188,9 +208,9 @@ Description: Creates a tar archive at path archive containing the listed
   '(work-dir . dir) (run as if cwd = dir), 'pure (force the built-in
   implementation even when native tar is present).
   Uses the native tar command when available. If no native tar is found,
-  a built-in pure-Scheme USTAR implementation handles plain .tar and
-  .tar.gz archives (regular files and directories only); .tar.bz2/.tar.xz
-  still require native tools.
+  the built-in implementation (tar-write) writes plain .tar and .tar.gz
+  archives with files, directories and symlinks, their permissions and
+  times; .tar.bz2/.tar.xz still require native tools.
 Example:
   (tar-create "backup.tar.gz" '("src" "docs"))
 ```
@@ -204,9 +224,12 @@ Description: Extracts archive into the current directory (or 'work-dir).
   Compression is auto-detected from extension or forced via 'gzip / 'bzip2.
   Options: '(work-dir . dir), 'verbose, 'pure (force the built-in
   implementation even when native tar is present).
-  Uses the native tar command when available; otherwise a built-in
-  pure-Scheme implementation extracts plain .tar and .tar.gz archives
-  (.tar.bz2/.tar.xz still require native tools).
+  Uses the native tar command when available; otherwise the built-in
+  implementation (tar-read) extracts plain .tar and .tar.gz archives with
+  permissions, times, symlinks and hard links, and refuses entries that
+  would land outside the target directory (absolute paths, .., paths
+  through a link of the archive); .tar.bz2/.tar.xz still require native
+  tools.
 Example:
   (tar-extract "backup.tar.gz" '(work-dir . "/tmp/restore"))
 ```
@@ -220,11 +243,44 @@ Description: Returns a list of entry names contained in archive.
   Compression is auto-detected; force with 'gzip or 'bzip2.
   Options: 'gzip, 'bzip2, 'pure (force the built-in implementation even
   when native tar is present).
-  Uses the native tar command when available; otherwise a built-in
-  pure-Scheme implementation lists plain .tar and .tar.gz archives
+  Uses the native tar command when available; otherwise the built-in
+  implementation (tar-read) lists plain .tar and .tar.gz archives
   (.tar.bz2/.tar.xz still require native tools).
 Example:
   (tar-list "backup.tar.gz")
+```
+
+### `tar-read`
+
+```
+Syntax: (tar-read bytevector)
+Library: (scm archive)
+Description: Returns the entries of a tar archive (gzip-compressed or not,
+  told by its first bytes) as a list of alists: name, type (file,
+  directory, symlink, hardlink or other), size, mode, mtime (seconds), link
+  (for links) and data (a bytevector, for files). Reads ustar, pax and GNU
+  archives, also long names; pax global headers are left out. A header
+  with a wrong checksum is an error.
+Example:
+  (map (lambda (e) (cdr (assq 'name e))) (tar-read (file->bytevector "x.tar.gz")))
+```
+
+### `tar-write`
+
+```
+Syntax: (tar-write entries [options])
+Library: (scm archive)
+Description: Returns a tar archive (ustar, with pax records for long names
+  and link targets) of entries as a bytevector. An entry is an alist:
+  (name . "dir/file") and (data . bytevector-or-string) for a file;
+  (type . directory), (type . symlink) or (type . hardlink) with
+  (link . "target"); optional (mode . #o755) (default 644 for files, 755
+  for directories) and (mtime . seconds) (default 0). A name ending in /
+  is a directory. options: (gzip . #t) compresses the result (.tar.gz).
+Example:
+  (tar-read (tar-write '(((name . "hello.txt") (data . "hi")))))
+    => (((name . "hello.txt") (type . file) (size . 2) (mode . 420)
+         (mtime . 0) (data . #u8(104 105))))
 ```
 
 ### `unxz`

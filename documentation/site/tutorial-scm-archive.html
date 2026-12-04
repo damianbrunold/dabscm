@@ -192,6 +192,17 @@
 (tar-create (at "site.tar") (list (at "site")))
 (file-exists? (at "site.tar"))                    ;; =&gt; #t
 (pair? (tar-list (at "site.tar")))                ;; =&gt; #t</code></pre>
+<p><code>tar-create</code>, <code>tar-extract</code> and <code>tar-list</code> use the <code>tar</code> program when there is one; without it, or with the option <code>'pure</code>, they do the work themselves for <code>.tar</code> and <code>.tar.gz</code>, keeping permissions, times and symbolic links. Extracting refuses entries that would land outside the target directory, so an archive from elsewhere cannot overwrite other files.</p>
+<p><a class="xref" href="scm-archive.html#e16"><code>tar-write</code></a> and <a class="xref" href="scm-archive.html#e15"><code>tar-read</code></a> make and read archives in memory, as bytevectors, for example to send a bundle over HTTP or to look into a downloaded <code>.tar.gz</code> without writing it to disk. An entry is an alist:</p>
+<pre><code class="language-scheme">(define bundle
+  (tar-write '(((name . "app/config.ini") (data . "[server]\nport = 8080\n"))
+               ((name . "app/run.sh") (data . "#!/bin/sh\n") (mode . #o755)))
+             '((gzip . #t))))
+
+(map (lambda (e) (cdr (assq 'name e))) (tar-read bundle))
+;; =&gt; ("app/config.ini" "app/run.sh")
+(utf8-&gt;string (cdr (assq 'data (car (tar-read bundle)))))
+;; =&gt; "[server]\nport = 8080\n"</code></pre>
 <h2 id="example-packing-a-directory-into-a-zip-file">Example: packing a directory into a ZIP file</h2>
 <pre><code class="language-scheme">(define (zip-directory src zip-path)
   (let ((z (open-output-zip-file zip-path)))

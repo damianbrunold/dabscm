@@ -3,7 +3,7 @@ title: (scm archive), (scm zip), (scm compression): archives
 part: libraries
 order: 1011
 libraries: (scm archive) (scm zip) (scm compression)
-summary: Compressing bytevectors with deflate, zlib and gzip; gzip, bzip2 and xz files; writing and reading ZIP archives in memory and on disk; tar archives; packing a directory.
+summary: Compressing bytevectors with deflate, zlib and gzip; gzip, bzip2 and xz files; writing and reading ZIP archives in memory and on disk; tar archives, also without the tar program and in memory; packing a directory.
 ---
 # (scm archive), (scm zip), (scm compression): archives
 
@@ -98,6 +98,29 @@ how `(scm ooxml ...)` reads and writes them.
 (tar-create (at "site.tar") (list (at "site")))
 (file-exists? (at "site.tar"))                    ;; => #t
 (pair? (tar-list (at "site.tar")))                ;; => #t
+```
+
+`tar-create`, `tar-extract` and `tar-list` use the `tar` program when
+there is one; without it, or with the option `'pure`, they do the work
+themselves for `.tar` and `.tar.gz`, keeping permissions, times and
+symbolic links. Extracting refuses entries that would land outside the
+target directory, so an archive from elsewhere cannot overwrite other
+files.
+
+`tar-write` and `tar-read` make and read archives in memory, as
+bytevectors, for example to send a bundle over HTTP or to look into a
+downloaded `.tar.gz` without writing it to disk. An entry is an alist:
+
+```scheme
+(define bundle
+  (tar-write '(((name . "app/config.ini") (data . "[server]\nport = 8080\n"))
+               ((name . "app/run.sh") (data . "#!/bin/sh\n") (mode . #o755)))
+             '((gzip . #t))))
+
+(map (lambda (e) (cdr (assq 'name e))) (tar-read bundle))
+;; => ("app/config.ini" "app/run.sh")
+(utf8->string (cdr (assq 'data (car (tar-read bundle)))))
+;; => "[server]\nport = 8080\n"
 ```
 
 ## Example: packing a directory into a ZIP file
