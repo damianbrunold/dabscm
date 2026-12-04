@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm ini) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="dotenv-parse">dotenv-parse</a>
+  <a href="#e1" data-name="dotenv-read-file">dotenv-read-file</a>
+  <a href="#e2" data-name="dotenv-ref">dotenv-ref</a>
+  <a href="#e3" data-name="ini-&gt;string">ini-&gt;string</a>
+  <a href="#e4" data-name="ini-parse">ini-parse</a>
+  <a href="#e5" data-name="ini-read-file">ini-read-file</a>
+  <a href="#e6" data-name="ini-ref">ini-ref</a>
+  <a href="#e7" data-name="ini-update">ini-update</a>
+  <a href="#e8" data-name="ini-write-file">ini-write-file</a>
+  <a href="#e9" data-name="properties-&gt;string">properties-&gt;string</a>
+  <a href="#e10" data-name="properties-parse">properties-parse</a>
+  <a href="#e11" data-name="properties-read-file">properties-read-file</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm ini)</span>
+</nav>
+
+<div class="lib-title scm">(scm ini)</div>
+<p class="lib-sub">INI, .env and Java .properties files — reading, writing, editing in place</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, INI, CSV</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-ini.html"><code>(scm ini)</code></a> reads and writes the small configuration formats that are not JSON, YAML or TOML: INI files (with <code>[sections]</code>, as in <code>my.cnf</code>, <code>php.ini</code>, systemd-style tools or git's config), <code>.env</code> files (Docker Compose, the dotenv libraries) and Java <code>.properties</code> files. Values are strings, and a file reads into an alist in the order of the file.</p>
+<h2>INI</h2>
+<pre><code class="language-scheme">(import (scm ini))
+
+(define conf (ini-parse "[db]\nhost = localhost\nport=5432\n"))
+conf                              ;; =&gt; (("db" ("host" . "localhost") ("port" . "5432")))
+(ini-ref conf "db" "port")        ;; =&gt; "5432"
+(ini-&gt;string '(("db" ("host" . "localhost") ("port" . 5432))))
+;; =&gt; "[db]\nhost = localhost\nport = 5432\n"</code></pre>
+<p>Keys before the first section are in the section <code>""</code>; a key alone has the value <code>#t</code>; a line indented more than its key continues the value. <a class="xref" href="#e7"><code>ini-update</code></a> changes one value in the text and keeps everything else, comments and order included, for files that people also edit:</p>
+<pre><code class="language-scheme">(ini-update "; the database\n[db]\nport = 5432\n" "db" "port" 6543)
+;; =&gt; "; the database\n[db]\nport = 6543\n"</code></pre>
+<h2>.env</h2>
+<pre><code class="language-scheme">(define env (dotenv-parse "export HOST=db\nURL=\"postgres://${HOST}/app\"\n"))
+env                               ;; =&gt; (("HOST" . "db") ("URL" . "postgres://db/app"))
+(dotenv-ref env "URL")            ;; =&gt; "postgres://db/app"</code></pre>
+<p><a class="xref" href="#e2"><code>dotenv-ref</code></a> looks in the process environment first, so a variable set there overrides the file, as usual. Programs can be started with the values through <code>start-program</code>'s <code>env</code> option.</p>
+<h2>.properties</h2>
+<pre><code class="language-scheme">(properties-parse "greeting = Hello,\\\n  World\npath=C\\:\\\\tmp\n")
+;; =&gt; (("greeting" . "Hello,World") ("path" . "C:\\tmp"))
+(properties-&gt;string '(("a.b" . "x=1")))   ;; =&gt; "a.b=x\\=1\n"</code></pre>
+<p>The rules are those of <code>java.util.Properties</code>: separators <code>=</code>, <code>:</code> or white space, <code>#</code> and <code>!</code> comments, backslash continuation and escapes, <code>\uXXXX</code>.</p>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">12 bindings</p>
+
+<div class="entry" id="e0" data-name="dotenv-parse">
+  <div class="entry-name">dotenv-parse</div>
+  <pre class="entry-doc">Syntax: (dotenv-parse string)
+Library: (scm ini)
+Description: Reads a .env file's text into an alist of (name . value), as
+  Docker Compose and the dotenv libraries do: NAME=value lines, an optional
+  export in front, # comments (also after white space in unquoted
+  values), 'single quotes' taken literally, "double quotes" with \n,
+  \t, \" and \\ and over several lines, and ${NAME} or $NAME in
+  unquoted and double-quoted values replaced by an earlier value or the
+  environment's.
+Example:
+  (dotenv-parse "export HOST=db\nURL=\"postgres://${HOST}/app\"\n")
+    =&gt; (("HOST" . "db") ("URL" . "postgres://db/app"))</pre>
+</div>
+<div class="entry" id="e1" data-name="dotenv-read-file">
+  <div class="entry-name">dotenv-read-file</div>
+  <pre class="entry-doc">Syntax: (dotenv-read-file path)
+Library: (scm ini)
+Description: Reads the .env file at path, as dotenv-parse does; '() if it
+  does not exist, as a missing .env usually means none.
+Example:
+  (dotenv-ref (dotenv-read-file ".env") "DATABASE_URL")</pre>
+</div>
+<div class="entry" id="e2" data-name="dotenv-ref">
+  <div class="entry-name">dotenv-ref</div>
+  <pre class="entry-doc">Syntax: (dotenv-ref env name [default])
+Library: (scm ini)
+Description: Returns the value of name: from the process environment if it
+  is set there (so that the environment overrides the .env file, as usual),
+  else from env, the alist of dotenv-parse or dotenv-read-file, else
+  default (#f). Programs started with start-program get env with
+  (env ,env) in their options.
+Example:
+  (dotenv-ref (dotenv-read-file ".env") "PORT" "8080")</pre>
+</div>
+<div class="entry" id="e3" data-name="ini-&gt;string">
+  <div class="entry-name">ini-&gt;string</div>
+  <pre class="entry-doc">Syntax: (ini-&gt;string ini)
+Library: (scm ini)
+Description: Returns ini, an alist of sections as ini-parse makes it, as
+  INI text: the section "" first without a header, a blank line between
+  sections. Values that would not read back the same are quoted; values
+  with line breaks become indented continuation lines.
+Example:
+  (ini-&gt;string '(("db" ("host" . "localhost") ("port" . 5432))))
+    =&gt; "[db]\nhost = localhost\nport = 5432\n"</pre>
+</div>
+<div class="entry" id="e4" data-name="ini-parse">
+  <div class="entry-name">ini-parse</div>
+  <pre class="entry-doc">Syntax: (ini-parse string [options])
+Library: (scm ini)
+Description: Reads INI text into an alist of sections, each (name (key .
+  value) ...), in the order of the file; keys before the first [section]
+  are in the section "". Lines are key = value or key: value; a key
+  alone has the value #t (as in my.cnf). Values are trimmed and lose
+  surrounding quotes; a line indented more than its key continues the
+  value (joined with a newline). Lines starting with ; or # are comments. A section or
+  key that comes again is merged, the later value winning. options:
+  (inline-comments . #t) also cuts ; or # after white space in values,
+  (case . lower) makes section names and keys lower case.
+Example:
+  (ini-parse "[db]\nhost = localhost\nport=5432\n")
+    =&gt; (("db" ("host" . "localhost") ("port" . "5432")))</pre>
+</div>
+<div class="entry" id="e5" data-name="ini-read-file">
+  <div class="entry-name">ini-read-file</div>
+  <pre class="entry-doc">Syntax: (ini-read-file path [options])
+Library: (scm ini)
+Description: Reads the INI file at path, as ini-parse does.
+Example:
+  (ini-ref (ini-read-file "/etc/app.ini") "db" "host")</pre>
+</div>
+<div class="entry" id="e6" data-name="ini-ref">
+  <div class="entry-name">ini-ref</div>
+  <pre class="entry-doc">Syntax: (ini-ref ini section key [default])
+Library: (scm ini)
+Description: Returns the value of key in section of a parsed INI file, or
+  default (#f) when there is none.
+Example:
+  (ini-ref (ini-parse "[db]\nport=5432") "db" "port")  =&gt; "5432"</pre>
+</div>
+<div class="entry" id="e7" data-name="ini-update">
+  <div class="entry-name">ini-update</div>
+  <pre class="entry-doc">Syntax: (ini-update text section key value)
+Library: (scm ini)
+Description: Returns the INI text with key in section set to value (a
+  string, a number, or #t for a key without value), keeping everything
+  else as it is: comments, order, spacing. A missing key is added after
+  the section's last entry, a missing section at the end. value #f
+  removes the key. For editing configuration files that people also edit.
+Example:
+  (ini-update "; the database\n[db]\nport = 5432\n" "db" "port" 6543)
+    =&gt; "; the database\n[db]\nport = 6543\n"</pre>
+</div>
+<div class="entry" id="e8" data-name="ini-write-file">
+  <div class="entry-name">ini-write-file</div>
+  <pre class="entry-doc">Syntax: (ini-write-file path ini)
+Library: (scm ini)
+Description: Writes ini as INI text (see ini-&gt;string) to the file at path.
+Example:
+  (ini-write-file "app.ini" '(("server" ("port" . "8080"))))</pre>
+</div>
+<div class="entry" id="e9" data-name="properties-&gt;string">
+  <div class="entry-name">properties-&gt;string</div>
+  <pre class="entry-doc">Syntax: (properties-&gt;string alist)
+Library: (scm ini)
+Description: Returns alist of (key . value) strings as .properties text,
+  one key=value per line, escaped so that it reads back the same. The text
+  is meant to be written as UTF-8, as Java 9 and later read it.
+Example:
+  (properties-&gt;string '(("a.b" . "x=1") ("msg" . "two\nlines")))
+    =&gt; "a.b=x\\=1\nmsg=two\\nlines\n"</pre>
+</div>
+<div class="entry" id="e10" data-name="properties-parse">
+  <div class="entry-name">properties-parse</div>
+  <pre class="entry-doc">Syntax: (properties-parse string)
+Library: (scm ini)
+Description: Reads Java .properties text into an alist of (key . value):
+  key = value, key: value or key value; # and ! comments; a line ending
+  in an odd number of backslashes continues on the next line (its leading
+  white space dropped); escapes \t \n \r \f \uXXXX and \ before any other
+  character (\= \: \  \\). A key that comes again keeps the last value.
+Example:
+  (properties-parse "# app\ngreeting = Hello,\\\n   World\npath=C\\:\\\\tmp\n")
+    =&gt; (("greeting" . "Hello,World") ("path" . "C:\\tmp"))</pre>
+</div>
+<div class="entry" id="e11" data-name="properties-read-file">
+  <div class="entry-name">properties-read-file</div>
+  <pre class="entry-doc">Syntax: (properties-read-file path)
+Library: (scm ini)
+Description: Reads the .properties file at path (UTF-8), as
+  properties-parse does.
+Example:
+  (cdr (assoc "server.port" (properties-read-file "application.properties")))</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

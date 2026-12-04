@@ -1,18 +1,19 @@
 ---
-title: Structured data: JSON, XML, TOML, YAML, CSV
+title: Structured data: JSON, XML, TOML, YAML, INI, CSV
 part: techniques
 order: 8
-libraries: (scm json simple) (scm xml) (scm toml) (scm yaml) (scm csv) (scm data io) (scm data frame)
-summary: Parsing and writing JSON, walking parsed data, reading XML with a pull parser or as a tree, writing XML, TOML configuration files, YAML files such as Docker Compose or CI configuration, CSV lines and CSV files as data frames.
+libraries: (scm json simple) (scm xml) (scm sxml) (scm toml) (scm yaml) (scm ini) (scm csv) (scm data io) (scm data frame)
+summary: Parsing and writing JSON, walking parsed data, reading XML with a pull parser or as a tree, writing XML, TOML configuration files, YAML files such as Docker Compose or CI configuration, INI, .env and .properties files, CSV lines and CSV files as data frames.
 ---
-# Structured data: JSON, XML, TOML, YAML, CSV
+# Structured data: JSON, XML, TOML, YAML, INI, CSV
 
 All five formats map to ordinary Scheme data, so once a document is parsed
 you work with alists, vectors, strings and numbers.
 
 ```scheme
 (import (scheme base) (scheme file) (scheme write) (srfi 1)
-        (scm json simple) (scm xml) (scm sxml) (scm toml) (scm yaml) (scm csv)
+        (scm json simple) (scm xml) (scm sxml) (scm toml) (scm yaml) (scm ini)
+        (scm csv)
         (scm fs) (scm data io) (scm data frame))
 ```
 
@@ -204,6 +205,32 @@ becomes a literal block:
 ;; => "name: build\nversion: \"1.10\"\nrun: |\n  make\n  make test\n"
 ```
 
+## INI, .env and .properties
+
+Older and simpler configuration files are read by `(scm ini)`: INI files
+with `[sections]`, `.env` files with `NAME=value` lines, and Java's
+`.properties`. Each reads into an alist:
+
+```scheme
+(define my-cnf "[client]\nport = 3306\n[mysqld]\nskip-name-resolve\n")
+(ini-ref (ini-parse my-cnf) "client" "port")             ;; => "3306"
+(ini-ref (ini-parse my-cnf) "mysqld" "skip-name-resolve") ;; => #t
+
+(dotenv-parse "HOST=db\nURL=postgres://${HOST}/app # main\n")
+;; => (("HOST" . "db") ("URL" . "postgres://db/app"))
+
+(properties-parse "server.port=8080\napp.name = Shop\n")
+;; => (("server.port" . "8080") ("app.name" . "Shop"))
+```
+
+To change a value in a configuration file that people also edit,
+`ini-update` rewrites only that line and keeps the comments:
+
+```scheme
+(ini-update "# port of the client\n[client]\nport = 3306\n" "client" "port" 3307)
+;; => "# port of the client\n[client]\nport = 3307\n"
+```
+
 ## CSV
 
 For one line, `csv-line->fields` splits at a separator and removes quotes:
@@ -247,5 +274,5 @@ writing to Excel.
 
 - [Command-line programs](techniques-09-command-line.md).
 - `(scm json simple)`, `(scm json)` for streaming, `(scm xml)`, `(scm toml)`,
-  `(scm yaml)`,
+  `(scm yaml)`, `(scm ini)`, `(scm sxml)`,
   `(scm data io)`.

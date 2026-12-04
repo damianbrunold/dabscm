@@ -365,6 +365,9 @@
      .
      "URIs (RFC 3986) — parsing, building, resolving, query strings, percent-encoding")
     ((scm xml) . "XML file reading and navigation")
+    ((scm ini)
+     .
+     "INI, .env and Java .properties files — reading, writing, editing in place")
     ((scm sxml)
      .
      "XML as SXML trees — reading documents, XPath-style queries, writing XML")

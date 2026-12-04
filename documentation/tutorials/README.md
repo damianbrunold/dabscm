@@ -40,7 +40,7 @@ the JVM, .NET and native implementations, so the code works as shown.
 5. [Sorting and searching](techniques-05-sorting.md): sorting by keys and several criteria, binary search, median
 6. [Iteration patterns](techniques-06-iteration.md): choosing the loop construct, folds, windows, generator pipelines
 7. [Dates and times](techniques-07-dates.md): ISO timestamps, date arithmetic, weekdays, durations, time zones
-8. [Structured data](techniques-08-structured-data.md): JSON, XML, TOML, YAML, CSV
+8. [Structured data](techniques-08-structured-data.md): JSON, XML, TOML, YAML, INI, CSV
 9. [Command-line programs](techniques-09-command-line.md): options, help, exit codes, colors, logging
 10. [Testing your code](techniques-10-testing.md): `(scm test)`, test layout, all three implementations
 11. [Concurrency](techniques-11-concurrency.md): threads, mutexes, a work queue, errors in threads
@@ -69,6 +69,7 @@ the JVM, .NET and native implementations, so the code works as shown.
 | parse or produce JSON | [Structured data](techniques-08-structured-data.md#json) |
 | read a configuration file | [Structured data](techniques-08-structured-data.md#toml) |
 | read Docker Compose, Kubernetes or CI YAML | [Structured data](techniques-08-structured-data.md#yaml) |
+| read or edit an INI, .env or .properties file | [Structured data](techniques-08-structured-data.md#ini-env-and-properties) |
 | read a CSV file | [Structured data](techniques-08-structured-data.md#csv) |
 | parse command-line options | [Command-line programs](techniques-09-command-line.md) |
 | test my code | [Testing](techniques-10-testing.md) |
@@ -148,6 +149,7 @@ Guided tours of the individual libraries, each with worked examples.
 | [`(scm toml)`](scm-toml.md) | configuration files, defaults, validation, layered settings |
 | `(scm csv)` | see [structured data](techniques-08-structured-data.md#csv) |
 | `(scm yaml)` | see [structured data](techniques-08-structured-data.md#yaml) |
+| `(scm ini)` | see [structured data](techniques-08-structured-data.md#ini-env-and-properties) |
 | [`(scm markdown)`](scm-markdown.md) | Markdown to HTML with GitHub's extensions, the tree, custom renderers, tables of contents |
 | [`(scm html)`, builder and parser](scm-html.md) | safe HTML from trees, components, parsing and scraping pages |
 | [Excel and OpenDocument spreadsheets](scm-excel.md) | `.xlsx` writing, streaming, reading, templates; `.ods` |
