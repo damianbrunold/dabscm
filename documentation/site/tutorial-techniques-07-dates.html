@@ -49,6 +49,7 @@
     <a class="sub" href="#dates-with-fields-srfi-19">Dates with fields: SRFI 19</a>
     <a class="sub" href="#date-arithmetic-with-julian-days">Date arithmetic with Julian days</a>
     <a class="sub" href="#converting-between-the-two">Converting between the two</a>
+    <a class="sub" href="#time-zones">Time zones</a>
     <a class="sub" href="#the-current-time-and-elapsed-time">The current time and elapsed time</a>
     <a class="sub" href="#where-next">Where next</a>
   <a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, CSV</a>
@@ -142,7 +143,7 @@
 <li><a class="xref" href="scm-datetime.html"><code>(scm datetime)</code></a> works with <em>epoch seconds</em> (seconds since 1970-01-01 UTC): parsing and formatting ISO 8601 and RFC 822 timestamps, as found in logs, APIs and feeds;</li>
 <li><a class="xref" href="srfi-19.html"><code>(srfi 19)</code></a> has date records with fields, formatting with <code>~</code> directives, Julian days for date arithmetic, and time differences.</li>
 </ul>
-<p><a class="xref" href="scm-duration.html"><code>(scm duration)</code></a> reads and writes durations like <code>90m</code> or <code>2d</code>.</p>
+<p><a class="xref" href="scm-duration.html"><code>(scm duration)</code></a> reads and writes durations like <code>90m</code> or <code>2d</code>, and <a class="xref" href="scm-timezone.html"><code>(scm timezone)</code></a> knows the time zones of the world.</p>
 <pre><code class="language-scheme">(import (scheme base) (srfi 19) (scm datetime) (scm duration))</code></pre>
 <h2 id="timestamps-as-epoch-seconds">Timestamps as epoch seconds</h2>
 <pre><code class="language-scheme">(parse-iso8601 "2024-05-16T12:34:56Z")             ;; =&gt; 1715862896
@@ -213,6 +214,36 @@
 
 (date-&gt;epoch (ymd 2024 5 16))                      ;; =&gt; 1715860800
 (date-&gt;string (epoch-&gt;date 1715862896) "~Y-~m-~d ~H:~M:~S") ;; =&gt; "2024-05-16 12:34:56"</code></pre>
+<h2 id="time-zones">Time zones</h2>
+<p>SRFI 19 dates carry an offset from UTC, and the local time zone gives the offset of this computer. For other places, <a class="xref" href="scm-timezone.html"><code>(scm timezone)</code></a> reads the tz database (on Linux and macOS in <code>/usr/share/zoneinfo</code>), with its daylight saving rules and history:</p>
+<pre><code class="language-scheme no-test">(import (scm timezone))
+
+(define zurich (timezone "Europe/Zurich"))
+(define new-york (timezone "America/New_York"))
+
+(timezone-offset zurich 1719835200)                ; 7200, summer time
+(timezone-abbreviation new-york 1719835200)        ; "EDT"
+(date-&gt;string (timezone-date new-york 1719835200) "~Y-~m-~d ~H:~M ~z")
+                                                   ; "2024-07-01 08:00 -0400"
+(timezone-name (local-timezone))                   ; "Europe/Zurich"
+(length (timezone-names))                          ; about 500</code></pre>
+<p>A zone can also be a POSIX TZ rule, which needs no database: standard time and its offset west of Greenwich, then summer time and the days it starts and ends:</p>
+<pre><code class="language-scheme">(import (scm timezone))
+
+(define cet (timezone "CET-1CEST,M3.5.0,M10.5.0/3"))
+
+(timezone-offset cet 1719835200)                   ;; =&gt; 7200
+(timezone-abbreviation cet 1705320000)             ;; =&gt; "CET"
+(date-&gt;string (timezone-date cet 1719835200) "~H:~M ~z") ;; =&gt; "14:00 +0200"</code></pre>
+<p>The other way, from a time on the clocks of a place to UTC, is not always one moment: in the autumn, the hour before the clocks go back happens twice. <a class="xref" href="scm-timezone.html#e6"><code>timezone-local-&gt;utc</code></a> takes the earlier one, or the later one when asked; a time that is skipped in the spring is read with the offset before:</p>
+<pre><code class="language-scheme">(timezone-local-&gt;utc cet 2024 7 1 12 0 0)          ;; =&gt; 1719828000
+(- (timezone-local-&gt;utc cet 2024 10 27 2 30 0 'later)
+   (timezone-local-&gt;utc cet 2024 10 27 2 30 0))    ;; =&gt; 3600
+(timezone-next-transition cet 1719835200)          ;; =&gt; 1729990800</code></pre>
+<p><a class="xref" href="scm-timezone.html#e0"><code>date-in-timezone</code></a> moves a date to another zone, for a meeting time:</p>
+<pre><code class="language-scheme">(date-&gt;string (date-in-timezone (make-date 0 0 0 9 1 7 2024 7200)
+                                (timezone "EST5EDT"))
+              "~H:~M")                             ;; =&gt; "03:00"</code></pre>
 <h2 id="the-current-time-and-elapsed-time">The current time and elapsed time</h2>
 <pre><code class="language-scheme no-test">(now)                       ; "2025-11-27 14:03", the local date and time
 (current-date)              ; an SRFI 19 date in the local time zone
@@ -231,10 +262,10 @@
 <h2 id="where-next">Where next</h2>
 <ul>
 <li><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, CSV</a>.</li>
-<li><a href="tutorial-srfi-19.html">SRFI 19</a>, <a class="xref" href="scm-datetime.html"><code>(scm datetime)</code></a>, <a class="xref" href="scm-duration.html"><code>(scm duration)</code></a>.</li>
+<li><a href="tutorial-srfi-19.html">SRFI 19</a>, <a class="xref" href="scm-datetime.html"><code>(scm datetime)</code></a>, <a class="xref" href="scm-duration.html"><code>(scm duration)</code></a>, <a class="xref" href="scm-timezone.html"><code>(scm timezone)</code></a>.</li>
 </ul>
 </div>
-<p class="tutorial-libs">Reference: <a href="srfi-19.html"><code>(srfi 19)</code></a>, <a href="scm-datetime.html"><code>(scm datetime)</code></a>, <a href="scm-duration.html"><code>(scm duration)</code></a></p>
+<p class="tutorial-libs">Reference: <a href="srfi-19.html"><code>(srfi 19)</code></a>, <a href="scm-datetime.html"><code>(scm datetime)</code></a>, <a href="scm-duration.html"><code>(scm duration)</code></a>, <a href="scm-timezone.html"><code>(scm timezone)</code></a></p>
 <nav class="prev-next">
   <a class="prev" href="tutorial-techniques-06-iteration.html">&larr; Iteration patterns</a>
   <a class="next" href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, CSV &rarr;</a>

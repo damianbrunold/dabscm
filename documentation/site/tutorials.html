@@ -153,7 +153,7 @@
 <li><a href="tutorial-techniques-04-hash-tables.html">Hash tables and dictionaries</a>: key equality, counting, grouping, SRFI 69 and 125</li>
 <li><a href="tutorial-techniques-05-sorting.html">Sorting and searching</a>: sorting by keys and several criteria, binary search, median</li>
 <li><a href="tutorial-techniques-06-iteration.html">Iteration patterns</a>: choosing the loop construct, folds, windows, generator pipelines</li>
-<li><a href="tutorial-techniques-07-dates.html">Dates and times</a>: ISO timestamps, date arithmetic, weekdays, durations</li>
+<li><a href="tutorial-techniques-07-dates.html">Dates and times</a>: ISO timestamps, date arithmetic, weekdays, durations, time zones</li>
 <li><a href="tutorial-techniques-08-structured-data.html">Structured data</a>: JSON, XML, TOML, YAML, CSV</li>
 <li><a href="tutorial-techniques-09-command-line.html">Command-line programs</a>: options, help, exit codes, colors, logging</li>
 <li><a href="tutorial-techniques-10-testing.html">Testing your code</a>: <a class="xref" href="scm-test.html"><code>(scm test)</code></a>, test layout, all three implementations</li>
@@ -181,7 +181,7 @@
 <tr><td>use strings as keys ignoring case</td><td><a href="tutorial-techniques-04-hash-tables.html#case-insensitive-keys">Hash tables</a></td></tr>
 <tr><td>sort records by several fields</td><td><a href="tutorial-techniques-05-sorting.html#several-criteria">Sorting</a></td></tr>
 <tr><td>loop over two lists at once, number elements</td><td><a href="tutorial-techniques-06-iteration.html#several-sequences-at-once">Iteration</a></td></tr>
-<tr><td>parse an ISO 8601 timestamp, add days to a date</td><td><a href="tutorial-techniques-07-dates.html">Dates and times</a></td></tr>
+<tr><td>parse an ISO 8601 timestamp, add days to a date, convert between time zones</td><td><a href="tutorial-techniques-07-dates.html">Dates and times</a></td></tr>
 <tr><td>parse or produce JSON</td><td><a href="tutorial-techniques-08-structured-data.html#json">Structured data</a></td></tr>
 <tr><td>read a configuration file</td><td><a href="tutorial-techniques-08-structured-data.html#toml">Structured data</a></td></tr>
 <tr><td>read Docker Compose, Kubernetes or CI YAML</td><td><a href="tutorial-techniques-08-structured-data.html#yaml">Structured data</a></td></tr>
@@ -464,6 +464,7 @@
 <tr><td><a href="scm-test.html"><code>(scm test)</code></a></td><td><a href="tutorial-techniques-10-testing.html">Testing your code</a>, <a href="tutorial-srfi-64.html">SRFI 64: unit tests</a></td></tr>
 <tr><td><a href="scm-text-layout.html"><code>(scm text layout)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
 <tr><td><a href="scm-text.html"><code>(scm text)</code></a></td><td><a href="tutorial-scm-text.html">(scm text): Unix text tools in Scheme</a></td></tr>
+<tr><td><a href="scm-timezone.html"><code>(scm timezone)</code></a></td><td><a href="tutorial-techniques-07-dates.html">Dates and times</a></td></tr>
 <tr><td><a href="scm-toml.html"><code>(scm toml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, CSV</a>, <a href="tutorial-scm-toml.html">(scm toml): configuration files</a></td></tr>
 <tr><td><a href="scm-truetype.html"><code>(scm truetype)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
 <tr><td><a href="scm-uri.html"><code>(scm uri)</code></a></td><td><a href="tutorial-scm-templating.html">(scm templating) and (scm uri): templates and URLs</a></td></tr>

@@ -2,8 +2,8 @@
 title: Dates and times
 part: techniques
 order: 7
-libraries: (srfi 19) (scm datetime) (scm duration)
-summary: Parsing and formatting ISO 8601 and RFC 822 timestamps, date arithmetic with Julian days, weekdays, durations, measuring elapsed time.
+libraries: (srfi 19) (scm datetime) (scm duration) (scm timezone)
+summary: Parsing and formatting ISO 8601 and RFC 822 timestamps, date arithmetic with Julian days, weekdays, durations, time zones, measuring elapsed time.
 ---
 # Dates and times
 
@@ -15,7 +15,8 @@ Two libraries cover dates:
 - `(srfi 19)` has date records with fields, formatting with `~` directives,
   Julian days for date arithmetic, and time differences.
 
-`(scm duration)` reads and writes durations like `90m` or `2d`.
+`(scm duration)` reads and writes durations like `90m` or `2d`, and
+`(scm timezone)` knows the time zones of the world.
 
 ```scheme
 (import (scheme base) (srfi 19) (scm datetime) (scm duration))
@@ -133,6 +134,61 @@ Count the weekdays between two dates, inclusive:
 (date->string (epoch->date 1715862896) "~Y-~m-~d ~H:~M:~S") ;; => "2024-05-16 12:34:56"
 ```
 
+## Time zones
+
+SRFI 19 dates carry an offset from UTC, and the local time zone gives the
+offset of this computer. For other places, `(scm timezone)` reads the tz
+database (on Linux and macOS in `/usr/share/zoneinfo`), with its daylight
+saving rules and history:
+
+```scheme no-test
+(import (scm timezone))
+
+(define zurich (timezone "Europe/Zurich"))
+(define new-york (timezone "America/New_York"))
+
+(timezone-offset zurich 1719835200)                ; 7200, summer time
+(timezone-abbreviation new-york 1719835200)        ; "EDT"
+(date->string (timezone-date new-york 1719835200) "~Y-~m-~d ~H:~M ~z")
+                                                   ; "2024-07-01 08:00 -0400"
+(timezone-name (local-timezone))                   ; "Europe/Zurich"
+(length (timezone-names))                          ; about 500
+```
+
+A zone can also be a POSIX TZ rule, which needs no database: standard
+time and its offset west of Greenwich, then summer time and the days it
+starts and ends:
+
+```scheme
+(import (scm timezone))
+
+(define cet (timezone "CET-1CEST,M3.5.0,M10.5.0/3"))
+
+(timezone-offset cet 1719835200)                   ;; => 7200
+(timezone-abbreviation cet 1705320000)             ;; => "CET"
+(date->string (timezone-date cet 1719835200) "~H:~M ~z") ;; => "14:00 +0200"
+```
+
+The other way, from a time on the clocks of a place to UTC, is not always
+one moment: in the autumn, the hour before the clocks go back happens
+twice. `timezone-local->utc` takes the earlier one, or the later one when
+asked; a time that is skipped in the spring is read with the offset before:
+
+```scheme
+(timezone-local->utc cet 2024 7 1 12 0 0)          ;; => 1719828000
+(- (timezone-local->utc cet 2024 10 27 2 30 0 'later)
+   (timezone-local->utc cet 2024 10 27 2 30 0))    ;; => 3600
+(timezone-next-transition cet 1719835200)          ;; => 1729990800
+```
+
+`date-in-timezone` moves a date to another zone, for a meeting time:
+
+```scheme
+(date->string (date-in-timezone (make-date 0 0 0 9 1 7 2024 7200)
+                                (timezone "EST5EDT"))
+              "~H:~M")                             ;; => "03:00"
+```
+
 ## The current time and elapsed time
 
 ```scheme no-test
@@ -160,4 +216,4 @@ To measure how long something takes, use `current-jiffy` from
 ## Where next
 
 - [Structured data: JSON, XML, TOML, CSV](techniques-08-structured-data.md).
-- [SRFI 19](srfi-19.md), `(scm datetime)`, `(scm duration)`.
+- [SRFI 19](srfi-19.md), `(scm datetime)`, `(scm duration)`, `(scm timezone)`.

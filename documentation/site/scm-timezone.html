@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm timezone) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="date-in-timezone">date-in-timezone</a>
+  <a href="#e1" data-name="local-timezone">local-timezone</a>
+  <a href="#e2" data-name="timezone">timezone</a>
+  <a href="#e3" data-name="timezone-abbreviation">timezone-abbreviation</a>
+  <a href="#e4" data-name="timezone-date">timezone-date</a>
+  <a href="#e5" data-name="timezone-dst?">timezone-dst?</a>
+  <a href="#e6" data-name="timezone-local-&gt;utc">timezone-local-&gt;utc</a>
+  <a href="#e7" data-name="timezone-name">timezone-name</a>
+  <a href="#e8" data-name="timezone-names">timezone-names</a>
+  <a href="#e9" data-name="timezone-next-transition">timezone-next-transition</a>
+  <a href="#e10" data-name="timezone-offset">timezone-offset</a>
+  <a href="#e11" data-name="timezone?">timezone?</a>
+  <a href="#e12" data-name="tzif-&gt;timezone">tzif-&gt;timezone</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm timezone)</span>
+</nav>
+
+<div class="lib-title scm">(scm timezone)</div>
+<p class="lib-sub">Time zones of the tz database (TZif) and POSIX rules — offsets, DST, local times to UTC</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-techniques-07-dates.html">Dates and times</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-timezone.html"><code>(scm timezone)</code></a> knows the time zones of the world: their offsets from UTC, abbreviations and daylight saving time, now, in the past and in the future. It reads the tz database of the system (TZif files, RFC 8536, in <code>/usr/share/zoneinfo</code> or <code>$TZDIR</code>) in pure Scheme, so it works the same on the JVM, .NET and natively. A zone can also be a POSIX TZ rule such as <code>"CET-1CEST,M3.5.0,M10.5.0/3"</code>, which needs no database. Times are Unix seconds; dates are those of <a class="xref" href="srfi-19.html"><code>(srfi 19)</code></a>.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (srfi 19) (scm timezone))
+
+(define zurich (timezone "Europe/Zurich"))
+
+(timezone-offset zurich 1719835200)          ;; =&gt; 7200
+(timezone-abbreviation zurich 1719835200)    ;; =&gt; "CEST"
+(timezone-dst? zurich 1704110400)            ;; =&gt; #f
+(timezone-next-transition zurich 1704110400) ;; =&gt; 1711846800
+
+(date-&gt;string (timezone-date (timezone "America/New_York") 1719835200)
+              "~Y-~m-~d ~H:~M ~z")            ;; =&gt; "2024-07-01 08:00 -0400"</code></pre>
+<p>From the clocks of a place to UTC, choosing the earlier or the later of a repeated hour:</p>
+<pre><code class="language-scheme">(timezone-local-&gt;utc zurich 2024 7 1 12 0 0)            ;; =&gt; 1719828000
+(timezone-local-&gt;utc zurich 2024 10 27 2 30 0 'later)   ;; =&gt; 1729992600</code></pre>
+<p><a class="xref" href="#e1"><code>local-timezone</code></a> is the zone of this computer (from <code>TZ</code> or <code>/etc/localtime</code>), and <a class="xref" href="#e8"><code>timezone-names</code></a> lists the zones there are. Windows has no tz database of its own: set <code>TZDIR</code> to a copy of one, or use POSIX rules.</p>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">13 bindings</p>
+
+<div class="entry" id="e0" data-name="date-in-timezone">
+  <div class="entry-name">date-in-timezone</div>
+  <pre class="entry-doc">Syntax: (date-in-timezone date zone)
+Library: (scm timezone)
+Description: Returns the SRFI 19 date that is the same moment as date on
+  zone's clocks.
+Example:
+  (date-&gt;string (date-in-timezone (make-date 0 0 0 9 1 7 2024 7200)
+                                  (timezone "Asia/Tokyo"))
+                "~H:~M")                            =&gt; "16:00"</pre>
+</div>
+<div class="entry" id="e1" data-name="local-timezone">
+  <div class="entry-name">local-timezone</div>
+  <pre class="entry-doc">Syntax: (local-timezone)
+Library: (scm timezone)
+Description: Returns the time zone of this computer: the one named by the
+  environment variable TZ (a name, a POSIX rule, or :name), else
+  /etc/localtime (named after the zone it links to), else UTC.
+Example:
+  (timezone-name (local-timezone))                =&gt; "Europe/Zurich"</pre>
+</div>
+<div class="entry" id="e2" data-name="timezone">
+  <div class="entry-name">timezone</div>
+  <pre class="entry-doc">Syntax: (timezone name)
+Library: (scm timezone)
+Description: Returns the time zone called name: a name of the tz database
+  ("Europe/Zurich", "America/New_York", "UTC"), read from the system's
+  TZif files ($TZDIR, else /usr/share/zoneinfo), or a POSIX TZ rule
+  ("CET-1CEST,M3.5.0,M10.5.0/3", "&lt;+0530&gt;-5:30"), or the absolute path
+  of a TZif file. Zones are read once and kept. An unknown name is an error.
+  Windows has no tz database of its own: there, set TZDIR to one.
+Example:
+  (timezone-name (timezone "Europe/Zurich"))     =&gt; "Europe/Zurich"
+  (timezone-offset (timezone "EST5EDT") 0)       =&gt; -18000</pre>
+</div>
+<div class="entry" id="e3" data-name="timezone-abbreviation">
+  <div class="entry-name">timezone-abbreviation</div>
+  <pre class="entry-doc">Syntax: (timezone-abbreviation zone seconds)
+Library: (scm timezone)
+Description: Returns the abbreviation of zone's time at seconds (Unix
+  seconds, UTC), such as "CET", "CEST", "EDT" or "+0530".
+Example:
+  (timezone-abbreviation (timezone "Europe/Zurich") 1719835200) =&gt; "CEST"</pre>
+</div>
+<div class="entry" id="e4" data-name="timezone-date">
+  <div class="entry-name">timezone-date</div>
+  <pre class="entry-doc">Syntax: (timezone-date zone seconds)
+Library: (scm timezone)
+Description: Returns the SRFI 19 date of the time seconds (Unix seconds,
+  UTC; may be a fraction) on zone's clocks, with zone's offset at that time.
+Example:
+  (date-&gt;string (timezone-date (timezone "America/New_York") 1719835200)
+                "~Y-~m-~d ~H:~M ~z")              =&gt; "2024-07-01 08:00 -0400"</pre>
+</div>
+<div class="entry" id="e5" data-name="timezone-dst?">
+  <div class="entry-name">timezone-dst?</div>
+  <pre class="entry-doc">Syntax: (timezone-dst? zone seconds)
+Library: (scm timezone)
+Description: Returns #t if zone has daylight saving time at the time
+  seconds (Unix seconds, UTC).
+Example:
+  (timezone-dst? (timezone "Europe/Zurich") 1719835200) =&gt; #t</pre>
+</div>
+<div class="entry" id="e6" data-name="timezone-local-&gt;utc">
+  <div class="entry-name">timezone-local-&gt;utc</div>
+  <pre class="entry-doc">Syntax: (timezone-local-&gt;utc zone year month day hour minute second [which])
+Library: (scm timezone)
+Description: Returns the Unix seconds (UTC) of a time on zone's clocks.
+  Twice a year that is not one moment: when the clocks go back, a time of
+  the repeated hour happens twice, which says which: 'earlier (default) or
+  'later; when they go forward, a time of the skipped hour does not exist,
+  and is read with the offset before (02:30 becomes 03:30). With 'error
+  both are errors.
+Example:
+  (timezone-local-&gt;utc (timezone "Europe/Zurich") 2024 7 1 12 0 0)
+    =&gt; 1719828000
+  (timezone-local-&gt;utc (timezone "Europe/Zurich") 2024 10 27 2 30 0 'later)
+    =&gt; 1729992600</pre>
+</div>
+<div class="entry" id="e7" data-name="timezone-name">
+  <div class="entry-name">timezone-name</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e8" data-name="timezone-names">
+  <div class="entry-name">timezone-names</div>
+  <pre class="entry-doc">Syntax: (timezone-names)
+Library: (scm timezone)
+Description: Returns the sorted names of the zones of the tz database on
+  this system ("Africa/Abidjan" ... "Pacific/Wallis", also the old names
+  such as "US/Eastern"), '() without one.
+Example:
+  (and (member "Europe/Zurich" (timezone-names)) #t) =&gt; #t</pre>
+</div>
+<div class="entry" id="e9" data-name="timezone-next-transition">
+  <div class="entry-name">timezone-next-transition</div>
+  <pre class="entry-doc">Syntax: (timezone-next-transition zone seconds)
+Library: (scm timezone)
+Description: Returns the time (Unix seconds, UTC) of zone's next change of
+  offset, abbreviation or daylight saving time after seconds, or #f if
+  there is none.
+Example:
+  (timezone-next-transition (timezone "Europe/Zurich") 1704110400)
+    =&gt; 1711846800   ; 2024-03-31 01:00 UTC</pre>
+</div>
+<div class="entry" id="e10" data-name="timezone-offset">
+  <div class="entry-name">timezone-offset</div>
+  <pre class="entry-doc">Syntax: (timezone-offset zone seconds)
+Library: (scm timezone)
+Description: Returns the offset from UTC, in seconds east, of zone at the
+  time seconds (Unix seconds, UTC): what the clocks there differ from UTC.
+Example:
+  (timezone-offset (timezone "Europe/Zurich") 1719835200) =&gt; 7200  ; July
+  (timezone-offset (timezone "Europe/Zurich") 1704110400) =&gt; 3600  ; January</pre>
+</div>
+<div class="entry" id="e11" data-name="timezone?">
+  <div class="entry-name">timezone?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e12" data-name="tzif-&gt;timezone">
+  <div class="entry-name">tzif-&gt;timezone</div>
+  <pre class="entry-doc">Syntax: (tzif-&gt;timezone bytevector [name])
+Library: (scm timezone)
+Description: Reads a time zone from the contents of a TZif file (RFC 8536,
+  versions 1 to 4), as in /usr/share/zoneinfo. name (default "") is the
+  name timezone-name returns.
+Example:
+  (tzif-&gt;timezone (file-&gt;bytevector "/usr/share/zoneinfo/Europe/Zurich")
+                  "Europe/Zurich")</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

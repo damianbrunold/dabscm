@@ -338,6 +338,9 @@
     ((scm text)
      .
      "Text processing utilities — awk, sed, grep, cut, sort, diff, and more")
+    ((scm timezone)
+     .
+     "Time zones of the tz database (TZif) and POSIX rules — offsets, DST, local times to UTC")
     ((scm toml) . "TOML reading and writing")
     ((scm truetype)
      .

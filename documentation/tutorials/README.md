@@ -39,7 +39,7 @@ the JVM, .NET and native implementations, so the code works as shown.
 4. [Hash tables and dictionaries](techniques-04-hash-tables.md): key equality, counting, grouping, SRFI 69 and 125
 5. [Sorting and searching](techniques-05-sorting.md): sorting by keys and several criteria, binary search, median
 6. [Iteration patterns](techniques-06-iteration.md): choosing the loop construct, folds, windows, generator pipelines
-7. [Dates and times](techniques-07-dates.md): ISO timestamps, date arithmetic, weekdays, durations
+7. [Dates and times](techniques-07-dates.md): ISO timestamps, date arithmetic, weekdays, durations, time zones
 8. [Structured data](techniques-08-structured-data.md): JSON, XML, TOML, YAML, CSV
 9. [Command-line programs](techniques-09-command-line.md): options, help, exit codes, colors, logging
 10. [Testing your code](techniques-10-testing.md): `(scm test)`, test layout, all three implementations
@@ -65,7 +65,7 @@ the JVM, .NET and native implementations, so the code works as shown.
 | use strings as keys ignoring case | [Hash tables](techniques-04-hash-tables.md#case-insensitive-keys) |
 | sort records by several fields | [Sorting](techniques-05-sorting.md#several-criteria) |
 | loop over two lists at once, number elements | [Iteration](techniques-06-iteration.md#several-sequences-at-once) |
-| parse an ISO 8601 timestamp, add days to a date | [Dates and times](techniques-07-dates.md) |
+| parse an ISO 8601 timestamp, add days to a date, convert between time zones | [Dates and times](techniques-07-dates.md) |
 | parse or produce JSON | [Structured data](techniques-08-structured-data.md#json) |
 | read a configuration file | [Structured data](techniques-08-structured-data.md#toml) |
 | read Docker Compose, Kubernetes or CI YAML | [Structured data](techniques-08-structured-data.md#yaml) |
