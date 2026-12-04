@@ -31,27 +31,37 @@
   <a href="#e5" data-name="aes-gcm-encrypt">aes-gcm-encrypt</a>
   <a href="#e6" data-name="base64-decode">base64-decode</a>
   <a href="#e7" data-name="base64-encode">base64-encode</a>
-  <a href="#e8" data-name="bytevector-&gt;hex">bytevector-&gt;hex</a>
-  <a href="#e9" data-name="chacha20poly1305-decrypt">chacha20poly1305-decrypt</a>
-  <a href="#e10" data-name="chacha20poly1305-encrypt">chacha20poly1305-encrypt</a>
-  <a href="#e11" data-name="constant-time-bytevector=?">constant-time-bytevector=?</a>
-  <a href="#e12" data-name="hex-&gt;bytevector">hex-&gt;bytevector</a>
-  <a href="#e13" data-name="hmac-sha256">hmac-sha256</a>
-  <a href="#e14" data-name="md5-hash">md5-hash</a>
-  <a href="#e15" data-name="pbkdf2-sha256">pbkdf2-sha256</a>
-  <a href="#e16" data-name="random-bytes">random-bytes</a>
-  <a href="#e17" data-name="random-string">random-string</a>
-  <a href="#e18" data-name="rsa-decrypt">rsa-decrypt</a>
-  <a href="#e19" data-name="rsa-encrypt">rsa-encrypt</a>
-  <a href="#e20" data-name="rsa-generate-keypair">rsa-generate-keypair</a>
-  <a href="#e21" data-name="scrypt">scrypt</a>
-  <a href="#e22" data-name="sha1-hash">sha1-hash</a>
-  <a href="#e23" data-name="sha224-hash">sha224-hash</a>
-  <a href="#e24" data-name="sha256-file">sha256-file</a>
-  <a href="#e25" data-name="sha256-hash">sha256-hash</a>
-  <a href="#e26" data-name="sha384-hash">sha384-hash</a>
-  <a href="#e27" data-name="sha512-hash">sha512-hash</a>
-  <a href="#e28" data-name="xor-key">xor-key</a>
+  <a href="#e8" data-name="base64url-decode">base64url-decode</a>
+  <a href="#e9" data-name="base64url-encode">base64url-encode</a>
+  <a href="#e10" data-name="bytevector-&gt;hex">bytevector-&gt;hex</a>
+  <a href="#e11" data-name="chacha20poly1305-decrypt">chacha20poly1305-decrypt</a>
+  <a href="#e12" data-name="chacha20poly1305-encrypt">chacha20poly1305-encrypt</a>
+  <a href="#e13" data-name="constant-time-bytevector=?">constant-time-bytevector=?</a>
+  <a href="#e14" data-name="ecdsa-generate-keypair">ecdsa-generate-keypair</a>
+  <a href="#e15" data-name="ecdsa-sign">ecdsa-sign</a>
+  <a href="#e16" data-name="ecdsa-verify">ecdsa-verify</a>
+  <a href="#e17" data-name="hex-&gt;bytevector">hex-&gt;bytevector</a>
+  <a href="#e18" data-name="hmac-sha1">hmac-sha1</a>
+  <a href="#e19" data-name="hmac-sha256">hmac-sha256</a>
+  <a href="#e20" data-name="hmac-sha384">hmac-sha384</a>
+  <a href="#e21" data-name="hmac-sha512">hmac-sha512</a>
+  <a href="#e22" data-name="md5-hash">md5-hash</a>
+  <a href="#e23" data-name="pbkdf2-sha256">pbkdf2-sha256</a>
+  <a href="#e24" data-name="random-bytes">random-bytes</a>
+  <a href="#e25" data-name="random-string">random-string</a>
+  <a href="#e26" data-name="rsa-decrypt">rsa-decrypt</a>
+  <a href="#e27" data-name="rsa-encrypt">rsa-encrypt</a>
+  <a href="#e28" data-name="rsa-generate-keypair">rsa-generate-keypair</a>
+  <a href="#e29" data-name="rsa-sign">rsa-sign</a>
+  <a href="#e30" data-name="rsa-verify">rsa-verify</a>
+  <a href="#e31" data-name="scrypt">scrypt</a>
+  <a href="#e32" data-name="sha1-hash">sha1-hash</a>
+  <a href="#e33" data-name="sha224-hash">sha224-hash</a>
+  <a href="#e34" data-name="sha256-file">sha256-file</a>
+  <a href="#e35" data-name="sha256-hash">sha256-hash</a>
+  <a href="#e36" data-name="sha384-hash">sha384-hash</a>
+  <a href="#e37" data-name="sha512-hash">sha512-hash</a>
+  <a href="#e38" data-name="xor-key">xor-key</a>
 </nav>
 
 <main>
@@ -65,11 +75,11 @@
 </nav>
 
 <div class="lib-title scm">(scm crypto)</div>
-<p class="lib-sub">Cryptographic hashing and encoding utilities</p>
+<p class="lib-sub">Hashes, HMAC, ciphers, signatures (RSA, ECDSA), random bytes, Base64 and hex</p>
 <p class="lib-tutorials">Tutorials: <a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
-<p><a class="xref" href="scm-crypto.html"><code>(scm crypto)</code></a> collects cryptographic and encoding primitives: hashing (MD5, SHA-1, SHA-256), HMAC and PBKDF2, symmetric ciphers (AES in CBC/GCM/ECB, ChaCha20-Poly1305), RSA, secure random bytes, and Base64/hex helpers. Hash and cipher functions operate on bytevectors.</p>
+<p><a class="xref" href="scm-crypto.html"><code>(scm crypto)</code></a> collects cryptographic and encoding primitives: hashing (MD5, SHA-1, SHA-2), HMAC and PBKDF2, symmetric ciphers (AES in CBC/GCM/ECB, ChaCha20-Poly1305), RSA encryption, signatures (RSA PKCS#1 v1.5 and PSS, ECDSA on P-256 and P-384), secure random bytes, and Base64, base64url and hex helpers. Hash and cipher functions operate on bytevectors.</p>
 <h2>Common uses</h2>
 <p>Hash some bytes and render the digest as hex:</p>
 <pre><code class="language-scheme">(import (scm crypto))
@@ -82,10 +92,18 @@
 <p>Base64 encode and decode (both work in terms of bytevectors):</p>
 <pre><code class="language-scheme">(base64-encode (string-&gt;utf8 "hi"))      ;; =&gt; "aGk="
 (utf8-&gt;string (base64-decode "aGk="))    ;; =&gt; "hi"</code></pre>
-<p>Password hashing and constant-time comparison are available via <a class="xref" href="#e15"><code>pbkdf2-sha256</code></a> and <a class="xref" href="#e11"><code>constant-time-bytevector=?</code></a>; <a class="xref" href="#e16"><code>random-bytes</code></a> provides cryptographically secure randomness.</p>
+<p>Sign and verify; keys are DER bytevectors (see <a class="xref" href="scm-crypto-keys.html"><code>(scm crypto keys)</code></a> for PEM and JWK):</p>
+<pre><code class="language-scheme">(define keys (ecdsa-generate-keypair))                    ; (public private)
+(define sig (ecdsa-sign (cadr keys) (string-&gt;utf8 "hi")))
+(ecdsa-verify (car keys) (string-&gt;utf8 "hi") sig)         ;; =&gt; #t
+
+(define rsa-keys (rsa-generate-keypair 2048))
+(rsa-verify (car rsa-keys) (string-&gt;utf8 "hi")
+            (rsa-sign (cadr rsa-keys) (string-&gt;utf8 "hi") 'ps256) 'ps256)  ;; =&gt; #t</code></pre>
+<p>Password hashing and constant-time comparison are available via <a class="xref" href="#e23"><code>pbkdf2-sha256</code></a> and <a class="xref" href="#e13"><code>constant-time-bytevector=?</code></a>; <a class="xref" href="#e24"><code>random-bytes</code></a> provides cryptographically secure randomness.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">29 bindings</p>
+<p class="export-count">39 bindings</p>
 
 <div class="entry" id="e0" data-name="aes-cbc-decrypt">
   <div class="entry-name">aes-cbc-decrypt</div>
@@ -151,7 +169,25 @@ Description: Returns the base64-encoded string of a bytevector.
 Example:
   (base64-encode #u8(72 101 108 108 111)) =&gt; "SGVsbG8="</pre>
 </div>
-<div class="entry" id="e8" data-name="bytevector-&gt;hex">
+<div class="entry" id="e8" data-name="base64url-decode">
+  <div class="entry-name">base64url-decode</div>
+  <pre class="entry-doc">Syntax: (base64url-decode string)
+Library: (scm crypto)
+Description: Decodes base64url (RFC 4648, section 5), with or without padding,
+  and returns a bytevector. Characters outside the alphabet are an error.
+Example:
+  (base64url-decode "-_-_") =&gt; #u8(251 255 191)</pre>
+</div>
+<div class="entry" id="e9" data-name="base64url-encode">
+  <div class="entry-name">base64url-encode</div>
+  <pre class="entry-doc">Syntax: (base64url-encode bytevector)
+Library: (scm crypto)
+Description: Returns the base64url encoding (RFC 4648, section 5) of bytevector,
+  without padding, as JWT and JWK use it: - and _ instead of + and /.
+Example:
+  (base64url-encode #u8(251 255 191)) =&gt; "-_-_"</pre>
+</div>
+<div class="entry" id="e10" data-name="bytevector-&gt;hex">
   <div class="entry-name">bytevector-&gt;hex</div>
   <pre class="entry-doc">Syntax: (bytevector-&gt;hex bv)
 Library: (scm crypto)
@@ -160,7 +196,7 @@ Description: Returns the lowercase hexadecimal string representation of the
 Example:
   (bytevector-&gt;hex #u8(0 15 255)) =&gt; "000fff"</pre>
 </div>
-<div class="entry" id="e9" data-name="chacha20poly1305-decrypt">
+<div class="entry" id="e11" data-name="chacha20poly1305-decrypt">
   <div class="entry-name">chacha20poly1305-decrypt</div>
   <pre class="entry-doc">Syntax: (chacha20poly1305-decrypt key nonce ciphertext [aad])
 Library: (scm crypto)
@@ -168,7 +204,7 @@ Description: Decrypts ciphertext using ChaCha20-Poly1305. key must be 32 bytes; 
 Example:
   (chacha20poly1305-decrypt key nonce ciphertext-with-tag) =&gt; #u8(...)</pre>
 </div>
-<div class="entry" id="e10" data-name="chacha20poly1305-encrypt">
+<div class="entry" id="e12" data-name="chacha20poly1305-encrypt">
   <div class="entry-name">chacha20poly1305-encrypt</div>
   <pre class="entry-doc">Syntax: (chacha20poly1305-encrypt key nonce plaintext [aad])
 Library: (scm crypto)
@@ -176,7 +212,7 @@ Description: Encrypts plaintext using ChaCha20-Poly1305. key must be 32 bytes; n
 Example:
   (chacha20poly1305-encrypt key nonce plaintext) =&gt; #u8(...)</pre>
 </div>
-<div class="entry" id="e11" data-name="constant-time-bytevector=?">
+<div class="entry" id="e13" data-name="constant-time-bytevector=?">
   <div class="entry-name">constant-time-bytevector=?</div>
   <pre class="entry-doc">Syntax: (constant-time-bytevector=? a b)
 Library: (scm crypto)
@@ -188,7 +224,37 @@ Example:
   (constant-time-bytevector=? #u8(1 2 3) #u8(1 2 3)) =&gt; #t
   (constant-time-bytevector=? #u8(1 2 3) #u8(1 2 4)) =&gt; #f</pre>
 </div>
-<div class="entry" id="e12" data-name="hex-&gt;bytevector">
+<div class="entry" id="e14" data-name="ecdsa-generate-keypair">
+  <div class="entry-name">ecdsa-generate-keypair</div>
+  <pre class="entry-doc">Syntax: (ecdsa-generate-keypair [curve])
+Library: (scm crypto)
+Description: Generates an ECDSA key pair on curve 'p256 (default) or 'p384 and
+  returns (public-key private-key): bytevectors in SubjectPublicKeyInfo and
+  PKCS#8 DER.
+Example:
+  (define keys (ecdsa-generate-keypair))</pre>
+</div>
+<div class="entry" id="e15" data-name="ecdsa-sign">
+  <div class="entry-name">ecdsa-sign</div>
+  <pre class="entry-doc">Syntax: (ecdsa-sign private-key data)
+Library: (scm crypto)
+Description: Signs the bytevector data with an ECDSA private key (PKCS#8 DER):
+  SHA-256 on P-256, SHA-384 on P-384. Returns r || s, a bytevector of 64 or
+  96 bytes (as JWS uses it).
+Example:
+  (bytevector-length (ecdsa-sign (cadr keys) (string-&gt;utf8 "hello"))) =&gt; 64</pre>
+</div>
+<div class="entry" id="e16" data-name="ecdsa-verify">
+  <div class="entry-name">ecdsa-verify</div>
+  <pre class="entry-doc">Syntax: (ecdsa-verify public-key data signature)
+Library: (scm crypto)
+Description: Returns #t if signature (r || s) is the signature of data by the
+  private key of public-key (SubjectPublicKeyInfo DER), else #f. A key that
+  cannot be read is an error.
+Example:
+  (ecdsa-verify (car keys) (string-&gt;utf8 "hello") sig) =&gt; #t</pre>
+</div>
+<div class="entry" id="e17" data-name="hex-&gt;bytevector">
   <div class="entry-name">hex-&gt;bytevector</div>
   <pre class="entry-doc">Syntax: (hex-&gt;bytevector s)
 Library: (scm crypto)
@@ -198,7 +264,18 @@ Example:
   (hex-&gt;bytevector "000fff") =&gt; #u8(0 15 255)
   (hex-&gt;bytevector "DEADBEEF") =&gt; #u8(222 173 190 239)</pre>
 </div>
-<div class="entry" id="e13" data-name="hmac-sha256">
+<div class="entry" id="e18" data-name="hmac-sha1">
+  <div class="entry-name">hmac-sha1</div>
+  <pre class="entry-doc">Syntax: (hmac-sha1 key data)
+Library: (scm crypto)
+Description: Returns the HMAC-SHA1 (RFC 2104) of the bytevector data with the
+  bytevector key, a bytevector of 20 bytes. For old protocols (TOTP, some
+  webhooks); prefer hmac-sha256 elsewhere.
+Example:
+  (bytevector-&gt;hex (hmac-sha1 (string-&gt;utf8 "key") (string-&gt;utf8 "msg")))
+    =&gt; "102900b72b7bf1031eec76b4804b66052376896b"</pre>
+</div>
+<div class="entry" id="e19" data-name="hmac-sha256">
   <div class="entry-name">hmac-sha256</div>
   <pre class="entry-doc">Syntax: (hmac-sha256 key data)
 Library: (scm crypto)
@@ -206,7 +283,25 @@ Description: Computes HMAC-SHA256 of data using key. Both key and data must be b
 Example:
   (hmac-sha256 key-bv data-bv) =&gt; #u8(...)</pre>
 </div>
-<div class="entry" id="e14" data-name="md5-hash">
+<div class="entry" id="e20" data-name="hmac-sha384">
+  <div class="entry-name">hmac-sha384</div>
+  <pre class="entry-doc">Syntax: (hmac-sha384 key data)
+Library: (scm crypto)
+Description: Returns the HMAC-SHA384 (RFC 2104) of the bytevector data with the
+  bytevector key, a bytevector of 48 bytes.
+Example:
+  (bytevector-length (hmac-sha384 (string-&gt;utf8 "key") (string-&gt;utf8 "msg"))) =&gt; 48</pre>
+</div>
+<div class="entry" id="e21" data-name="hmac-sha512">
+  <div class="entry-name">hmac-sha512</div>
+  <pre class="entry-doc">Syntax: (hmac-sha512 key data)
+Library: (scm crypto)
+Description: Returns the HMAC-SHA512 (RFC 2104) of the bytevector data with the
+  bytevector key, a bytevector of 64 bytes.
+Example:
+  (bytevector-length (hmac-sha512 (string-&gt;utf8 "key") (string-&gt;utf8 "msg"))) =&gt; 64</pre>
+</div>
+<div class="entry" id="e22" data-name="md5-hash">
   <div class="entry-name">md5-hash</div>
   <pre class="entry-doc">Syntax: (md5-hash obj)
 Library: (scm crypto)
@@ -214,7 +309,7 @@ Description: Returns the MD5 hash of obj as a lowercase hex string. Accepts stri
 Example:
   (md5-hash "hello") =&gt; "5d41402abc4b2a76b9719d911017c592"</pre>
 </div>
-<div class="entry" id="e15" data-name="pbkdf2-sha256">
+<div class="entry" id="e23" data-name="pbkdf2-sha256">
   <div class="entry-name">pbkdf2-sha256</div>
   <pre class="entry-doc">Syntax: (pbkdf2-sha256 password salt iterations length)
 Library: (scm crypto)
@@ -222,7 +317,7 @@ Description: Derives a key using PBKDF2-HMAC-SHA256. Password is a string or byt
 Example:
   (pbkdf2-sha256 "password" salt-bv 4096 32) =&gt; #u8(...)</pre>
 </div>
-<div class="entry" id="e16" data-name="random-bytes">
+<div class="entry" id="e24" data-name="random-bytes">
   <div class="entry-name">random-bytes</div>
   <pre class="entry-doc">Syntax: (random-bytes n)
 Library: (scm crypto)
@@ -230,7 +325,7 @@ Description: Returns a fresh bytevector of n cryptographically random bytes.
 Example:
   (random-bytes 16) =&gt; #u8(...)</pre>
 </div>
-<div class="entry" id="e17" data-name="random-string">
+<div class="entry" id="e25" data-name="random-string">
   <div class="entry-name">random-string</div>
   <pre class="entry-doc">Syntax: (random-string charset length)
 Library: (scm crypto)
@@ -243,7 +338,7 @@ Example:
   (random-string "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" 6) ; e.g. "K3Z9PA"
   (random-string "0123456789abcdef" 32) ; 128 random bits as hex</pre>
 </div>
-<div class="entry" id="e18" data-name="rsa-decrypt">
+<div class="entry" id="e26" data-name="rsa-decrypt">
   <div class="entry-name">rsa-decrypt</div>
   <pre class="entry-doc">Syntax: (rsa-decrypt private-key ciphertext)
 Library: (scm crypto)
@@ -251,7 +346,7 @@ Description: Decrypts ciphertext using RSA with OAEP-SHA256 padding. private-key
 Example:
   (rsa-decrypt priv ciphertext) =&gt; #u8(...)</pre>
 </div>
-<div class="entry" id="e19" data-name="rsa-encrypt">
+<div class="entry" id="e27" data-name="rsa-encrypt">
   <div class="entry-name">rsa-encrypt</div>
   <pre class="entry-doc">Syntax: (rsa-encrypt public-key plaintext)
 Library: (scm crypto)
@@ -259,7 +354,7 @@ Description: Encrypts plaintext using RSA with OAEP-SHA256 padding. public-key m
 Example:
   (rsa-encrypt pub plaintext) =&gt; #u8(...)</pre>
 </div>
-<div class="entry" id="e20" data-name="rsa-generate-keypair">
+<div class="entry" id="e28" data-name="rsa-generate-keypair">
   <div class="entry-name">rsa-generate-keypair</div>
   <pre class="entry-doc">Syntax: (rsa-generate-keypair bits)
 Library: (scm crypto)
@@ -269,7 +364,30 @@ Example:
   (define pub (car kp))
   (define priv (cadr kp))</pre>
 </div>
-<div class="entry" id="e21" data-name="scrypt">
+<div class="entry" id="e29" data-name="rsa-sign">
+  <div class="entry-name">rsa-sign</div>
+  <pre class="entry-doc">Syntax: (rsa-sign private-key data [algorithm])
+Library: (scm crypto)
+Description: Signs the bytevector data with an RSA private key (PKCS#8 DER, as
+  rsa-generate-keypair returns it) and returns the signature, a bytevector as
+  long as the key's modulus. algorithm is 'rs256 (default), 'rs384 or 'rs512
+  (PKCS#1 v1.5 with SHA-256, -384, -512), or 'ps256, 'ps384 or 'ps512 (PSS).
+Example:
+  (define keys (rsa-generate-keypair 2048))
+  (define sig (rsa-sign (cadr keys) (string-&gt;utf8 "hello")))
+  (rsa-verify (car keys) (string-&gt;utf8 "hello") sig) =&gt; #t</pre>
+</div>
+<div class="entry" id="e30" data-name="rsa-verify">
+  <div class="entry-name">rsa-verify</div>
+  <pre class="entry-doc">Syntax: (rsa-verify public-key data signature [algorithm])
+Library: (scm crypto)
+Description: Returns #t if signature is the signature of data by the private
+  key of public-key (SubjectPublicKeyInfo DER), with algorithm as for
+  rsa-sign (default 'rs256), else #f. A key that cannot be read is an error.
+Example:
+  (rsa-verify (car keys) (string-&gt;utf8 "hello") sig) =&gt; #t</pre>
+</div>
+<div class="entry" id="e31" data-name="scrypt">
   <div class="entry-name">scrypt</div>
   <pre class="entry-doc">Syntax: (scrypt password salt n r p length)
 Library: (scm crypto)
@@ -277,7 +395,7 @@ Description: Derives a key using scrypt (RFC 7914). Password is a string (UTF-8)
 Example:
   (scrypt "password" salt-bv 32768 8 1 64) =&gt; #u8(...)</pre>
 </div>
-<div class="entry" id="e22" data-name="sha1-hash">
+<div class="entry" id="e32" data-name="sha1-hash">
   <div class="entry-name">sha1-hash</div>
   <pre class="entry-doc">Syntax: (sha1-hash obj)
 Library: (scm crypto)
@@ -285,7 +403,7 @@ Description: Returns the SHA-1 hash of obj as a lowercase hex string. Accepts st
 Example:
   (sha1-hash "hello") =&gt; "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d"</pre>
 </div>
-<div class="entry" id="e23" data-name="sha224-hash">
+<div class="entry" id="e33" data-name="sha224-hash">
   <div class="entry-name">sha224-hash</div>
   <pre class="entry-doc">Syntax: (sha224-hash obj)
 Library: (scm crypto)
@@ -294,7 +412,7 @@ Description: Returns the SHA-224 hash of obj as a bytevector. Accepts strings
 Example:
   (bytevector-&gt;hex (sha224-hash "abc")) =&gt; "..."</pre>
 </div>
-<div class="entry" id="e24" data-name="sha256-file">
+<div class="entry" id="e34" data-name="sha256-file">
   <div class="entry-name">sha256-file</div>
   <pre class="entry-doc">Syntax: (sha256-file path)
 Library: (scm crypto)
@@ -303,7 +421,7 @@ Description: Returns the SHA-256 hash of the contents of the file at path as a b
 Example:
   (bytevector-&gt;hex (sha256-file "upload.bin")) =&gt; "9f86d0..."</pre>
 </div>
-<div class="entry" id="e25" data-name="sha256-hash">
+<div class="entry" id="e35" data-name="sha256-hash">
   <div class="entry-name">sha256-hash</div>
   <pre class="entry-doc">Syntax: (sha256-hash obj)
 Library: (scm crypto)
@@ -311,7 +429,7 @@ Description: Returns the SHA-256 hash of obj as a bytevector. Accepts strings, s
 Example:
   (sha256-hash "hello") =&gt; #u8(...)</pre>
 </div>
-<div class="entry" id="e26" data-name="sha384-hash">
+<div class="entry" id="e36" data-name="sha384-hash">
   <div class="entry-name">sha384-hash</div>
   <pre class="entry-doc">Syntax: (sha384-hash obj)
 Library: (scm crypto)
@@ -320,7 +438,7 @@ Description: Returns the SHA-384 hash of obj as a bytevector. Accepts strings
 Example:
   (bytevector-&gt;hex (sha384-hash "abc")) =&gt; "..."</pre>
 </div>
-<div class="entry" id="e27" data-name="sha512-hash">
+<div class="entry" id="e37" data-name="sha512-hash">
   <div class="entry-name">sha512-hash</div>
   <pre class="entry-doc">Syntax: (sha512-hash obj)
 Library: (scm crypto)
@@ -329,7 +447,7 @@ Description: Returns the SHA-512 hash of obj as a bytevector. Accepts strings
 Example:
   (bytevector-&gt;hex (sha512-hash "abc")) =&gt; "..."</pre>
 </div>
-<div class="entry" id="e28" data-name="xor-key">
+<div class="entry" id="e38" data-name="xor-key">
   <div class="entry-name">xor-key</div>
   <pre class="entry-doc">Syntax: (xor-key bv key)
 Library: (scm crypto)

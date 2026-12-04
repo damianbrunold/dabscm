@@ -547,3 +547,66 @@ fn rsaDecrypt(t: *Thread) Err!Word {
     return bytesResult(t, out);
 }
 pub const @"%rsa-decrypt" = WN("rsa-decrypt", rsaDecrypt, 2, 2);
+
+// --- signatures (rsa.zig, ec.zig) ------------------------------------------------------
+
+const ec = @import("ec.zig");
+
+fn sigAlgArg(t: *Thread, i: usize) Err!rsa.SigAlg {
+    if (t.argc <= i) return .rs256;
+    const s = arg(t, i);
+    inline for (comptime std.enums.values(rsa.SigAlg)) |a| {
+        if (s == data.intern(@tagName(a))) return a;
+    }
+    return raise(t, "rsa: expected 'rs256, 'rs384, 'rs512, 'ps256, 'ps384 or 'ps512", &.{s});
+}
+
+fn rsaSign(t: *Thread) Err!Word {
+    const alg = try sigAlgArg(t, 2);
+    const out = rsa.sign(try bvArg(t, 0), try bvArg(t, 1), alg) catch
+        return raise(t, msg("rsa-sign: {s}", .{rsa.last_error}), &.{});
+    defer pa.free(out);
+    return bytesResult(t, out);
+}
+pub const @"%rsa-sign" = WN("rsa-sign", rsaSign, 2, 3);
+
+fn rsaVerify(t: *Thread) Err!Word {
+    const alg = try sigAlgArg(t, 3);
+    const ok = rsa.verify(try bvArg(t, 0), try bvArg(t, 1), try bvArg(t, 2), alg) catch
+        return raise(t, msg("rsa-verify: {s}", .{rsa.last_error}), &.{});
+    return rt.boolean(ok);
+}
+pub const @"%rsa-verify" = WN("rsa-verify", rsaVerify, 3, 4);
+
+fn ecdsaGenerate(t: *Thread) Err!Word {
+    var curve: ec.Curve = .p256;
+    if (t.argc > 0) {
+        const s = arg(t, 0);
+        if (s == data.intern("p256")) curve = .p256 else if (s == data.intern("p384")) curve = .p384 else return raise(t, "ecdsa-generate-keypair: expected 'p256 or 'p384", &.{s});
+    }
+    const kp = ec.generate(curve) catch return raise(t, "ecdsa-generate-keypair: out of memory", &.{});
+    defer pa.free(kp.public);
+    defer pa.free(kp.private);
+    t.reserve(data.bvWords(kp.public.len) + data.bvWords(kp.private.len) + 6);
+    const pub_bv = data.makeBytevector(t, kp.public.len);
+    @memcpy(data.bvBytes(pub_bv), kp.public);
+    const priv_bv = data.makeBytevector(t, kp.private.len);
+    @memcpy(data.bvBytes(priv_bv), kp.private);
+    return t.cons(pub_bv, t.cons(priv_bv, rt.NIL));
+}
+pub const @"%ecdsa-generate-keypair" = WN("ecdsa-generate-keypair", ecdsaGenerate, 0, 1);
+
+fn ecdsaSign(t: *Thread) Err!Word {
+    const out = ec.sign(try bvArg(t, 0), try bvArg(t, 1)) catch
+        return raise(t, msg("ecdsa-sign: {s}", .{ec.last_error}), &.{});
+    defer pa.free(out);
+    return bytesResult(t, out);
+}
+pub const @"%ecdsa-sign" = WN("ecdsa-sign", ecdsaSign, 2, 2);
+
+fn ecdsaVerify(t: *Thread) Err!Word {
+    const ok = ec.verify(try bvArg(t, 0), try bvArg(t, 1), try bvArg(t, 2)) catch
+        return raise(t, msg("ecdsa-verify: {s}", .{ec.last_error}), &.{});
+    return rt.boolean(ok);
+}
+pub const @"%ecdsa-verify" = WN("ecdsa-verify", ecdsaVerify, 3, 3);

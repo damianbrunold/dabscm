@@ -220,7 +220,7 @@
 (session-ref sessions (request-with (cookie-of (cdr set-cookie)))) ;; =&gt; ((user . "ada"))
 (session-ref sessions (request-with "notes_session=forged.signature")) ;; =&gt; #f
 (session-ref sessions (make-http-request "GET" "/" '() #f)) ;; =&gt; #f</code></pre>
-<p>The cookie is signed, not encrypted: the user can read what it holds, so keep it to an id. A real application reads its secret from its configuration (<a class="xref" href="scm-crypto.html#e16"><code>random-bytes</code></a> here means every restart logs everyone out). <a class="xref" href="scm-net-http-session.html#e1"><code>session-clear-cookie</code></a> logs out, and <a class="xref" href="scm-net-http-cookies.html"><code>(scm net http cookies)</code></a> reads and writes other cookies, a theme or a language:</p>
+<p>The cookie is signed, not encrypted: the user can read what it holds, so keep it to an id. A real application reads its secret from its configuration (<a class="xref" href="scm-crypto.html#e24"><code>random-bytes</code></a> here means every restart logs everyone out). <a class="xref" href="scm-net-http-session.html#e1"><code>session-clear-cookie</code></a> logs out, and <a class="xref" href="scm-net-http-cookies.html"><code>(scm net http cookies)</code></a> reads and writes other cookies, a theme or a language:</p>
 <pre><code class="language-scheme">(parse-cookie-header "notes_session=abc; theme=dark") ;; =&gt; (("notes_session" . "abc") ("theme" . "dark"))
 (cookie-ref (parse-cookie-header "notes_session=abc; theme=dark") "theme") ;; =&gt; "dark"
 (format-set-cookie "theme" "dark" (* 365 24 60 60) "/" 'no-secure)

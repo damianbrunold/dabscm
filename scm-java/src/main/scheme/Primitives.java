@@ -414,6 +414,11 @@ public class Primitives {
         bind(new PrimitiveRsaDecrypt());
         bind(new PrimitiveRsaEncrypt());
         bind(new PrimitiveRsaGenerateKeypair());
+        bind(new PrimitiveSignature("rsa-sign"));
+        bind(new PrimitiveSignature("rsa-verify"));
+        bind(new PrimitiveSignature("ecdsa-generate-keypair"));
+        bind(new PrimitiveSignature("ecdsa-sign"));
+        bind(new PrimitiveSignature("ecdsa-verify"));
         bind(new PrimitiveRunProgram());
         bind(new PrimitiveRunProgramCapture());
         bind(new PrimitiveSHA1Hash());

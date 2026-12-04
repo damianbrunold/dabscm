@@ -69,9 +69,12 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm codec)`](libraries/scm-codec.md) | MIME transfer encodings — quoted-printable, lenient base64 |
 | [`(scm compile)`](libraries/scm-compile.md) | Compiler introspection, bytecode access, and type predicates |
 | [`(scm compression)`](libraries/scm-compression.md) | Data compression and decompression |
+| [`(scm crypto jwt)`](libraries/scm-crypto-jwt.md) | JSON Web Tokens — HS, RS, PS and ES algorithms, claims checks, JWKS |
+| [`(scm crypto keys)`](libraries/scm-crypto-keys.md) | Keys as PEM and JWK — reading OpenSSL keys, JWKS, key information |
+| [`(scm crypto otp)`](libraries/scm-crypto-otp.md) | One-time passwords — TOTP and HOTP for authenticator apps, base32, otpauth URIs |
 | [`(scm crypto password)`](libraries/scm-crypto-password.md) |  |
 | [`(scm crypto token)`](libraries/scm-crypto-token.md) |  |
-| [`(scm crypto)`](libraries/scm-crypto.md) | Cryptographic hashing and encoding utilities |
+| [`(scm crypto)`](libraries/scm-crypto.md) | Hashes, HMAC, ciphers, signatures (RSA, ECDSA), random bytes, Base64 and hex |
 | [`(scm csv)`](libraries/scm-csv.md) | CSV parsing |
 | [`(scm data cluster)`](libraries/scm-data-cluster.md) | Similarity, graphs and clustering — cosine/Jaccard, k-NN graphs, Louvain, hclust, k-means |
 | [`(scm data core)`](libraries/scm-data-core.md) | Data-frame base — missing value na, calendar dates, type inference |

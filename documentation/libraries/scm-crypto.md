@@ -1,13 +1,14 @@
 # `(scm crypto)`
 
-Cryptographic hashing and encoding utilities
+Hashes, HMAC, ciphers, signatures (RSA, ECDSA), random bytes, Base64 and hex
 
 ## Overview
 
 `(scm crypto)` collects cryptographic and encoding primitives: hashing (MD5,
-SHA-1, SHA-256), HMAC and PBKDF2, symmetric ciphers (AES in CBC/GCM/ECB,
-ChaCha20-Poly1305), RSA, secure random bytes, and Base64/hex helpers. Hash and
-cipher functions operate on bytevectors.
+SHA-1, SHA-2), HMAC and PBKDF2, symmetric ciphers (AES in CBC/GCM/ECB,
+ChaCha20-Poly1305), RSA encryption, signatures (RSA PKCS#1 v1.5 and PSS,
+ECDSA on P-256 and P-384), secure random bytes, and Base64, base64url and
+hex helpers. Hash and cipher functions operate on bytevectors.
 
 ## Common uses
 
@@ -28,6 +29,19 @@ Base64 encode and decode (both work in terms of bytevectors):
 ```scheme
 (base64-encode (string->utf8 "hi"))      ;; => "aGk="
 (utf8->string (base64-decode "aGk="))    ;; => "hi"
+```
+
+Sign and verify; keys are DER bytevectors (see `(scm crypto keys)` for PEM
+and JWK):
+
+```scheme
+(define keys (ecdsa-generate-keypair))                    ; (public private)
+(define sig (ecdsa-sign (cadr keys) (string->utf8 "hi")))
+(ecdsa-verify (car keys) (string->utf8 "hi") sig)         ;; => #t
+
+(define rsa-keys (rsa-generate-keypair 2048))
+(rsa-verify (car rsa-keys) (string->utf8 "hi")
+            (rsa-sign (cadr rsa-keys) (string->utf8 "hi") 'ps256) 'ps256)  ;; => #t
 ```
 
 Password hashing and constant-time comparison are available via
@@ -117,6 +131,28 @@ Example:
   (base64-encode #u8(72 101 108 108 111)) => "SGVsbG8="
 ```
 
+### `base64url-decode`
+
+```
+Syntax: (base64url-decode string)
+Library: (scm crypto)
+Description: Decodes base64url (RFC 4648, section 5), with or without padding,
+  and returns a bytevector. Characters outside the alphabet are an error.
+Example:
+  (base64url-decode "-_-_") => #u8(251 255 191)
+```
+
+### `base64url-encode`
+
+```
+Syntax: (base64url-encode bytevector)
+Library: (scm crypto)
+Description: Returns the base64url encoding (RFC 4648, section 5) of bytevector,
+  without padding, as JWT and JWK use it: - and _ instead of + and /.
+Example:
+  (base64url-encode #u8(251 255 191)) => "-_-_"
+```
+
 ### `bytevector->hex`
 
 ```
@@ -162,6 +198,42 @@ Example:
   (constant-time-bytevector=? #u8(1 2 3) #u8(1 2 4)) => #f
 ```
 
+### `ecdsa-generate-keypair`
+
+```
+Syntax: (ecdsa-generate-keypair [curve])
+Library: (scm crypto)
+Description: Generates an ECDSA key pair on curve 'p256 (default) or 'p384 and
+  returns (public-key private-key): bytevectors in SubjectPublicKeyInfo and
+  PKCS#8 DER.
+Example:
+  (define keys (ecdsa-generate-keypair))
+```
+
+### `ecdsa-sign`
+
+```
+Syntax: (ecdsa-sign private-key data)
+Library: (scm crypto)
+Description: Signs the bytevector data with an ECDSA private key (PKCS#8 DER):
+  SHA-256 on P-256, SHA-384 on P-384. Returns r || s, a bytevector of 64 or
+  96 bytes (as JWS uses it).
+Example:
+  (bytevector-length (ecdsa-sign (cadr keys) (string->utf8 "hello"))) => 64
+```
+
+### `ecdsa-verify`
+
+```
+Syntax: (ecdsa-verify public-key data signature)
+Library: (scm crypto)
+Description: Returns #t if signature (r || s) is the signature of data by the
+  private key of public-key (SubjectPublicKeyInfo DER), else #f. A key that
+  cannot be read is an error.
+Example:
+  (ecdsa-verify (car keys) (string->utf8 "hello") sig) => #t
+```
+
 ### `hex->bytevector`
 
 ```
@@ -174,6 +246,19 @@ Example:
   (hex->bytevector "DEADBEEF") => #u8(222 173 190 239)
 ```
 
+### `hmac-sha1`
+
+```
+Syntax: (hmac-sha1 key data)
+Library: (scm crypto)
+Description: Returns the HMAC-SHA1 (RFC 2104) of the bytevector data with the
+  bytevector key, a bytevector of 20 bytes. For old protocols (TOTP, some
+  webhooks); prefer hmac-sha256 elsewhere.
+Example:
+  (bytevector->hex (hmac-sha1 (string->utf8 "key") (string->utf8 "msg")))
+    => "102900b72b7bf1031eec76b4804b66052376896b"
+```
+
 ### `hmac-sha256`
 
 ```
@@ -182,6 +267,28 @@ Library: (scm crypto)
 Description: Computes HMAC-SHA256 of data using key. Both key and data must be bytevectors. Returns a bytevector.
 Example:
   (hmac-sha256 key-bv data-bv) => #u8(...)
+```
+
+### `hmac-sha384`
+
+```
+Syntax: (hmac-sha384 key data)
+Library: (scm crypto)
+Description: Returns the HMAC-SHA384 (RFC 2104) of the bytevector data with the
+  bytevector key, a bytevector of 48 bytes.
+Example:
+  (bytevector-length (hmac-sha384 (string->utf8 "key") (string->utf8 "msg"))) => 48
+```
+
+### `hmac-sha512`
+
+```
+Syntax: (hmac-sha512 key data)
+Library: (scm crypto)
+Description: Returns the HMAC-SHA512 (RFC 2104) of the bytevector data with the
+  bytevector key, a bytevector of 64 bytes.
+Example:
+  (bytevector-length (hmac-sha512 (string->utf8 "key") (string->utf8 "msg"))) => 64
 ```
 
 ### `md5-hash`
@@ -259,6 +366,33 @@ Example:
   (define kp (rsa-generate-keypair 2048))
   (define pub (car kp))
   (define priv (cadr kp))
+```
+
+### `rsa-sign`
+
+```
+Syntax: (rsa-sign private-key data [algorithm])
+Library: (scm crypto)
+Description: Signs the bytevector data with an RSA private key (PKCS#8 DER, as
+  rsa-generate-keypair returns it) and returns the signature, a bytevector as
+  long as the key's modulus. algorithm is 'rs256 (default), 'rs384 or 'rs512
+  (PKCS#1 v1.5 with SHA-256, -384, -512), or 'ps256, 'ps384 or 'ps512 (PSS).
+Example:
+  (define keys (rsa-generate-keypair 2048))
+  (define sig (rsa-sign (cadr keys) (string->utf8 "hello")))
+  (rsa-verify (car keys) (string->utf8 "hello") sig) => #t
+```
+
+### `rsa-verify`
+
+```
+Syntax: (rsa-verify public-key data signature [algorithm])
+Library: (scm crypto)
+Description: Returns #t if signature is the signature of data by the private
+  key of public-key (SubjectPublicKeyInfo DER), with algorithm as for
+  rsa-sign (default 'rs256), else #f. A key that cannot be read is an error.
+Example:
+  (rsa-verify (car keys) (string->utf8 "hello") sig) => #t
 ```
 
 ### `scrypt`

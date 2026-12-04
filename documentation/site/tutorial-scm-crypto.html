@@ -87,6 +87,9 @@
     <a class="sub" href="#keys-from-passwords">Keys from passwords</a>
     <a class="sub" href="#storing-passwords">Storing passwords</a>
     <a class="sub" href="#signed-expiring-tokens">Signed, expiring tokens</a>
+    <a class="sub" href="#signatures">Signatures</a>
+    <a class="sub" href="#json-web-tokens">JSON Web Tokens</a>
+    <a class="sub" href="#one-time-passwords">One-time passwords</a>
     <a class="sub" href="#where-next">Where next</a>
   <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a>
   <a href="tutorial-scm-json.html">(scm json simple) and (scm json): JSON</a>
@@ -138,7 +141,8 @@
 
 <div class="lib-preamble tutorial-body">
 <h1 id="scm-crypto-hashing-encryption-passwords-tokens">(scm crypto): hashing, encryption, passwords, tokens</h1>
-<pre><code class="language-scheme">(import (scheme base) (scm crypto) (scm crypto password) (scm crypto token))</code></pre>
+<pre><code class="language-scheme">(import (scheme base) (scm crypto) (scm crypto password) (scm crypto token)
+        (scm crypto keys) (scm crypto jwt) (scm crypto otp))</code></pre>
 <p>The rule of thumb: use the highest-level tool that fits. Passwords go through <a class="xref" href="scm-crypto-password.html"><code>(scm crypto password)</code></a>, links and API keys through <a class="xref" href="scm-crypto-token.html"><code>(scm crypto token)</code></a>, data through authenticated encryption (AES-GCM or ChaCha20-Poly1305). The lower-level procedures are for protocols that prescribe them.</p>
 <h2 id="hashes-hex-and-base64">Hashes, hex and Base64</h2>
 <pre><code class="language-scheme">(define (hex-of s) (bytevector-&gt;hex (sha256-hash (string-&gt;utf8 s))))
@@ -150,7 +154,7 @@
 (hex-&gt;bytevector "cafe")                               ;; =&gt; #u8(202 254)
 (base64-encode (string-&gt;utf8 "Grüße"))                 ;; =&gt; "R3LDvMOfZQ=="
 (utf8-&gt;string (base64-decode "R3LDvMOfZQ=="))          ;; =&gt; "Grüße"</code></pre>
-<p>The SHA-2 hashes (<a class="xref" href="scm-crypto.html#e23"><code>sha224-hash</code></a> to <a class="xref" href="scm-crypto.html#e27"><code>sha512-hash</code></a>) take a bytevector and return a bytevector, so convert text with <a class="xref" href="scheme-base.html#e181"><code>string-&gt;utf8</code></a> and the result with <code>bytevector-&gt;hex</code>. The older <code>md5-hash</code> and <code>sha1-hash</code> accept strings too and return a hex string directly; use them only where a format requires them, they are not secure any more. <a class="xref" href="scm-crypto.html#e24"><code>sha256-file</code></a> hashes a file without reading it into memory, for checksums of downloads.</p>
+<p>The SHA-2 hashes (<a class="xref" href="scm-crypto.html#e33"><code>sha224-hash</code></a> to <a class="xref" href="scm-crypto.html#e37"><code>sha512-hash</code></a>) take a bytevector and return a bytevector, so convert text with <a class="xref" href="scheme-base.html#e181"><code>string-&gt;utf8</code></a> and the result with <code>bytevector-&gt;hex</code>. The older <code>md5-hash</code> and <code>sha1-hash</code> accept strings too and return a hex string directly; use them only where a format requires them, they are not secure any more. <a class="xref" href="scm-crypto.html#e34"><code>sha256-file</code></a> hashes a file without reading it into memory, for checksums of downloads.</p>
 <h2 id="hmac-proving-a-message-is-authentic">HMAC: proving a message is authentic</h2>
 <p>An HMAC is a hash keyed with a secret; only someone with the key can produce it. Webhooks and API signatures work this way:</p>
 <pre><code class="language-scheme">(define key (string-&gt;utf8 "shared-secret"))
@@ -160,11 +164,11 @@
 (string=? sig (sign "amount=900&amp;to=ada"))              ;; =&gt; #f
 (constant-time-bytevector=? (hex-&gt;bytevector sig)
                             (hex-&gt;bytevector (sign "amount=100&amp;to=ada"))) ;; =&gt; #t</code></pre>
-<p>Compare secrets with <a class="xref" href="scm-crypto.html#e11"><code>constant-time-bytevector=?</code></a>: an ordinary comparison stops at the first difference, and the time it takes can leak how much of a forged signature was right.</p>
+<p>Compare secrets with <a class="xref" href="scm-crypto.html#e13"><code>constant-time-bytevector=?</code></a>: an ordinary comparison stops at the first difference, and the time it takes can leak how much of a forged signature was right.</p>
 <h2 id="secure-random-values">Secure random values</h2>
 <pre><code class="language-scheme">(bytevector-length (random-bytes 32))                  ;; =&gt; 32
 (string-length (random-string "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" 20)) ;; =&gt; 20</code></pre>
-<p><a class="xref" href="scm-crypto.html#e16"><code>random-bytes</code></a> uses the operating system's secure generator; use it for keys, salts and identifiers, never <a class="xref" href="srfi-27.html#e2"><code>random-integer</code></a>.</p>
+<p><a class="xref" href="scm-crypto.html#e24"><code>random-bytes</code></a> uses the operating system's secure generator; use it for keys, salts and identifiers, never <a class="xref" href="srfi-27.html#e2"><code>random-integer</code></a>.</p>
 <h2 id="authenticated-encryption">Authenticated encryption</h2>
 <p>AES-GCM and ChaCha20-Poly1305 encrypt <em>and</em> detect tampering. Each message needs a fresh nonce (12 bytes), never reused with the same key:</p>
 <pre><code class="language-scheme">(define k (random-bytes 32))
@@ -182,7 +186,7 @@
 (utf8-&gt;string (chacha20poly1305-decrypt k nonce sealed2)) ;; =&gt; "meet at noon"</code></pre>
 <p>A changed byte makes decryption fail instead of returning garbage. Store the nonce next to the ciphertext; it need not be secret.</p>
 <h2 id="keys-from-passwords">Keys from passwords</h2>
-<p>A password is not a key. <a class="xref" href="scm-crypto.html#e15"><code>pbkdf2-sha256</code></a> and <a class="xref" href="scm-crypto.html#e21"><code>scrypt</code></a> derive one, slowly on purpose, so guessing is expensive:</p>
+<p>A password is not a key. <a class="xref" href="scm-crypto.html#e23"><code>pbkdf2-sha256</code></a> and <a class="xref" href="scm-crypto.html#e31"><code>scrypt</code></a> derive one, slowly on purpose, so guessing is expensive:</p>
 <pre><code class="language-scheme">(define salt (random-bytes 16))
 (define key1 (pbkdf2-sha256 (string-&gt;utf8 "correct horse") salt 100000 32))
 (bytevector-length key1)                               ;; =&gt; 32
@@ -206,14 +210,56 @@
 (token-verify secret reset-token '((purpose . "login"))) ;; =&gt; #f
 (token-verify (base64-encode (random-bytes 32)) reset-token '((purpose . "reset"))) ;; =&gt; #f</code></pre>
 <p>A token signed for one purpose is rejected for another, so a reset link cannot be used as a login session. The 3600 is the lifetime in seconds.</p>
+<h2 id="signatures">Signatures</h2>
+<p>A signature proves who wrote a message to anyone with the public key, without being able to sign themselves. <a class="xref" href="scm-crypto.html#e29"><code>rsa-sign</code></a> and <a class="xref" href="scm-crypto.html#e15"><code>ecdsa-sign</code></a> take a private key, <a class="xref" href="scm-crypto.html#e30"><code>rsa-verify</code></a> and <a class="xref" href="scm-crypto.html#e16"><code>ecdsa-verify</code></a> the public one; keys are bytevectors in the standard DER forms:</p>
+<pre><code class="language-scheme">(define keys (ecdsa-generate-keypair))            ; (public private), P-256
+(define message (string-&gt;utf8 "pay 10 to Ada"))
+(define signature (ecdsa-sign (cadr keys) message))
+
+(ecdsa-verify (car keys) message signature)       ;; =&gt; #t
+(ecdsa-verify (car keys) (string-&gt;utf8 "pay 99 to Ada") signature) ;; =&gt; #f
+(key-info (car keys))       ;; =&gt; ((type . ec) (kind . public) (curve . p256))</code></pre>
+<p>RSA works the same way, with an algorithm: <code>'rs256</code> (the default) to <code>'rs512</code>, or <code>'ps256</code> to <code>'ps512</code> for PSS. Keys made by OpenSSL or kept in files are PEM text: <a class="xref" href="scm-crypto-keys.html#e4"><code>pem-&gt;key</code></a> reads them (also the older RSA PRIVATE KEY and EC PRIVATE KEY forms), <a class="xref" href="scm-crypto-keys.html#e2"><code>key-&gt;pem</code></a> writes them, and <a class="xref" href="scm-crypto-keys.html#e0"><code>jwk-&gt;key</code></a> and <a class="xref" href="scm-crypto-keys.html#e1"><code>key-&gt;jwk</code></a> convert JSON Web Keys:</p>
+<pre><code class="language-scheme no-test">(define private (pem-&gt;key (read-file-string "key.pem")))   ; (scm io)
+(rsa-sign private message 'ps256)</code></pre>
+<h2 id="json-web-tokens">JSON Web Tokens</h2>
+<p>A JWT carries claims (who the user is, until when) signed by the server or by an identity provider. <a class="xref" href="scm-crypto-jwt.html#e1"><code>jwt-encode</code></a> signs, <a class="xref" href="scm-crypto-jwt.html#e0"><code>jwt-decode</code></a> checks the signature and the times and returns the claims:</p>
+<pre><code class="language-scheme">(define jwt-secret (random-bytes 32))
+(define token
+  (jwt-encode '(("sub" . "ada") ("role" . "admin")) jwt-secret
+              '((expires-in . 3600))))
+
+(cdr (assoc "role" (jwt-decode token jwt-secret)))      ;; =&gt; "admin"
+(guard (e ((error-object? e) (error-object-message e)))
+  (jwt-decode token (random-bytes 32)))                 ;; =&gt; "jwt: bad signature"</code></pre>
+<p>With a secret the algorithm is HS256; with an RSA or EC private key RS256 or ES256, and anyone with the public key can check the token. Tokens of an OpenID Connect provider (Google, Microsoft, Keycloak) are checked against its published keys, a JWKS, which may hold several keys; the token's kid picks one:</p>
+<pre><code class="language-scheme no-test">(define jwks                                ; (scm net http client), (scm json simple)
+  (json-parse (http-response-body (http-get "https://www.googleapis.com/oauth2/v3/certs"))))
+(jwt-decode id-token jwks
+            '((audience . "my-client-id")
+              (issuer . "https://accounts.google.com")
+              (required . ("exp"))))</code></pre>
+<p><a class="xref" href="scm-crypto-jwt.html#e0"><code>jwt-decode</code></a> accepts an algorithm only if it fits the key, so a token cannot switch an RSA check to HMAC or to <code>none</code>.</p>
+<h2 id="one-time-passwords">One-time passwords</h2>
+<p>Authenticator apps (Google Authenticator, Aegis, 1Password) show a six- digit code that changes every 30 seconds (TOTP). The server and the app share a secret; <a class="xref" href="scm-crypto-otp.html#e4"><code>otpauth-uri</code></a> gives the link to show as a QR code when the user sets it up:</p>
+<pre><code class="language-scheme">(define otp-key (otp-secret))                     ; store it with the account
+(string-length otp-key)                           ;; =&gt; 32
+(string=? (substring (otpauth-uri otp-key "ada@example.com" "Example") 0 31)
+          "otpauth://totp/Example:ada%40ex")      ;; =&gt; #t</code></pre>
+<p>At login, <a class="xref" href="scm-crypto-otp.html#e6"><code>totp-verify</code></a> checks the code the user typed. It accepts the codes of one step before and after now, for clocks that are a little off, and returns the step of the code, so that the same code is not accepted twice:</p>
+<pre><code class="language-scheme">(define code (totp otp-key))                      ; what the app shows now
+(integer? (totp-verify otp-key code))             ;; =&gt; #t
+
+(totp-verify "JBSWY3DPEHPK3PXP" "324550" '((time . 1700000010))) ;; =&gt; 56666666
+(totp-verify "JBSWY3DPEHPK3PXP" "123456" '((time . 1700000010))) ;; =&gt; #f</code></pre>
 <h2 id="where-next">Where next</h2>
 <ul>
 <li><a class="xref" href="scm-net-http-session.html"><code>(scm net http session)</code></a> for login sessions in cookies.</li>
 <li><a href="tutorial-srfi-271.html">SRFI 271</a> for random byte streams.</li>
-<li>Reference: <a class="xref" href="scm-crypto.html"><code>(scm crypto)</code></a>, <a class="xref" href="scm-crypto-password.html"><code>(scm crypto password)</code></a>, <a class="xref" href="scm-crypto-token.html"><code>(scm crypto token)</code></a>.</li>
+<li>Reference: <a class="xref" href="scm-crypto.html"><code>(scm crypto)</code></a>, <a class="xref" href="scm-crypto-password.html"><code>(scm crypto password)</code></a>, <a class="xref" href="scm-crypto-token.html"><code>(scm crypto token)</code></a>, <a class="xref" href="scm-crypto-keys.html"><code>(scm crypto keys)</code></a>, <a class="xref" href="scm-crypto-jwt.html"><code>(scm crypto jwt)</code></a>, <a class="xref" href="scm-crypto-otp.html"><code>(scm crypto otp)</code></a>.</li>
 </ul>
 </div>
-<p class="tutorial-libs">Reference: <a href="scm-crypto.html"><code>(scm crypto)</code></a>, <a href="scm-crypto-password.html"><code>(scm crypto password)</code></a>, <a href="scm-crypto-token.html"><code>(scm crypto token)</code></a></p>
+<p class="tutorial-libs">Reference: <a href="scm-crypto.html"><code>(scm crypto)</code></a>, <a href="scm-crypto-password.html"><code>(scm crypto password)</code></a>, <a href="scm-crypto-token.html"><code>(scm crypto token)</code></a>, <a href="scm-crypto-keys.html"><code>(scm crypto keys)</code></a>, <a href="scm-crypto-jwt.html"><code>(scm crypto jwt)</code></a>, <a href="scm-crypto-otp.html"><code>(scm crypto otp)</code></a></p>
 <nav class="prev-next">
   <a class="prev" href="tutorial-scm-store.html">&larr; (scm store): an indexed record store</a>
   <a class="next" href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations &rarr;</a>

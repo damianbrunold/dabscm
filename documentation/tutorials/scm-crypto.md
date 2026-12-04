@@ -2,13 +2,14 @@
 title: (scm crypto): hashing, encryption, passwords, tokens
 part: libraries
 order: 1013
-libraries: (scm crypto) (scm crypto password) (scm crypto token)
-summary: Hashes and HMACs, hex and Base64, secure random values, authenticated encryption with AES-GCM and ChaCha20-Poly1305, key derivation, constant-time comparison; storing passwords; signed, expiring tokens.
+libraries: (scm crypto) (scm crypto password) (scm crypto token) (scm crypto keys) (scm crypto jwt) (scm crypto otp)
+summary: Hashes and HMACs, hex and Base64, secure random values, authenticated encryption with AES-GCM and ChaCha20-Poly1305, key derivation, constant-time comparison; storing passwords; signed, expiring tokens; signatures and keys, JSON Web Tokens, one-time passwords for two-factor login.
 ---
 # (scm crypto): hashing, encryption, passwords, tokens
 
 ```scheme
-(import (scheme base) (scm crypto) (scm crypto password) (scm crypto token))
+(import (scheme base) (scm crypto) (scm crypto password) (scm crypto token)
+        (scm crypto keys) (scm crypto jwt) (scm crypto otp))
 ```
 
 The rule of thumb: use the highest-level tool that fits. Passwords go
@@ -142,8 +143,99 @@ to a purpose:
 A token signed for one purpose is rejected for another, so a reset link
 cannot be used as a login session. The 3600 is the lifetime in seconds.
 
+## Signatures
+
+A signature proves who wrote a message to anyone with the public key,
+without being able to sign themselves. `rsa-sign` and `ecdsa-sign` take a
+private key, `rsa-verify` and `ecdsa-verify` the public one; keys are
+bytevectors in the standard DER forms:
+
+```scheme
+(define keys (ecdsa-generate-keypair))            ; (public private), P-256
+(define message (string->utf8 "pay 10 to Ada"))
+(define signature (ecdsa-sign (cadr keys) message))
+
+(ecdsa-verify (car keys) message signature)       ;; => #t
+(ecdsa-verify (car keys) (string->utf8 "pay 99 to Ada") signature) ;; => #f
+(key-info (car keys))       ;; => ((type . ec) (kind . public) (curve . p256))
+```
+
+RSA works the same way, with an algorithm: `'rs256` (the default) to
+`'rs512`, or `'ps256` to `'ps512` for PSS. Keys made by OpenSSL or kept in
+files are PEM text: `pem->key` reads them (also the older RSA PRIVATE KEY
+and EC PRIVATE KEY forms), `key->pem` writes them, and `jwk->key` and
+`key->jwk` convert JSON Web Keys:
+
+```scheme no-test
+(define private (pem->key (read-file-string "key.pem")))   ; (scm io)
+(rsa-sign private message 'ps256)
+```
+
+## JSON Web Tokens
+
+A JWT carries claims (who the user is, until when) signed by the server
+or by an identity provider. `jwt-encode` signs, `jwt-decode` checks the
+signature and the times and returns the claims:
+
+```scheme
+(define jwt-secret (random-bytes 32))
+(define token
+  (jwt-encode '(("sub" . "ada") ("role" . "admin")) jwt-secret
+              '((expires-in . 3600))))
+
+(cdr (assoc "role" (jwt-decode token jwt-secret)))      ;; => "admin"
+(guard (e ((error-object? e) (error-object-message e)))
+  (jwt-decode token (random-bytes 32)))                 ;; => "jwt: bad signature"
+```
+
+With a secret the algorithm is HS256; with an RSA or EC private key RS256
+or ES256, and anyone with the public key can check the token. Tokens of an
+OpenID Connect provider (Google, Microsoft, Keycloak) are checked against
+its published keys, a JWKS, which may hold several keys; the token's kid
+picks one:
+
+```scheme no-test
+(define jwks                                ; (scm net http client), (scm json simple)
+  (json-parse (http-response-body (http-get "https://www.googleapis.com/oauth2/v3/certs"))))
+(jwt-decode id-token jwks
+            '((audience . "my-client-id")
+              (issuer . "https://accounts.google.com")
+              (required . ("exp"))))
+```
+
+`jwt-decode` accepts an algorithm only if it fits the key, so a token
+cannot switch an RSA check to HMAC or to `none`.
+
+## One-time passwords
+
+Authenticator apps (Google Authenticator, Aegis, 1Password) show a six-
+digit code that changes every 30 seconds (TOTP). The server and the app
+share a secret; `otpauth-uri` gives the link to show as a QR code when the
+user sets it up:
+
+```scheme
+(define otp-key (otp-secret))                     ; store it with the account
+(string-length otp-key)                           ;; => 32
+(string=? (substring (otpauth-uri otp-key "ada@example.com" "Example") 0 31)
+          "otpauth://totp/Example:ada%40ex")      ;; => #t
+```
+
+At login, `totp-verify` checks the code the user typed. It accepts the
+codes of one step before and after now, for clocks that are a little off,
+and returns the step of the code, so that the same code is not accepted
+twice:
+
+```scheme
+(define code (totp otp-key))                      ; what the app shows now
+(integer? (totp-verify otp-key code))             ;; => #t
+
+(totp-verify "JBSWY3DPEHPK3PXP" "324550" '((time . 1700000010))) ;; => 56666666
+(totp-verify "JBSWY3DPEHPK3PXP" "123456" '((time . 1700000010))) ;; => #f
+```
+
 ## Where next
 
 - `(scm net http session)` for login sessions in cookies.
 - [SRFI 271](srfi-271.md) for random byte streams.
-- Reference: `(scm crypto)`, `(scm crypto password)`, `(scm crypto token)`.
+- Reference: `(scm crypto)`, `(scm crypto password)`, `(scm crypto token)`,
+  `(scm crypto keys)`, `(scm crypto jwt)`, `(scm crypto otp)`.

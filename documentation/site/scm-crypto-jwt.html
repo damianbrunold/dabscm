@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm crypto jwt) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="jwt-decode">jwt-decode</a>
+  <a href="#e1" data-name="jwt-encode">jwt-encode</a>
+  <a href="#e2" data-name="jwt-header">jwt-header</a>
+  <a href="#e3" data-name="jwt-payload">jwt-payload</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm crypto jwt)</span>
+</nav>
+
+<div class="lib-title scm">(scm crypto jwt)</div>
+<p class="lib-sub">JSON Web Tokens — HS, RS, PS and ES algorithms, claims checks, JWKS</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-crypto-jwt.html"><code>(scm crypto jwt)</code></a> makes and checks JSON Web Tokens (RFC 7519): claims as an alist, signed with HMAC (HS256, HS384, HS512), RSA (RS256 to RS512, PS256 to PS512) or ECDSA (ES256, ES384). <a class="xref" href="#e0"><code>jwt-decode</code></a> checks the signature, <code>exp</code> and <code>nbf</code>, and, when asked, the audience, the issuer and required claims; a token that fails is an error that says why.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm crypto) (scm crypto jwt))
+
+(define secret (random-bytes 32))
+(define token (jwt-encode '(("sub" . "ada")) secret '((expires-in . 3600))))
+
+(cdr (assoc "sub" (jwt-decode token secret)))   ;; =&gt; "ada"
+(cdr (assoc "alg" (jwt-header token)))           ;; =&gt; "HS256"</code></pre>
+<p>Tokens of an identity provider are checked against its JWKS (the JSON of its <code>jwks_uri</code>, read with <a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a>):</p>
+<pre><code class="language-scheme">(jwt-decode id-token jwks '((audience . "my-client-id")
+                            (issuer . "https://accounts.google.com")))</code></pre>
+<p>The algorithm must fit the key: a secret allows only HS<em>, an RSA key only RS</em> and PS<em>, an EC key only the ES</em> of its curve, and <code>none</code> is never accepted. That closes the known attacks where a token chooses a weaker check for itself.</p>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">4 bindings</p>
+
+<div class="entry" id="e0" data-name="jwt-decode">
+  <div class="entry-name">jwt-decode</div>
+  <pre class="entry-doc">Syntax: (jwt-decode token keys [options])
+Library: (scm crypto jwt)
+Description: Checks a JWT and returns its claims, an alist; a token that
+  does not pass is an error, whose message says why (bad signature,
+  expired, wrong audience ...). keys is a secret (bytevector or string), a
+  public key
+  (SubjectPublicKeyInfo DER), a JWK or a JWKS (an alist as (scm json
+  simple) reads them, as from an OpenID provider's jwks_uri), or a list
+  of these; with a kid in the token, only keys with that kid are tried.
+  The algorithm must fit the key (see the library's description). options
+  is an alist:
+    (algorithms . (rs256 ...))  accept only these
+    (audience . "my-app")       aud must contain it (a string or a list)
+    (issuer . "https://...")    iss must be it
+    (required . ("exp" ...))    claims that must be present
+    (leeway . 60)               seconds of tolerance for exp and nbf
+    (time . seconds)            instead of now
+  exp and nbf are checked when present.
+Example:
+  (jwt-decode token (jwk-&gt;key jwk) '((audience . "my-app") (required . ("exp"))))</pre>
+</div>
+<div class="entry" id="e1" data-name="jwt-encode">
+  <div class="entry-name">jwt-encode</div>
+  <pre class="entry-doc">Syntax: (jwt-encode claims key [options])
+Library: (scm crypto jwt)
+Description: Returns a signed JWT with the claims, an alist such as
+  (("sub" . "ada") ("admin" . #t)). key is a secret (a bytevector of
+  at least 32 bytes, for HS256; a string is taken as its UTF-8 bytes) or
+  a private key (PKCS#8 DER, from
+  rsa-generate-keypair, ecdsa-generate-keypair or pem-&gt;key). options is
+  an alist:
+    (algorithm . hs256)  the algorithm, by default HS256 for a secret,
+                         RS256 for an RSA key, ES256 or ES384 for an EC key;
+                         also hs384 hs512 rs384 rs512 ps256 ps384 ps512
+    (expires-in . secs)  adds iat (now) and exp (now + secs)
+    (kid . "key-1")     the key's id in the header, for key rotation
+    (header . alist)     more header members
+Example:
+  (define secret (random-bytes 32))
+  (define token (jwt-encode '(("sub" . "ada")) secret '((expires-in . 3600))))
+  (cdr (assoc "sub" (jwt-decode token secret))) =&gt; "ada"</pre>
+</div>
+<div class="entry" id="e2" data-name="jwt-header">
+  <div class="entry-name">jwt-header</div>
+  <pre class="entry-doc">Syntax: (jwt-header token)
+Library: (scm crypto jwt)
+Description: Returns the header of a JWT as an alist, without checking the
+  signature: to see its alg and kid before choosing the key.
+Example:
+  (cdr (assoc "alg" (jwt-header token))) =&gt; "HS256"</pre>
+</div>
+<div class="entry" id="e3" data-name="jwt-payload">
+  <div class="entry-name">jwt-payload</div>
+  <pre class="entry-doc">Syntax: (jwt-payload token)
+Library: (scm crypto jwt)
+Description: Returns the claims of a JWT as an alist WITHOUT checking the
+  signature or the times: for logs and debugging only. Use jwt-decode
+  for everything else.
+Example:
+  (cdr (assoc "sub" (jwt-payload token))) =&gt; "ada"</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

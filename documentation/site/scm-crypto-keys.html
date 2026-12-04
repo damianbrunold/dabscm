@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm crypto keys) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="jwk-&gt;key">jwk-&gt;key</a>
+  <a href="#e1" data-name="key-&gt;jwk">key-&gt;jwk</a>
+  <a href="#e2" data-name="key-&gt;pem">key-&gt;pem</a>
+  <a href="#e3" data-name="key-info">key-info</a>
+  <a href="#e4" data-name="pem-&gt;key">pem-&gt;key</a>
+  <a href="#e5" data-name="pem-decode">pem-decode</a>
+  <a href="#e6" data-name="pem-encode">pem-encode</a>
+  <a href="#e7" data-name="private-key-&gt;public-key">private-key-&gt;public-key</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm crypto keys)</span>
+</nav>
+
+<div class="lib-title scm">(scm crypto keys)</div>
+<p class="lib-sub">Keys as PEM and JWK — reading OpenSSL keys, JWKS, key information</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-crypto-keys.html"><code>(scm crypto keys)</code></a> reads and writes the keys of <a class="xref" href="scm-crypto.html"><code>(scm crypto)</code></a>'s signatures and RSA encryption. Those are bytevectors in the standard DER forms: SubjectPublicKeyInfo for public keys, PKCS#8 for private keys. Here they become PEM text (as OpenSSL writes them, also the older PKCS#1 and SEC1 forms) and JSON Web Keys (RFC 7517), the form of OpenID Connect and JWKS endpoints. RSA keys and EC keys on P-256 and P-384.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm crypto) (scm crypto keys))
+
+(define keys (ecdsa-generate-keypair))
+(key-info (car keys))       ;; =&gt; ((type . ec) (kind . public) (curve . p256))
+
+(key-&gt;pem (car keys))       ;; =&gt; "-----BEGIN PUBLIC KEY-----\nMFkw..."
+(equal? (pem-&gt;key (key-&gt;pem (car keys))) (car keys))   ;; =&gt; #t
+
+(key-&gt;jwk (car keys))       ;; =&gt; (("kty" . "EC") ("crv" . "P-256") ("x" . ...) ("y" . ...))
+(equal? (jwk-&gt;key (key-&gt;jwk (car keys))) (car keys))   ;; =&gt; #t</code></pre>
+<p><a class="xref" href="#e4"><code>pem-&gt;key</code></a> takes the first key of a PEM text: <code>PUBLIC KEY</code> and <code>PRIVATE KEY</code> as they are, <code>RSA PUBLIC KEY</code>, <code>RSA PRIVATE KEY</code> and <code>EC PRIVATE KEY</code> converted. <a class="xref" href="#e7"><code>private-key-&gt;public-key</code></a> derives the public key; <a class="xref" href="#e5"><code>pem-decode</code></a> and <a class="xref" href="#e6"><code>pem-encode</code></a> handle PEM blocks of any kind.</p>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">8 bindings</p>
+
+<div class="entry" id="e0" data-name="jwk-&gt;key">
+  <div class="entry-name">jwk-&gt;key</div>
+  <pre class="entry-doc">Syntax: (jwk-&gt;key jwk)
+Library: (scm crypto keys)
+Description: Returns the key of a JWK (RFC 7517), an alist as (scm json)
+  reads it, as a DER bytevector: kty RSA (n, e; with d, p, q, dp, dq, qi a
+  private key) or EC (crv P-256 or P-384, x, y; with d a private key).
+Example:
+  (rsa-verify (jwk-&gt;key '(("kty" . "RSA") ("n" . "...") ("e" . "AQAB")))
+              data signature)</pre>
+</div>
+<div class="entry" id="e1" data-name="key-&gt;jwk">
+  <div class="entry-name">key-&gt;jwk</div>
+  <pre class="entry-doc">Syntax: (key-&gt;jwk key)
+Library: (scm crypto keys)
+Description: Returns a key (a DER bytevector) as a JWK alist (RFC 7517), to
+  be written with (scm json): kty, n and e or crv, x and y, and the
+  private members of a private key. An EC private key without its public
+  key is an error (see private-key-&gt;public-key).
+Example:
+  (cdr (assoc "kty" (key-&gt;jwk (car (ecdsa-generate-keypair))))) =&gt; "EC"</pre>
+</div>
+<div class="entry" id="e2" data-name="key-&gt;pem">
+  <div class="entry-name">key-&gt;pem</div>
+  <pre class="entry-doc">Syntax: (key-&gt;pem key)
+Library: (scm crypto keys)
+Description: Returns a key (a DER bytevector) as PEM text, labelled PUBLIC KEY
+  or PRIVATE KEY, as OpenSSL writes them today.
+Example:
+  (key-&gt;pem (car (rsa-generate-keypair 2048))) =&gt; "-----BEGIN PUBLIC KEY-----\n..."</pre>
+</div>
+<div class="entry" id="e3" data-name="key-info">
+  <div class="entry-name">key-info</div>
+  <pre class="entry-doc">Syntax: (key-info key)
+Library: (scm crypto keys)
+Description: Returns an alist describing a key (a DER bytevector as (scm
+  crypto) uses it): type (rsa or ec), kind (public or private), and bits
+  for RSA or curve (p256, p384) for EC.
+Example:
+  (key-info (car (ecdsa-generate-keypair)))
+    =&gt; ((type . ec) (kind . public) (curve . p256))</pre>
+</div>
+<div class="entry" id="e4" data-name="pem-&gt;key">
+  <div class="entry-name">pem-&gt;key</div>
+  <pre class="entry-doc">Syntax: (pem-&gt;key string)
+Library: (scm crypto keys)
+Description: Returns the first key of the PEM text string as a DER
+  bytevector for (scm crypto): PUBLIC KEY and PRIVATE KEY as they are, and
+  the older RSA PUBLIC KEY, RSA PRIVATE KEY (PKCS#1) and EC PRIVATE KEY
+  (SEC1) converted. Encrypted keys and certificates are an error.
+Example:
+  (key-info (pem-&gt;key text))  =&gt; ((type . rsa) (kind . public) (bits . 2048))</pre>
+</div>
+<div class="entry" id="e5" data-name="pem-decode">
+  <div class="entry-name">pem-decode</div>
+  <pre class="entry-doc">Syntax: (pem-decode string)
+Library: (scm crypto keys)
+Description: Returns the PEM blocks of string (RFC 7468) as a list of
+  (label . bytevector), such as ("PUBLIC KEY" . #u8(48 ...)); text
+  around the blocks is ignored.
+Example:
+  (pem-decode "-----BEGIN X-----\nAQI=\n-----END X-----\n") =&gt; (("X" . #u8(1 2)))</pre>
+</div>
+<div class="entry" id="e6" data-name="pem-encode">
+  <div class="entry-name">pem-encode</div>
+  <pre class="entry-doc">Syntax: (pem-encode label bytevector)
+Library: (scm crypto keys)
+Description: Returns bytevector as a PEM block with label: base64 in lines
+  of 64 characters between -----BEGIN label----- and -----END label-----.
+Example:
+  (pem-encode "X" #u8(1 2)) =&gt; "-----BEGIN X-----\nAQI=\n-----END X-----\n"</pre>
+</div>
+<div class="entry" id="e7" data-name="private-key-&gt;public-key">
+  <div class="entry-name">private-key-&gt;public-key</div>
+  <pre class="entry-doc">Syntax: (private-key-&gt;public-key key)
+Library: (scm crypto keys)
+Description: Returns the public key (SubjectPublicKeyInfo DER) of a private
+  key (PKCS#8 DER); a public key is returned as it is. An EC private key
+  must contain its public key, as those of ecdsa-generate-keypair on .NET
+  and natively, of OpenSSL and of JWK do; the JVM's do not.
+Example:
+  (equal? (private-key-&gt;public-key (cadr keys)) (car keys)) =&gt; #t</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

@@ -10,12 +10,20 @@
           aes-gcm-encrypt
           base64-decode
           base64-encode
+          base64url-decode
+          base64url-encode
           bytevector->hex
           chacha20poly1305-decrypt
           chacha20poly1305-encrypt
           constant-time-bytevector=?
+          ecdsa-generate-keypair
+          ecdsa-sign
+          ecdsa-verify
           hex->bytevector
+          hmac-sha1
           hmac-sha256
+          hmac-sha384
+          hmac-sha512
           md5-hash
           pbkdf2-sha256
           random-bytes
@@ -23,6 +31,8 @@
           rsa-decrypt
           rsa-encrypt
           rsa-generate-keypair
+          rsa-sign
+          rsa-verify
           scrypt
           sha1-hash
           sha224-hash
@@ -57,6 +67,118 @@
     (define rsa-generate-keypair (%primitive "rsa-generate-keypair"))
     (define rsa-encrypt (%primitive "rsa-encrypt"))
     (define rsa-decrypt (%primitive "rsa-decrypt"))
+    (define rsa-sign (%primitive "rsa-sign"))
+    (define rsa-verify (%primitive "rsa-verify"))
+    (define ecdsa-generate-keypair (%primitive "ecdsa-generate-keypair"))
+    (define ecdsa-sign (%primitive "ecdsa-sign"))
+    (define ecdsa-verify (%primitive "ecdsa-verify"))
+
+    ;; HMAC (RFC 2104) over a hash procedure (sha1-hash returns hex, the
+    ;; SHA-2 ones a bytevector)
+    (define (hmac hash* block-size key data)
+      (let* ((hash (lambda (bv)
+                     (let ((h (hash* bv)))
+                       (if (string? h) h (bytevector->hex h)))))
+             (key (if (> (bytevector-length key) block-size)
+                      (hex->bytevector (hash key))
+                      key))
+             (pad (lambda (x)
+                    (let ((b (make-bytevector block-size x)))
+                      (do ((i 0 (+ i 1))) ((= i (bytevector-length key)) b)
+                        (bytevector-u8-set!
+                         b
+                         i
+                         (bitwise-xor (bytevector-u8-ref key i) x)))))))
+        (hex->bytevector (hash (bytevector-append
+                                (pad #x5c)
+                                (hex->bytevector
+                                 (hash (bytevector-append (pad #x36)
+                                                          data))))))))
+
+    (define (hmac-sha1 key data)
+      "Syntax: (hmac-sha1 key data)
+Library: (scm crypto)
+Description: Returns the HMAC-SHA1 (RFC 2104) of the bytevector data with the
+  bytevector key, a bytevector of 20 bytes. For old protocols (TOTP, some
+  webhooks); prefer hmac-sha256 elsewhere.
+Example:
+  (bytevector->hex (hmac-sha1 (string->utf8 \"key\") (string->utf8 \"msg\")))
+    => \"102900b72b7bf1031eec76b4804b66052376896b\""
+      (hmac sha1-hash 64 key data))
+
+    (define (hmac-sha384 key data)
+      "Syntax: (hmac-sha384 key data)
+Library: (scm crypto)
+Description: Returns the HMAC-SHA384 (RFC 2104) of the bytevector data with the
+  bytevector key, a bytevector of 48 bytes.
+Example:
+  (bytevector-length (hmac-sha384 (string->utf8 \"key\") (string->utf8 \"msg\"))) => 48"
+      (hmac sha384-hash 128 key data))
+
+    (define (hmac-sha512 key data)
+      "Syntax: (hmac-sha512 key data)
+Library: (scm crypto)
+Description: Returns the HMAC-SHA512 (RFC 2104) of the bytevector data with the
+  bytevector key, a bytevector of 64 bytes.
+Example:
+  (bytevector-length (hmac-sha512 (string->utf8 \"key\") (string->utf8 \"msg\"))) => 64"
+      (hmac sha512-hash 128 key data))
+
+    (define (base64url-encode bv)
+      "Syntax: (base64url-encode bytevector)
+Library: (scm crypto)
+Description: Returns the base64url encoding (RFC 4648, section 5) of bytevector,
+  without padding, as JWT and JWK use it: - and _ instead of + and /.
+Example:
+  (base64url-encode #u8(251 255 191)) => \"-_-_\""
+      (let* ((s (base64-encode bv))
+             (n (let loop ((n (string-length s)))
+                  (if (and (> n 0) (char=? (string-ref s (- n 1)) #\=))
+                      (loop (- n 1))
+                      n))))
+        (string-map (lambda (c)
+                      (case c
+                        ((#\+) #\-)
+                        ((#\/) #\_)
+                        (else c)))
+                    (substring s 0 n))))
+
+    (define (base64url-decode s)
+      "Syntax: (base64url-decode string)
+Library: (scm crypto)
+Description: Decodes base64url (RFC 4648, section 5), with or without padding,
+  and returns a bytevector. Characters outside the alphabet are an error.
+Example:
+  (base64url-decode \"-_-_\") => #u8(251 255 191)"
+      (let ((n (string-length s)))
+        (do ((i 0 (+ i 1))) ((= i n))
+          (let ((c (string-ref s i)))
+            (unless
+                (or (char<=? #\A c #\Z)
+                    (char<=? #\a c #\z)
+                    (char<=? #\0 c #\9)
+                    (memv c '(#\- #\_ #\=)))
+              (error "base64url-decode: not base64url" s))))
+        (let* ((t (string-map (lambda (c)
+                                (case c
+                                  ((#\-) #\+)
+                                  ((#\_) #\/)
+                                  (else c)))
+                              s))
+               (t (let loop ((t t))
+                    (if (and (> (string-length t) 0)
+                             (char=? (string-ref t (- (string-length t) 1))
+                                     #\=))
+                        (loop (substring t 0 (- (string-length t) 1)))
+                        t))))
+          (when (= (modulo (string-length t) 4) 1)
+            (error "base64url-decode: not base64url" s))
+          (base64-decode (string-append
+                          t
+                          (make-string (modulo
+                                        (- 4 (modulo (string-length t) 4))
+                                        4)
+                                       #\=))))))
 
     (define hex-digits "0123456789abcdef")
 

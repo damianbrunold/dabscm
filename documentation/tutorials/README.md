@@ -136,7 +136,7 @@ Guided tours of the individual libraries, each with worked examples.
 | [`(scm system)` and `(scm sysadmin)`](scm-system.md) | running programs, platform, parallel maps, scripting |
 | [`(scm archive)`, `(scm zip)`, `(scm compression)`](scm-archive.md) | gzip, ZIP and tar archives, compressing bytevectors |
 | [`(scm store)`](scm-store.md) | an indexed on-disk record store |
-| [`(scm crypto)`](scm-crypto.md) | hashes, HMAC, encryption, passwords, signed tokens |
+| [`(scm crypto)`](scm-crypto.md) | hashes, HMAC, encryption, passwords, signed tokens, signatures, JWT, TOTP |
 | [`(scm datetime)` and `(scm duration)`](scm-datetime.md) | parsing and formatting timestamps, durations |
 
 ### Formats

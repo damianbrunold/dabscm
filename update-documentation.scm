@@ -128,7 +128,18 @@
      .
      "Compiler introspection, bytecode access, and type predicates")
     ((scm compression) . "Data compression and decompression")
-    ((scm crypto) . "Cryptographic hashing and encoding utilities")
+    ((scm crypto)
+     .
+     "Hashes, HMAC, ciphers, signatures (RSA, ECDSA), random bytes, Base64 and hex")
+    ((scm crypto keys)
+     .
+     "Keys as PEM and JWK — reading OpenSSL keys, JWKS, key information")
+    ((scm crypto jwt)
+     .
+     "JSON Web Tokens — HS, RS, PS and ES algorithms, claims checks, JWKS")
+    ((scm crypto otp)
+     .
+     "One-time passwords — TOTP and HOTP for authenticator apps, base32, otpauth URIs")
     ((scm csv) . "CSV parsing")
     ((scm database migrations) . "Forward-only SQL migration runner")
     ((scm database postgres)
