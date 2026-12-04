@@ -20,24 +20,91 @@ internal sealed class ProcessRedirects
     private string? stderrFile;
     private bool stderrToStdout;
     private bool append;
+    // 'stdin 'pipe, 'stdout 'pipe, 'stderr 'pipe: ports for the caller
+    private bool pipeStdin, pipeStdout, pipeStderr;
+    private object options = Value.NIL;
     private readonly List<Task> pumps = new();
     private readonly object writeLock = new();
 
     public static ProcessRedirects Parse(object options)
     {
         var r = new ProcessRedirects();
+        r.options = options;
         if (options == Value.NIL) return r;
         r.append = !PrimitiveGetProperty.GetProperty(options, "append", Value.F).Equals(Value.F);
         var v = PrimitiveGetProperty.GetProperty(options, "stdin", Value.F);
-        if (!v.Equals(Value.F)) r.stdinText = new string(Value.AsString(v));
+        if (IsPipe(v)) r.pipeStdin = true;
+        else if (!v.Equals(Value.F)) r.stdinText = new string(Value.AsString(v));
         v = PrimitiveGetProperty.GetProperty(options, "stdin-file", Value.F);
         if (!v.Equals(Value.F)) r.stdinFile = new string(Value.AsString(v));
         v = PrimitiveGetProperty.GetProperty(options, "stdout", Value.F);
-        if (!v.Equals(Value.F)) r.stdoutFile = new string(Value.AsString(v));
+        if (IsPipe(v)) r.pipeStdout = true;
+        else if (!v.Equals(Value.F)) r.stdoutFile = new string(Value.AsString(v));
         v = PrimitiveGetProperty.GetProperty(options, "stderr", Value.F);
-        if (Value.IsSymbol(v) && Value.AsSymbol(v) == "stdout") r.stderrToStdout = true;
+        if (IsPipe(v)) r.pipeStderr = true;
+        else if (Value.IsSymbol(v) && Value.AsSymbol(v) == "stdout") r.stderrToStdout = true;
         else if (!v.Equals(Value.F)) r.stderrFile = new string(Value.AsString(v));
         return r;
+    }
+
+    // The value 'pipe of 'stdin, 'stdout or 'stderr (start-program only)
+    public static bool IsPipe(object v) => Value.IsSymbol(v) && Value.AsSymbol(v) == "pipe";
+
+    public bool WantsPipe => pipeStdin || pipeStdout || pipeStderr;
+
+    // Is the pipe of stream binary: 'binary #t (all pipes) or 'binary with a
+    // list of stream names that holds it
+    private bool BinaryFor(string stream)
+    {
+        if (options == Value.NIL) return false;
+        var v = PrimitiveGetProperty.GetProperty(options, "binary", Value.F);
+        if (v.Equals(Value.F)) return false;
+        if (v == Value.NIL || Value.IsPair(v))
+        {
+            for (object l = v; l != Value.NIL; l = Value.AsPair(l).cdr)
+            {
+                var x = Value.AsPair(l).car;
+                if (Value.IsSymbol(x) && Value.AsSymbol(x) == stream) return true;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
+
+    private object InputPort(Stream s, string stream, string name) =>
+        BinaryFor(stream)
+            ? new BinaryInputStream(s, false)
+            : new TextStream(new StreamReader(s, Utf8, false), name);
+
+    // After the start: the ports onto the pipes the options ask for
+    public void AttachPipes(Process proc, SchemeProcess sp)
+    {
+        if (pipeStdin)
+        {
+            var s = proc.StandardInput.BaseStream;
+            sp.stdinPort = BinaryFor("stdin")
+                ? new BinaryOutputStream(s)
+                : new TextOutputStream(new StreamWriter(s, Utf8) { AutoFlush = false });
+        }
+        if (pipeStdout)
+        {
+            Stream s = proc.StandardOutput.BaseStream;
+            if (stderrToStdout)
+            {
+                // stdout and stderr into one pipe of our own, as on POSIX
+                var server = new System.IO.Pipes.AnonymousPipeServerStream(System.IO.Pipes.PipeDirection.Out);
+                var client = new System.IO.Pipes.AnonymousPipeClientStream(
+                    System.IO.Pipes.PipeDirection.In, server.ClientSafePipeHandle);
+                pumps.Add(Pump(s, server, 2));
+                pumps.Add(Pump(proc.StandardError.BaseStream, server, 2));
+                s = client;
+            }
+            sp.stdoutPort = InputPort(s, "stdout", "{process stdout}");
+        }
+        if (pipeStderr)
+            sp.stderrPort = InputPort(proc.StandardError.BaseStream, "stderr", "{process stderr}");
     }
 
     // start-program's 'log-file takes stdout and stderr
@@ -53,9 +120,9 @@ internal sealed class ProcessRedirects
     // Sets the streams the options name to pipes
     public void Apply(ProcessStartInfo psi)
     {
-        if (RedirectsStdin) psi.RedirectStandardInput = true;
-        if (stdoutFile != null) psi.RedirectStandardOutput = true;
-        if (stderrFile != null || stderrToStdout) psi.RedirectStandardError = true;
+        if (RedirectsStdin || pipeStdin) psi.RedirectStandardInput = true;
+        if (stdoutFile != null || pipeStdout) psi.RedirectStandardOutput = true;
+        if (stderrFile != null || stderrToStdout || pipeStderr) psi.RedirectStandardError = true;
     }
 
     private FileStream Output(string path) =>
@@ -101,7 +168,7 @@ internal sealed class ProcessRedirects
         {
             pumps.Add(Pump(proc.StandardError.BaseStream, Output(stderrFile), 1));
         }
-        else if (stderrToStdout)
+        else if (stderrToStdout && !pipeStdout)
         {
             var target = outTarget ?? Console.OpenStandardOutput();
             pumps.Add(Pump(proc.StandardError.BaseStream, target, outTarget != null ? 2 : 0));

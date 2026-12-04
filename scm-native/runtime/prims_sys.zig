@@ -697,6 +697,9 @@ pub const @"%get-property-list" = WD("get-property-list", getPropertyList, 2, 3)
 const Options = struct {
     spawn: os.Spawn,
     stdin_text: ?[]const u8 = null,
+    /// binary pipes ('binary #t or a list of stream names): stdin, stdout,
+    /// stderr
+    binary: [3]bool = .{ false, false, false },
 
     /// The strings are copies, freed after the spawn (the child has its own)
     fn deinit(o: *Options) void {
@@ -741,8 +744,12 @@ fn programArgs(t: *Thread) Err!Options {
             o.spawn.cwd = data.toUtf8Owned(w);
         };
         if (findProperty(opts, data.intern("stdin"), false)) |s| if (s != rt.FALSE) {
-            if (!data.isString(s)) return P.argTypeError(t);
-            o.stdin_text = data.toUtf8Owned(s);
+            if (s == data.intern("pipe")) {
+                o.spawn.pipe_stdin = true;
+            } else {
+                if (!data.isString(s)) return P.argTypeError(t);
+                o.stdin_text = data.toUtf8Owned(s);
+            }
         };
         if (findProperty(opts, data.intern("log-file"), false)) |f| if (f != rt.FALSE) {
             if (!data.isString(f)) return P.argTypeError(t);
@@ -753,11 +760,17 @@ fn programArgs(t: *Thread) Err!Options {
             o.spawn.stdin_file = data.toUtf8Owned(f);
         };
         if (findProperty(opts, data.intern("stdout"), false)) |f| if (f != rt.FALSE) {
-            if (!data.isString(f)) return P.argTypeError(t);
-            o.spawn.stdout_file = data.toUtf8Owned(f);
+            if (f == data.intern("pipe")) {
+                o.spawn.pipe_stdout = true;
+            } else {
+                if (!data.isString(f)) return P.argTypeError(t);
+                o.spawn.stdout_file = data.toUtf8Owned(f);
+            }
         };
         if (findProperty(opts, data.intern("stderr"), false)) |f| if (f != rt.FALSE) {
-            if (f == data.intern("stdout")) {
+            if (f == data.intern("pipe")) {
+                o.spawn.pipe_stderr = true;
+            } else if (f == data.intern("stdout")) {
                 o.spawn.stderr_to_stdout = true;
             } else {
                 if (!data.isString(f)) return P.argTypeError(t);
@@ -766,6 +779,17 @@ fn programArgs(t: *Thread) Err!Options {
         };
         if (findProperty(opts, data.intern("append"), false)) |f| o.spawn.append = f != rt.FALSE;
         if (findProperty(opts, data.intern("new-group"), false)) |f| o.spawn.new_group = f != rt.FALSE;
+        if (findProperty(opts, data.intern("binary"), false)) |b| if (b != rt.FALSE) {
+            const names = [3][]const u8{ "stdin", "stdout", "stderr" };
+            for (names, 0..) |n, k| {
+                if (b == rt.NIL or rt.isPair(b)) {
+                    var bl = b;
+                    while (rt.isPair(bl)) : (bl = rt.cdr(bl)) {
+                        if (rt.car(bl) == data.intern(n)) o.binary[k] = true;
+                    }
+                } else o.binary[k] = true;
+            }
+        };
         if (findProperty(opts, data.intern("env"), false)) |env| {
             var pairs: std.ArrayList([2][]const u8) = .empty;
             errdefer {
@@ -789,9 +813,15 @@ fn programArgs(t: *Thread) Err!Options {
     return o;
 }
 
+fn noPipes(t: *Thread, o: *const Options) Err!void {
+    if (o.spawn.pipe_stdin or o.spawn.pipe_stdout or o.spawn.pipe_stderr)
+        return raise(t, "run-program: 'pipe needs start-program", &.{});
+}
+
 fn runProgram(t: *Thread) Err!Word {
     var o = try programArgs(t);
     defer o.deinit();
+    try noPipes(t, &o);
     o.spawn.stdin_text = o.stdin_text;
     o.spawn.new_group = false;
     os.flush();
@@ -826,8 +856,70 @@ fn startProgram(t: *Thread) Err!Word {
     os.flush();
     const p = os.spawn(o.spawn) orelse return raise(t, "start-program: cannot start ~a", &.{rt.car(arg(t, 0))});
     os.procJoinFeeder(p, false);
-    return wrapNative(t, .process, p);
+    if (!(o.spawn.pipe_stdin or o.spawn.pipe_stdout or o.spawn.pipe_stderr))
+        return wrapNative(t, .process, p);
+    // the ports onto the pipes, in slots of the process object (stdin,
+    // stdout, stderr); everything is reserved first, as the collector would
+    // move the object
+    const pipes = os.procTakePipes(p);
+    const files = [3]?os.File{ pipes.stdin, pipes.stdout, pipes.stderr };
+    const names = [3][]const u8{ "{process stdin}", "{process stdout}", "{process stderr}" };
+    rt.externalAlloc(t, 3 * 65536);
+    t.reserve(3 + 3 + 3 * 2);
+    const obj = allocNativeSlots(t, .process, p, null, 3);
+    for (files, 0..) |file, k| {
+        const f = file orelse continue;
+        const port = if (k == 0) blk: {
+            const q = ports.newPort(.file_out, o.binary[0]);
+            q.file = f;
+            q.pipe = true;
+            break :blk q;
+        } else blk: {
+            const q = ports.newPort(.file_in, o.binary[k]);
+            q.src = ports.Source.fromFile(f, if (o.binary[k]) null else .utf8, true);
+            break :blk q;
+        };
+        port.name = names[k];
+        const w = ports.wrap(t, port);
+        rt.ptr(obj)[3 + k] = w;
+        rt.barrier(t, obj, w);
+    }
+    return obj;
 }
+
+/// The port in slot k of a process object, or #f
+fn processPort(comptime k: usize) fn (*Thread) Err!Word {
+    return struct {
+        fn f(t: *Thread) Err!Word {
+            const w = arg(t, 0);
+            _ = nativeOf(w, .process) orelse return P.argTypeError(t);
+            // a process started without pipes has no slots
+            if (rt.abi.hdrLen(rt.ptr(w)[0]) < 3 + k) return rt.FALSE;
+            return rt.ptr(w)[3 + k];
+        }
+    }.f;
+}
+pub const @"%process-stdin" = WN("process-stdin", processPort(0), 1, 1);
+pub const @"%process-stdout" = WN("process-stdout", processPort(1), 1, 1);
+pub const @"%process-stderr" = WN("process-stderr", processPort(2), 1, 1);
+
+fn copyBinaryPort(t: *Thread) Err!Word {
+    const in = ports.get(arg(t, 0)) orelse return P.argTypeError(t);
+    const out = ports.get(arg(t, 1)) orelse return P.argTypeError(t);
+    if (!in.isInput() or !in.binary) return raise(t, "%copy-binary-port: not a binary input port", &.{});
+    if (in.isInput() == out.isInput() or !out.binary) return raise(t, "%copy-binary-port: not a binary output port", &.{});
+    var total: i64 = 0;
+    while (true) {
+        const b = in.takeSome();
+        if (b.len == 0) break;
+        out.write(b);
+        out.flush();
+        if (out.failed) break; // the reader is gone
+        total += @intCast(b.len);
+    }
+    return fix(total);
+}
+pub const @"%%copy-binary-port" = WN("%copy-binary-port", copyBinaryPort, 2, 2);
 pub const @"%start-program" = WN("start-program", startProgram, 1, 2);
 
 fn procArg(t: *Thread) Err!*os.Proc {

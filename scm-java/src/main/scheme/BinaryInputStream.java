@@ -62,6 +62,22 @@ public class BinaryInputStream {
         return total;
     }
 
+    // What is there, without waiting for more: at least one byte (waiting
+    // for it), at most count; 0 at the end. For copying a pipe as the data
+    // comes.
+    public int readSome(byte[] buf, int offset, int count) throws IOException {
+        if (!isOpen) throw new SchemeError("read-bytevector: port is closed");
+        if (count == 0) return 0;
+        if (peeked != -2) {
+            if (peeked == -1) return 0;
+            buf[offset] = (byte) peeked;
+            peeked = -2;
+            return 1;
+        }
+        int n = stream.read(buf, offset, count);
+        return n < 0 ? 0 : n;
+    }
+
     public int readByte() throws IOException {
         if (!isOpen) throw new SchemeError("read-u8: port is closed");
         if (peeked != -2) {

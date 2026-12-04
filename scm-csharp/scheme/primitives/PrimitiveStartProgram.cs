@@ -20,6 +20,8 @@ public class PrimitiveStartProgram : Primitive
         "'env <alist of (name value) string pairs added to the child environment>, " +
         "'stdin <string> (the text the program reads; else a private stdin with nothing to read), " +
         "'stdin-file <path>, 'stdout <path>, 'stderr <path>, 'stderr 'stdout (stderr goes where stdout goes), " +
+               "'stdin 'pipe, 'stdout 'pipe, 'stderr 'pipe (a pipe the parent writes or reads through the ports of " +
+               "process-stdin, process-stdout and process-stderr; UTF-8 text ports, binary ports with 'binary #t or 'binary with a list of the stream names, e.g. '(stdout)), " +
         "'append #t (the files are appended to), 'new-group #t (the program runs in a process group of its own, " +
         "so that Ctrl+C at the terminal does not reach it; on Windows the program ignores Ctrl+C; " +
         "the JVM cannot do this on Windows). " +
@@ -138,6 +140,7 @@ public class PrimitiveStartProgram : Primitive
                 readingStarted.Set();
             }
             redirects.Start(proc);
+            redirects.AttachPipes(proc, sp);
             sp.redirects = redirects;
 
             // On Windows, contain the whole descendant tree in a kill-on-close

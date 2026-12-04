@@ -3,7 +3,7 @@ title: (scm system) and (scm sysadmin): processes and the system
 part: libraries
 order: 1010
 libraries: (scm system) (scm sysadmin)
-summary: Running programs with or without a shell, capturing output, background processes, environment, platform information, parallel maps, process lists, UUIDs; (scm sysadmin) as a one-import toolbox for scripts.
+summary: Running programs with or without a shell, capturing output, background processes, pipes to running programs and pipelines, environment, platform information, parallel maps, process lists, UUIDs; (scm sysadmin) as a one-import toolbox for scripts.
 ---
 # (scm system) and (scm sysadmin): processes and the system
 
@@ -25,10 +25,12 @@ they run on every platform.
 | `(sh-lines "cmd" "arg")` | standard output as a list of lines |
 | `(run "cmd" "arg")` / `(run? ...)` | runs, returning success as a boolean (`run?`) |
 | `(start-program '("cmd"))` | a process object for a program in the background |
+| `(call-with-process-lines '("cmd") proc)` | the exit code, after calling `proc` with each output line |
+| `(run-pipeline '(("cmd1") ("cmd2")))` | the exit codes of the pipeline, cmd1 into cmd2 |
 
 ```scheme no-test
 (sh-lines "git" "branch" "--list")                ; => ("* main" "  feature")
-(run-program/capture '("tr" "a-z" "A-Z") '((stdin . "hello")))
+(run-program/capture '("tr" "a-z" "A-Z") '((stdin "hello")))
 ; => (0 "HELLO" "")
 
 (define p (start-program '("sleep" "30")))
@@ -47,6 +49,49 @@ explicitly and quote arguments with `shell-quote`:
 
 ```scheme no-test
 (sh "sh" "-c" (string-append "ls " (shell-quote dir) " | wc -l"))
+```
+
+## Pipes: talking to a running program
+
+`start-program` connects the program's standard streams to pipes with
+`'stdin 'pipe`, `'stdout 'pipe` and `'stderr 'pipe`. Then `process-stdin`,
+`process-stdout` and `process-stderr` give the ports on our side. These are
+UTF-8 text ports, or binary ports with `(binary #t)` or, for some of them,
+`(binary (stdout))`.
+
+```scheme no-test
+(define p (start-program '("sort") '((stdin pipe) (stdout pipe))))
+(write-string "pear\napple\n" (process-stdin p))
+(close-port (process-stdin p))                    ; end of its input
+(read-line (process-stdout p))                    ; => "apple"
+(process-wait p)                                  ; => 0
+```
+
+Output written to `process-stdin` is buffered: flush the port when the
+program should see it now. A program waits when a pipe of its own is full
+and nobody reads it. When you pipe both stdout and stderr, read them on
+separate threads, or send stderr along with stdout with `(stderr stdout)`.
+
+`call-with-process-lines` reads a program's output line by line as it is
+written, so a long-running program can be followed:
+
+```scheme no-test
+(call-with-process-lines '("journalctl" "-f" "-u" "nginx")
+  (lambda (line)
+    (when (string-contains line "error") (log-warn line))))
+```
+
+A list of commands is a pipeline, the same as `|` in a shell, without a
+shell. `run-pipeline` waits and returns every exit code. `start-pipeline`
+returns the process objects, so the pipeline's ends can be pipes as well:
+
+```scheme no-test
+(run-pipeline '(("ls" "/etc") ("grep" "conf") ("wc" "-l"))) ; prints; => (0 0 0)
+(call-with-process-lines '(("ps" "aux") ("grep" "nginx"))
+  (lambda (line) (display line) (newline)))
+
+(define ps (start-pipeline '(("gzip" "-c") ("base64"))
+                           '((stdin pipe) (stdout pipe))))
 ```
 
 ## Environment and platform

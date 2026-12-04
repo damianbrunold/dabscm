@@ -1,4 +1,5 @@
 package scheme.primitives;
+import scheme.*;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -70,7 +71,9 @@ final class ProcessUtil {
         boolean append = PrimitiveGetProperty.getProperty(options, "append", Value.F) != Value.F;
         String text = null;
         Object v = PrimitiveGetProperty.getProperty(options, "stdin", Value.F);
-        if (v != Value.F) {
+        if (isPipe(v)) {
+            pb.redirectInput(ProcessBuilder.Redirect.PIPE);
+        } else if (v != Value.F) {
             text = new String(Value.asString(v));
             pb.redirectInput(ProcessBuilder.Redirect.PIPE);
         }
@@ -79,16 +82,83 @@ final class ProcessUtil {
             pb.redirectInput(scheme.SchemePaths.file(new String(Value.asString(v))));
         }
         v = PrimitiveGetProperty.getProperty(options, "stdout", Value.F);
-        if (v != Value.F) {
+        if (isPipe(v)) {
+            pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+        } else if (v != Value.F) {
             pb.redirectOutput(output(new String(Value.asString(v)), append));
         }
         v = PrimitiveGetProperty.getProperty(options, "stderr", Value.F);
-        if (Value.isSymbol(v) && Value.asSymbol(v).equals("stdout")) {
+        if (isPipe(v)) {
+            pb.redirectError(ProcessBuilder.Redirect.PIPE);
+        } else if (Value.isSymbol(v) && Value.asSymbol(v).equals("stdout")) {
             pb.redirectErrorStream(true);
         } else if (v != Value.F) {
             pb.redirectError(output(new String(Value.asString(v)), append));
         }
         return text;
+    }
+
+    /** The process handle argument of a process-... primitive */
+    static SchemeProcess processArg(SourcePos pos, String name, Object arg) {
+        Object v = arg instanceof NativeValue ? ((NativeValue) arg).value : null;
+        if (!(v instanceof SchemeProcess))
+            throw new SchemeError(pos, name + ": not a process handle");
+        return (SchemeProcess) v;
+    }
+
+    /** The value 'pipe of 'stdin, 'stdout or 'stderr (start-program only) */
+    static boolean isPipe(Object v) {
+        return Value.isSymbol(v) && Value.asSymbol(v).equals("pipe");
+    }
+
+    /** True if options asks for a pipe on stream ("stdin", "stdout", "stderr") */
+    static boolean wantsPipe(Object options, String stream) {
+        return options != Value.NIL
+            && isPipe(PrimitiveGetProperty.getProperty(options, stream, Value.F));
+    }
+
+    /**
+     * Is the pipe of stream binary: 'binary #t (all pipes) or 'binary with
+     * a list of stream names that holds it
+     */
+    static boolean binaryFor(Object options, String stream) {
+        Object v = PrimitiveGetProperty.getProperty(options, "binary", Value.F);
+        if (v == Value.F) return false;
+        if (v == Value.NIL || Value.isPair(v)) {
+            for (Object l = v; l != Value.NIL; l = Value.asPair(l).cdr)
+                if (Value.isSymbol(Value.asPair(l).car) && Value.asSymbol(Value.asPair(l).car).equals(stream))
+                    return true;
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * The ports onto the pipes options asks for, set on sp: UTF-8 text
+     * ports, or binary ports (see binaryFor).
+     */
+    static void attachPipes(SchemeProcess sp, Object options) {
+        if (options == Value.NIL) return;
+        var utf8 = java.nio.charset.StandardCharsets.UTF_8;
+        Process proc = sp.process;
+        if (wantsPipe(options, "stdin")) {
+            sp.stdinPort = binaryFor(options, "stdin")
+                ? new scheme.BinaryOutputStream(proc.getOutputStream(), false)
+                : new scheme.TextOutputStream(new java.io.BufferedWriter(
+                      new java.io.OutputStreamWriter(proc.getOutputStream(), utf8), 8192));
+        }
+        if (wantsPipe(options, "stdout"))
+            sp.stdoutPort = inputPort(proc.getInputStream(), binaryFor(options, "stdout"), "{process stdout}");
+        if (wantsPipe(options, "stderr"))
+            sp.stderrPort = inputPort(proc.getErrorStream(), binaryFor(options, "stderr"), "{process stderr}");
+    }
+
+    private static Object inputPort(java.io.InputStream in, boolean binary, String name) {
+        if (binary) return new scheme.BinaryInputStream(in);
+        return new scheme.TextStream(
+            new java.io.PushbackReader(new java.io.BufferedReader(
+                new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8), 8192)),
+            name);
     }
 
     static ProcessBuilder.Redirect output(String path, boolean append) {

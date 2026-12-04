@@ -35,6 +35,10 @@ public class PrimitiveRunProgram : Primitive
         {
             options = arguments[1];
         }
+        if (options != Value.NIL)
+            foreach (var stream in new[] { "stdin", "stdout", "stderr" })
+                if (ProcessRedirects.IsPipe(PrimitiveGetProperty.GetProperty(options, stream, Value.F)))
+                    throw new SchemeError(pos, "run-program: 'pipe needs start-program");
         try
         {
             string cmd = new String(Value.AsString(cmdline.car));

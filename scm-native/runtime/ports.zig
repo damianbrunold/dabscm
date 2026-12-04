@@ -51,6 +51,11 @@ pub const Port = struct {
     tag: u8 = 0,
     /// socket ports: the connection
     conn: ?*@import("net.zig").Conn = null,
+    /// a pipe to a child process: writes may wait (a full pipe), so they
+    /// let the collector run meanwhile; failed: a write failed (the reader
+    /// has ended)
+    pipe: bool = false,
+    failed: bool = false,
     /// guards output (threads may write to one port)
     lock: std.Io.Mutex = .init,
     /// text file output: the encoding the buffered UTF-8 is written in, a
@@ -181,6 +186,15 @@ pub const Port = struct {
         return p.in.items[p.pos];
     }
 
+    /// What there is to read, waiting for one read at most: the bytes
+    /// (consumed; valid until the next read), empty at the end
+    pub fn takeSome(p: *Port) []const u8 {
+        if (p.pos >= p.in.items.len and !p.fill(1)) return &.{};
+        const b = p.in.items[p.pos..];
+        p.pos = p.in.items.len;
+        return b;
+    }
+
     pub fn readByte(p: *Port) ?u8 {
         const b = p.peekByte() orelse return null;
         p.pos += 1;
@@ -274,6 +288,12 @@ pub const Port = struct {
 
     fn writeRaw(p: *Port, bytes: []const u8) void {
         const f = p.file orelse return;
+        if (p.pipe) {
+            os.blockingBegin();
+            defer os.blockingEnd();
+            if (!os.writeFile(f, bytes)) p.failed = true;
+            return;
+        }
         if (p.offset) |o| {
             _ = os.writeFileAt(f, bytes, o);
             p.offset = o + bytes.len;
@@ -495,6 +515,28 @@ pub const Source = struct {
     done: bool = false,
     /// bytes of buf read by sniff, not yet decoded
     sniffed: usize = 0,
+    /// a pipe: a read may wait, letting the collector run meanwhile
+    blocking: bool = false,
+
+    /// A source reading an open file, such as a pipe from a child process
+    /// (enc null: binary)
+    pub fn fromFile(f: os.File, enc: ?Encoding, blocking: bool) *Source {
+        const s = pa.create(Source) catch rt.oom();
+        s.* = .{
+            .file = f,
+            .buf = pa.alloc(u8, 65536) catch rt.oom(),
+            .dec = .{ .enc = enc, .strip_bom = false },
+            .blocking = blocking,
+        };
+        return s;
+    }
+
+    fn readFile(s: *Source) usize {
+        if (!s.blocking) return os.readSome(s.file, s.buf);
+        os.blockingBegin();
+        defer os.blockingEnd();
+        return os.readSome(s.file, s.buf);
+    }
 
     pub fn open(path: []const u8, enc: ?Encoding, strip_bom: bool, deflate: bool) ?*Source {
         const f = os.openRead(path) orelse return null;
@@ -521,7 +563,7 @@ pub const Source = struct {
     pub fn readMore(s: *Source, in: *std.ArrayList(u8)) bool {
         const before = in.items.len;
         while (!s.done and in.items.len == before) {
-            const got = if (s.sniffed > 0) s.sniffed else os.readSome(s.file, s.buf);
+            const got = if (s.sniffed > 0) s.sniffed else s.readFile();
             s.sniffed = 0;
             if (got == 0) {
                 s.done = true;

@@ -5,8 +5,9 @@ System info, environment variables, process execution
 ## Overview
 
 `(scm system)` is the interface to the operating system: running external
-programs (and capturing their output), environment variables, process inspection
-and control, simple option parsing, and parallel execution.
+programs (capturing their output, or talking to them through pipes, also as
+pipelines), environment variables, process inspection and control, simple
+option parsing, and parallel execution.
 
 ## Common uses
 
@@ -18,6 +19,22 @@ Run external commands:
 (run "ls" "-l")                           ;; run a program
 (run-program/capture (list "echo" "hi"))  ;; run, capturing stdout
 (sh "date" "+%Y")                         ;; => "2026\n"  (stdout as a string)
+```
+
+Pipes to a running program, its output line by line, and pipelines (`|`
+without a shell):
+
+```scheme
+(define p (start-program '("sort") '((stdin pipe) (stdout pipe))))
+(write-string "pear\napple\n" (process-stdin p))
+(close-port (process-stdin p))
+(read-line (process-stdout p))                    ;; => "apple"
+(process-wait p)                                  ;; => 0
+
+(call-with-process-lines '("journalctl" "-f")
+  (lambda (line) (display line) (newline)))
+
+(run-pipeline '(("ls" "/etc") ("grep" "conf") ("wc" "-l")))  ;; => (0 0 0)
 ```
 
 Environment and processes:
@@ -39,6 +56,25 @@ Environment and processes:
 
 
 ## Exports
+
+### `call-with-process-lines`
+
+```
+Syntax: (call-with-process-lines command proc [options])
+Library: (scm system)
+Description: Runs command, a command line as start-program takes it or a
+  list of them for a pipeline, and calls proc with each line of its
+  standard output as the line arrives, without the newline. Waits for
+  the program(s) and returns the exit code (of the last program of a
+  pipeline). options are those of start-program; stderr goes to the
+  terminal unless options say otherwise. If proc raises an error, the
+  programs are killed.
+Example:
+  (call-with-process-lines '("ls" "/") (lambda (l) (display l) (newline)))
+    => 0
+  (call-with-process-lines '(("journalctl" "-f") ("grep" "sshd"))
+                           (lambda (l) (log-info l)))
+```
 
 ### `current-pid`
 
@@ -206,6 +242,41 @@ Example:
   (process-pid p) => 12345
 ```
 
+### `process-stderr`
+
+```
+Syntax: (process-stderr process)
+Library: (scm system)
+Description: Returns the input port onto the standard error of a process started by start-program with 'stderr 'pipe, or #f without it (see process-stdout). Read stdout and stderr on separate threads: a process whose unread pipe is full waits.
+Example:
+  (define p (start-program '("ls" "/none") '((stderr pipe))))
+  (read-line (process-stderr p)) => "ls: cannot access '/none': ..."
+```
+
+### `process-stdin`
+
+```
+Syntax: (process-stdin process)
+Library: (scm system)
+Description: Returns the output port onto the standard input of a process started by start-program with 'stdin 'pipe, or #f without it: a UTF-8 text port, or a binary port with 'binary #t (or 'binary with a list of stream names that holds it). Output is buffered: flush the port for the process to see it, close it to end the input.
+Example:
+  (define p (start-program '("sort") '((stdin pipe) (stdout pipe))))
+  (write-string "b\na\n" (process-stdin p))
+  (close-port (process-stdin p))
+  (read-line (process-stdout p)) => "a"
+```
+
+### `process-stdout`
+
+```
+Syntax: (process-stdout process)
+Library: (scm system)
+Description: Returns the input port onto the standard output of a process started by start-program with 'stdout 'pipe, or #f without it: a UTF-8 text port, or a binary port with 'binary #t (or 'binary with a list of stream names that holds it). It reaches its end when the process closes its output, usually when it exits.
+Example:
+  (define p (start-program '("echo" "hi") '((stdout pipe))))
+  (read-line (process-stdout p)) => "hi"
+```
+
 ### `process-wait`
 
 ```
@@ -281,6 +352,19 @@ Description: Runs fn in parallel over each element of values using one thread pe
   (not SRFI 18's uncaught-exception wrapper), so the error keeps its message.
 Example:
   (run-parallel (lambda (x) (* x x)) '(1 2 3 4)) => (1 4 9 16)
+```
+
+### `run-pipeline`
+
+```
+Syntax: (run-pipeline commands [options])
+Library: (scm system)
+Description: Runs commands as a pipeline (see start-pipeline), waits for
+  all of its programs and returns their exit codes as a list, in order.
+  Without 'stdout the output of the last program goes to the terminal.
+Example:
+  (run-pipeline '(("ls" "/etc") ("grep" "conf") ("wc" "-l")))
+  ;; prints the count => (0 0 0)
 ```
 
 ### `run-program`
@@ -375,12 +459,32 @@ Example:
   (sleep 1.5)
 ```
 
+### `start-pipeline`
+
+```
+Syntax: (start-pipeline commands [options])
+Library: (scm system)
+Description: Starts the programs of commands, a list of command lines as
+  start-program takes them, as a pipeline: the standard output of each
+  goes to the standard input of the next, as with | in a shell. Returns
+  the process handles, in order. options are those of start-program:
+  'stdin and 'stdin-file apply to the first program, 'stdout to the last
+  ('stdout 'pipe: read the pipeline's output from process-stdout of the
+  last handle), the others ('stderr, 'work-dir, 'env, ...) to every
+  program. Threads of this process copy the data between the programs.
+Example:
+  (define ps (start-pipeline '(("printf" "b\na\n") ("sort"))
+                             '((stdout pipe))))
+  (read-line (process-stdout (car (reverse ps)))) => "a"
+  (map process-wait ps) => (0 0)
+```
+
 ### `start-program`
 
 ```
 Syntax: (start-program cmd-and-args [options])
 Library: (scm system)
-Description: Starts an external program without waiting for it to finish and returns a process handle (a native value). cmd-and-args is a list (program arg1 arg2 ...). options is an alist with optional keys: 'work-dir <path>, 'log-file <path> (redirects stdout+stderr to this file), 'env <alist of (name value) string pairs added to the child environment>, 'stdin <string> (the text the program reads; else a private stdin with nothing to read), 'stdin-file <path>, 'stdout <path>, 'stderr <path>, 'stderr 'stdout (stderr goes where stdout goes), 'append #t (the files are appended to), 'new-group #t (the program runs in a process group of its own, so that Ctrl+C at the terminal does not reach it; on Windows the program ignores Ctrl+C; the JVM cannot do this on Windows). Use process-pid, process-kill, process-wait, process-alive? on the handle.
+Description: Starts an external program without waiting for it to finish and returns a process handle (a native value). cmd-and-args is a list (program arg1 arg2 ...). options is an alist with optional keys: 'work-dir <path>, 'log-file <path> (redirects stdout+stderr to this file), 'env <alist of (name value) string pairs added to the child environment>, 'stdin <string> (the text the program reads; else a private stdin with nothing to read), 'stdin-file <path>, 'stdout <path>, 'stderr <path>, 'stderr 'stdout (stderr goes where stdout goes), 'stdin 'pipe, 'stdout 'pipe, 'stderr 'pipe (a pipe the parent writes or reads through the ports of process-stdin, process-stdout and process-stderr; UTF-8 text ports, binary ports with 'binary #t or 'binary with a list of the stream names, e.g. '(stdout)), 'append #t (the files are appended to), 'new-group #t (the program runs in a process group of its own, so that Ctrl+C at the terminal does not reach it; on Windows the program ignores Ctrl+C; the JVM cannot do this on Windows). Use process-pid, process-kill, process-wait, process-alive? on the handle.
 Example:
   (define p (start-program '("sleep" "30")))
   (process-kill p)

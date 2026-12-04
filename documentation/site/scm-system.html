@@ -23,46 +23,52 @@
 
 <nav class="toc">
   <h2>Bindings</h2>
-  <a href="#e0" data-name="current-pid">current-pid</a>
-  <a href="#e1" data-name="env-list">env-list</a>
-  <a href="#e2" data-name="get-bytes">get-bytes</a>
-  <a href="#e3" data-name="get-environment-variable">get-environment-variable</a>
-  <a href="#e4" data-name="getopt">getopt</a>
-  <a href="#e5" data-name="kill">kill</a>
-  <a href="#e6" data-name="modules">modules</a>
-  <a href="#e7" data-name="parent-pid">parent-pid</a>
-  <a href="#e8" data-name="pgrep">pgrep</a>
-  <a href="#e9" data-name="pkill">pkill</a>
-  <a href="#e10" data-name="process-alive?">process-alive?</a>
-  <a href="#e11" data-name="process-kill">process-kill</a>
-  <a href="#e12" data-name="process-kill-on-exit">process-kill-on-exit</a>
-  <a href="#e13" data-name="process-pid">process-pid</a>
-  <a href="#e14" data-name="process-wait">process-wait</a>
-  <a href="#e15" data-name="ps">ps</a>
-  <a href="#e16" data-name="ps-info">ps-info</a>
-  <a href="#e17" data-name="run">run</a>
-  <a href="#e18" data-name="run!">run!</a>
-  <a href="#e19" data-name="run-parallel">run-parallel</a>
-  <a href="#e20" data-name="run-program">run-program</a>
-  <a href="#e21" data-name="run-program/capture">run-program/capture</a>
-  <a href="#e22" data-name="run?">run?</a>
-  <a href="#e23" data-name="set-interrupt-handler!">set-interrupt-handler!</a>
-  <a href="#e24" data-name="sh">sh</a>
-  <a href="#e25" data-name="sh-lines">sh-lines</a>
-  <a href="#e26" data-name="shell-quote">shell-quote</a>
-  <a href="#e27" data-name="sleep">sleep</a>
-  <a href="#e28" data-name="start-program">start-program</a>
-  <a href="#e29" data-name="sys-machine-name">sys-machine-name</a>
-  <a href="#e30" data-name="sys-num-cpu-cores">sys-num-cpu-cores</a>
-  <a href="#e31" data-name="sys-os-version">sys-os-version</a>
-  <a href="#e32" data-name="sys-platform">sys-platform</a>
-  <a href="#e33" data-name="sys-scm-command">sys-scm-command</a>
-  <a href="#e34" data-name="sys-scm-technology">sys-scm-technology</a>
-  <a href="#e35" data-name="sys-scm-version">sys-scm-version</a>
-  <a href="#e36" data-name="sys-user-name">sys-user-name</a>
-  <a href="#e37" data-name="take-interrupt!">take-interrupt!</a>
-  <a href="#e38" data-name="uuidgen">uuidgen</a>
-  <a href="#e39" data-name="watch">watch</a>
+  <a href="#e0" data-name="call-with-process-lines">call-with-process-lines</a>
+  <a href="#e1" data-name="current-pid">current-pid</a>
+  <a href="#e2" data-name="env-list">env-list</a>
+  <a href="#e3" data-name="get-bytes">get-bytes</a>
+  <a href="#e4" data-name="get-environment-variable">get-environment-variable</a>
+  <a href="#e5" data-name="getopt">getopt</a>
+  <a href="#e6" data-name="kill">kill</a>
+  <a href="#e7" data-name="modules">modules</a>
+  <a href="#e8" data-name="parent-pid">parent-pid</a>
+  <a href="#e9" data-name="pgrep">pgrep</a>
+  <a href="#e10" data-name="pkill">pkill</a>
+  <a href="#e11" data-name="process-alive?">process-alive?</a>
+  <a href="#e12" data-name="process-kill">process-kill</a>
+  <a href="#e13" data-name="process-kill-on-exit">process-kill-on-exit</a>
+  <a href="#e14" data-name="process-pid">process-pid</a>
+  <a href="#e15" data-name="process-stderr">process-stderr</a>
+  <a href="#e16" data-name="process-stdin">process-stdin</a>
+  <a href="#e17" data-name="process-stdout">process-stdout</a>
+  <a href="#e18" data-name="process-wait">process-wait</a>
+  <a href="#e19" data-name="ps">ps</a>
+  <a href="#e20" data-name="ps-info">ps-info</a>
+  <a href="#e21" data-name="run">run</a>
+  <a href="#e22" data-name="run!">run!</a>
+  <a href="#e23" data-name="run-parallel">run-parallel</a>
+  <a href="#e24" data-name="run-pipeline">run-pipeline</a>
+  <a href="#e25" data-name="run-program">run-program</a>
+  <a href="#e26" data-name="run-program/capture">run-program/capture</a>
+  <a href="#e27" data-name="run?">run?</a>
+  <a href="#e28" data-name="set-interrupt-handler!">set-interrupt-handler!</a>
+  <a href="#e29" data-name="sh">sh</a>
+  <a href="#e30" data-name="sh-lines">sh-lines</a>
+  <a href="#e31" data-name="shell-quote">shell-quote</a>
+  <a href="#e32" data-name="sleep">sleep</a>
+  <a href="#e33" data-name="start-pipeline">start-pipeline</a>
+  <a href="#e34" data-name="start-program">start-program</a>
+  <a href="#e35" data-name="sys-machine-name">sys-machine-name</a>
+  <a href="#e36" data-name="sys-num-cpu-cores">sys-num-cpu-cores</a>
+  <a href="#e37" data-name="sys-os-version">sys-os-version</a>
+  <a href="#e38" data-name="sys-platform">sys-platform</a>
+  <a href="#e39" data-name="sys-scm-command">sys-scm-command</a>
+  <a href="#e40" data-name="sys-scm-technology">sys-scm-technology</a>
+  <a href="#e41" data-name="sys-scm-version">sys-scm-version</a>
+  <a href="#e42" data-name="sys-user-name">sys-user-name</a>
+  <a href="#e43" data-name="take-interrupt!">take-interrupt!</a>
+  <a href="#e44" data-name="uuidgen">uuidgen</a>
+  <a href="#e45" data-name="watch">watch</a>
 </nav>
 
 <main>
@@ -80,7 +86,7 @@
 <p class="lib-tutorials">Tutorials: <a href="tutorial-techniques-11-concurrency.html">Concurrency</a>, <a href="tutorial-techniques-12-system.html">The system: programs, environment, platform</a>, <a href="tutorial-scm-system.html">(scm system) and (scm sysadmin): processes and the system</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
-<p><a class="xref" href="scm-system.html"><code>(scm system)</code></a> is the interface to the operating system: running external programs (and capturing their output), environment variables, process inspection and control, simple option parsing, and parallel execution.</p>
+<p><a class="xref" href="scm-system.html"><code>(scm system)</code></a> is the interface to the operating system: running external programs (capturing their output, or talking to them through pipes, also as pipelines), environment variables, process inspection and control, simple option parsing, and parallel execution.</p>
 <h2>Common uses</h2>
 <p>Run external commands:</p>
 <pre><code class="language-scheme">(import (scm system))
@@ -88,18 +94,46 @@
 (run "ls" "-l")                           ;; run a program
 (run-program/capture (list "echo" "hi"))  ;; run, capturing stdout
 (sh "date" "+%Y")                         ;; =&gt; "2026\n"  (stdout as a string)</code></pre>
+<p>Pipes to a running program, its output line by line, and pipelines (<code>|</code> without a shell):</p>
+<pre><code class="language-scheme">(define p (start-program '("sort") '((stdin pipe) (stdout pipe))))
+(write-string "pear\napple\n" (process-stdin p))
+(close-port (process-stdin p))
+(read-line (process-stdout p))                    ;; =&gt; "apple"
+(process-wait p)                                  ;; =&gt; 0
+
+(call-with-process-lines '("journalctl" "-f")
+  (lambda (line) (display line) (newline)))
+
+(run-pipeline '(("ls" "/etc") ("grep" "conf") ("wc" "-l")))  ;; =&gt; (0 0 0)</code></pre>
 <p>Environment and processes:</p>
 <pre><code class="language-scheme">(get-environment-variable "HOME")
 (env-list)            ;; all environment variables
 (ps)                  ;; process list</code></pre>
-<p><a class="xref" href="#e19"><code>run-parallel</code></a> maps a procedure over inputs using threads:</p>
+<p><a class="xref" href="#e23"><code>run-parallel</code></a> maps a procedure over inputs using threads:</p>
 <pre><code class="language-scheme">(run-parallel (lambda (x) (* x x)) '(1 2 3 4))   ;; =&gt; (1 4 9 16)</code></pre>
-<p><a class="xref" href="#e4"><code>getopt</code></a> parses command-line option lists; see also the higher-level <a class="xref" href="scm-args.html"><code>(scm args)</code></a>.</p>
+<p><a class="xref" href="#e5"><code>getopt</code></a> parses command-line option lists; see also the higher-level <a class="xref" href="scm-args.html"><code>(scm args)</code></a>.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">40 bindings</p>
+<p class="export-count">46 bindings</p>
 
-<div class="entry" id="e0" data-name="current-pid">
+<div class="entry" id="e0" data-name="call-with-process-lines">
+  <div class="entry-name">call-with-process-lines</div>
+  <pre class="entry-doc">Syntax: (call-with-process-lines command proc [options])
+Library: (scm system)
+Description: Runs command, a command line as start-program takes it or a
+  list of them for a pipeline, and calls proc with each line of its
+  standard output as the line arrives, without the newline. Waits for
+  the program(s) and returns the exit code (of the last program of a
+  pipeline). options are those of start-program; stderr goes to the
+  terminal unless options say otherwise. If proc raises an error, the
+  programs are killed.
+Example:
+  (call-with-process-lines '("ls" "/") (lambda (l) (display l) (newline)))
+    =&gt; 0
+  (call-with-process-lines '(("journalctl" "-f") ("grep" "sshd"))
+                           (lambda (l) (log-info l)))</pre>
+</div>
+<div class="entry" id="e1" data-name="current-pid">
   <div class="entry-name">current-pid</div>
   <pre class="entry-doc">Syntax: (current-pid)
 Library: (scm system)
@@ -107,7 +141,7 @@ Description: Returns the OS process id of the current Scheme process.
 Example:
   (current-pid) =&gt; 12345</pre>
 </div>
-<div class="entry" id="e1" data-name="env-list">
+<div class="entry" id="e2" data-name="env-list">
   <div class="entry-name">env-list</div>
   <pre class="entry-doc">Syntax: (env-list)
 Library: (scm system)
@@ -116,7 +150,7 @@ Description: Returns an alist of all environment variables as (name . value)
 Example:
   (env-list) =&gt; (("PATH" . "/usr/bin") ...)</pre>
 </div>
-<div class="entry" id="e2" data-name="get-bytes">
+<div class="entry" id="e3" data-name="get-bytes">
   <div class="entry-name">get-bytes</div>
   <pre class="entry-doc">Syntax: (get-bytes obj [encoding])
 Library: (scm core)
@@ -127,7 +161,7 @@ Example:
   (get-bytes "hello")
   (get-bytes "hello" "latin-1")</pre>
 </div>
-<div class="entry" id="e3" data-name="get-environment-variable">
+<div class="entry" id="e4" data-name="get-environment-variable">
   <div class="entry-name">get-environment-variable</div>
   <pre class="entry-doc">Syntax: (get-environment-variable name)
 Library: (scm system) (scheme process-context) (srfi 98)
@@ -136,7 +170,7 @@ Example:
   (get-environment-variable "HOME") =&gt; "/home/user"
   (get-environment-variable "UNDEFINED_VAR") =&gt; #f</pre>
 </div>
-<div class="entry" id="e4" data-name="getopt">
+<div class="entry" id="e5" data-name="getopt">
   <div class="entry-name">getopt</div>
   <pre class="entry-doc">Syntax: (getopt argv spec)
 Library: (scm system)
@@ -155,7 +189,7 @@ Example:
             ("name"    #\n #t "anon")))
   =&gt; ((("verbose" . #t) ("name" . "foo")) . ("a" "b"))</pre>
 </div>
-<div class="entry" id="e5" data-name="kill">
+<div class="entry" id="e6" data-name="kill">
   <div class="entry-name">kill</div>
   <pre class="entry-doc">Syntax: (kill pid [force?])
 Library: (scm system)
@@ -168,11 +202,11 @@ Example:
   (kill 12345)        ; graceful
   (kill 12345 #t)     ; force</pre>
 </div>
-<div class="entry" id="e6" data-name="modules">
+<div class="entry" id="e7" data-name="modules">
   <div class="entry-name">modules</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e7" data-name="parent-pid">
+<div class="entry" id="e8" data-name="parent-pid">
   <div class="entry-name">parent-pid</div>
   <pre class="entry-doc">Syntax: (parent-pid)
 Library: (scm system)
@@ -181,7 +215,7 @@ Description: Returns the OS process id of the parent of the current
 Example:
   (parent-pid) =&gt; 12340</pre>
 </div>
-<div class="entry" id="e8" data-name="pgrep">
+<div class="entry" id="e9" data-name="pgrep">
   <div class="entry-name">pgrep</div>
   <pre class="entry-doc">Syntax: (pgrep pattern [full?])
 Library: (scm system)
@@ -192,7 +226,7 @@ Description: Returns a list of pids whose command matches the substring
 Example:
   (pgrep "java") =&gt; (1234 5678)</pre>
 </div>
-<div class="entry" id="e9" data-name="pkill">
+<div class="entry" id="e10" data-name="pkill">
   <div class="entry-name">pkill</div>
   <pre class="entry-doc">Syntax: (pkill pattern [force? [full?]])
 Library: (scm system)
@@ -205,7 +239,7 @@ Description: Sends a termination request to every process whose command
 Example:
   (pkill "sleep") =&gt; 2</pre>
 </div>
-<div class="entry" id="e10" data-name="process-alive?">
+<div class="entry" id="e11" data-name="process-alive?">
   <div class="entry-name">process-alive?</div>
   <pre class="entry-doc">Syntax: (process-alive? handle)
 Library: (scm system)
@@ -213,7 +247,7 @@ Description: Returns #t if the process started by start-program is still running
 Example:
   (process-alive? p) =&gt; #t</pre>
 </div>
-<div class="entry" id="e11" data-name="process-kill">
+<div class="entry" id="e12" data-name="process-kill">
   <div class="entry-name">process-kill</div>
   <pre class="entry-doc">Syntax: (process-kill handle [force?])
 Library: (scm system)
@@ -222,7 +256,7 @@ Example:
   (process-kill p)        ; graceful where supported
   (process-kill p #t)     ; force</pre>
 </div>
-<div class="entry" id="e12" data-name="process-kill-on-exit">
+<div class="entry" id="e13" data-name="process-kill-on-exit">
   <div class="entry-name">process-kill-on-exit</div>
   <pre class="entry-doc">Syntax: (process-kill-on-exit handle)
 Library: (scm system)
@@ -231,7 +265,7 @@ Example:
   (define p (start-program '("scm" "server.scm")))
   (process-kill-on-exit p)</pre>
 </div>
-<div class="entry" id="e13" data-name="process-pid">
+<div class="entry" id="e14" data-name="process-pid">
   <div class="entry-name">process-pid</div>
   <pre class="entry-doc">Syntax: (process-pid handle)
 Library: (scm system)
@@ -239,7 +273,36 @@ Description: Returns the OS process id of a process handle returned by start-pro
 Example:
   (process-pid p) =&gt; 12345</pre>
 </div>
-<div class="entry" id="e14" data-name="process-wait">
+<div class="entry" id="e15" data-name="process-stderr">
+  <div class="entry-name">process-stderr</div>
+  <pre class="entry-doc">Syntax: (process-stderr process)
+Library: (scm system)
+Description: Returns the input port onto the standard error of a process started by start-program with 'stderr 'pipe, or #f without it (see process-stdout). Read stdout and stderr on separate threads: a process whose unread pipe is full waits.
+Example:
+  (define p (start-program '("ls" "/none") '((stderr pipe))))
+  (read-line (process-stderr p)) =&gt; "ls: cannot access '/none': ..."</pre>
+</div>
+<div class="entry" id="e16" data-name="process-stdin">
+  <div class="entry-name">process-stdin</div>
+  <pre class="entry-doc">Syntax: (process-stdin process)
+Library: (scm system)
+Description: Returns the output port onto the standard input of a process started by start-program with 'stdin 'pipe, or #f without it: a UTF-8 text port, or a binary port with 'binary #t (or 'binary with a list of stream names that holds it). Output is buffered: flush the port for the process to see it, close it to end the input.
+Example:
+  (define p (start-program '("sort") '((stdin pipe) (stdout pipe))))
+  (write-string "b\na\n" (process-stdin p))
+  (close-port (process-stdin p))
+  (read-line (process-stdout p)) =&gt; "a"</pre>
+</div>
+<div class="entry" id="e17" data-name="process-stdout">
+  <div class="entry-name">process-stdout</div>
+  <pre class="entry-doc">Syntax: (process-stdout process)
+Library: (scm system)
+Description: Returns the input port onto the standard output of a process started by start-program with 'stdout 'pipe, or #f without it: a UTF-8 text port, or a binary port with 'binary #t (or 'binary with a list of stream names that holds it). It reaches its end when the process closes its output, usually when it exits.
+Example:
+  (define p (start-program '("echo" "hi") '((stdout pipe))))
+  (read-line (process-stdout p)) =&gt; "hi"</pre>
+</div>
+<div class="entry" id="e18" data-name="process-wait">
   <div class="entry-name">process-wait</div>
   <pre class="entry-doc">Syntax: (process-wait handle [timeout-ms])
 Library: (scm system)
@@ -248,7 +311,7 @@ Example:
   (process-wait p)            =&gt; 0
   (process-wait p 5000)       =&gt; 0 or #f</pre>
 </div>
-<div class="entry" id="e15" data-name="ps">
+<div class="entry" id="e19" data-name="ps">
   <div class="entry-name">ps</div>
   <pre class="entry-doc">Syntax: (ps)
 Library: (scm system)
@@ -265,7 +328,7 @@ Description: Returns a list of alists describing the processes currently
 Example:
   (length (ps)) =&gt; 312</pre>
 </div>
-<div class="entry" id="e16" data-name="ps-info">
+<div class="entry" id="e20" data-name="ps-info">
   <div class="entry-name">ps-info</div>
   <pre class="entry-doc">Syntax: (ps-info pid)
 Library: (scm system)
@@ -275,7 +338,7 @@ Description: Returns an alist describing the process with the given pid,
 Example:
   (cdr (assq 'command (ps-info (current-pid)))) =&gt; "scm"</pre>
 </div>
-<div class="entry" id="e17" data-name="run">
+<div class="entry" id="e21" data-name="run">
   <div class="entry-name">run</div>
   <pre class="entry-doc">Syntax: (run prog arg ...)
 Library: (scm system)
@@ -284,7 +347,7 @@ Description: Varargs wrapper around run-program. Runs the external program
 Example:
   (run "echo" "hello") =&gt; 0</pre>
 </div>
-<div class="entry" id="e18" data-name="run!">
+<div class="entry" id="e22" data-name="run!">
   <div class="entry-name">run!</div>
   <pre class="entry-doc">Syntax: (run! prog arg ...)
 Library: (scm system)
@@ -293,7 +356,7 @@ Description: Like run, but raises an error when the program exits non-zero
 Example:
   (run! "true") =&gt; 0</pre>
 </div>
-<div class="entry" id="e19" data-name="run-parallel">
+<div class="entry" id="e23" data-name="run-parallel">
   <div class="entry-name">run-parallel</div>
   <pre class="entry-doc">Syntax: (run-parallel fn values)
 Library: (scm system)
@@ -304,7 +367,18 @@ Description: Runs fn in parallel over each element of values using one thread pe
 Example:
   (run-parallel (lambda (x) (* x x)) '(1 2 3 4)) =&gt; (1 4 9 16)</pre>
 </div>
-<div class="entry" id="e20" data-name="run-program">
+<div class="entry" id="e24" data-name="run-pipeline">
+  <div class="entry-name">run-pipeline</div>
+  <pre class="entry-doc">Syntax: (run-pipeline commands [options])
+Library: (scm system)
+Description: Runs commands as a pipeline (see start-pipeline), waits for
+  all of its programs and returns their exit codes as a list, in order.
+  Without 'stdout the output of the last program goes to the terminal.
+Example:
+  (run-pipeline '(("ls" "/etc") ("grep" "conf") ("wc" "-l")))
+  ;; prints the count =&gt; (0 0 0)</pre>
+</div>
+<div class="entry" id="e25" data-name="run-program">
   <div class="entry-name">run-program</div>
   <pre class="entry-doc">Syntax: (run-program cmd [options])
 Library: (scm system)
@@ -312,7 +386,7 @@ Description: Executes the external program specified as a list (program arg1 arg
 Example:
   (run-program '("echo" "hello")) =&gt; 0</pre>
 </div>
-<div class="entry" id="e21" data-name="run-program/capture">
+<div class="entry" id="e26" data-name="run-program/capture">
   <div class="entry-name">run-program/capture</div>
   <pre class="entry-doc">Syntax: (run-program/capture cmd [options])
 Library: (scm system)
@@ -320,7 +394,7 @@ Description: Executes the external program specified as a list (program arg1 arg
 Example:
   (run-program/capture '("echo" "hello")) =&gt; (0 "hello\n" "")</pre>
 </div>
-<div class="entry" id="e22" data-name="run?">
+<div class="entry" id="e27" data-name="run?">
   <div class="entry-name">run?</div>
   <pre class="entry-doc">Syntax: (run? prog arg ...)
 Library: (scm system)
@@ -329,7 +403,7 @@ Description: Returns #t when the program exits with status 0, #f otherwise.
 Example:
   (run? "test" "-f" "/etc/hosts") =&gt; #t</pre>
 </div>
-<div class="entry" id="e23" data-name="set-interrupt-handler!">
+<div class="entry" id="e28" data-name="set-interrupt-handler!">
   <div class="entry-name">set-interrupt-handler!</div>
   <pre class="entry-doc">Syntax: (set-interrupt-handler! mode)
 Library: (scm system)
@@ -342,7 +416,7 @@ Example:
   (run-program '("sleep" "10"))     ; Ctrl+C ends sleep, not the caller
   (set-interrupt-handler! 'default) =&gt; ignore</pre>
 </div>
-<div class="entry" id="e24" data-name="sh">
+<div class="entry" id="e29" data-name="sh">
   <div class="entry-name">sh</div>
   <pre class="entry-doc">Syntax: (sh prog arg ...)
 Library: (scm system)
@@ -351,7 +425,7 @@ Description: Runs the program and returns its captured stdout as a string.
 Example:
   (sh "date" "+%Y") =&gt; "2026\n"</pre>
 </div>
-<div class="entry" id="e25" data-name="sh-lines">
+<div class="entry" id="e30" data-name="sh-lines">
   <div class="entry-name">sh-lines</div>
   <pre class="entry-doc">Syntax: (sh-lines prog arg ...)
 Library: (scm system)
@@ -360,7 +434,7 @@ Description: Like sh but returns stdout split into a list of lines
 Example:
   (sh-lines "ls" "/tmp") =&gt; ("file1" "file2")</pre>
 </div>
-<div class="entry" id="e26" data-name="shell-quote">
+<div class="entry" id="e31" data-name="shell-quote">
   <div class="entry-name">shell-quote</div>
   <pre class="entry-doc">Syntax: (shell-quote s)
 Library: (scm system)
@@ -370,7 +444,7 @@ Description: Returns s quoted such that it can be safely passed as a single
 Example:
   (shell-quote "it's fine") =&gt; "'it'\\''s fine'"</pre>
 </div>
-<div class="entry" id="e27" data-name="sleep">
+<div class="entry" id="e32" data-name="sleep">
   <div class="entry-name">sleep</div>
   <pre class="entry-doc">Syntax: (sleep seconds)
 Library: (scm system)
@@ -380,17 +454,35 @@ Description: Pauses the current thread for the given number of seconds
 Example:
   (sleep 1.5)</pre>
 </div>
-<div class="entry" id="e28" data-name="start-program">
+<div class="entry" id="e33" data-name="start-pipeline">
+  <div class="entry-name">start-pipeline</div>
+  <pre class="entry-doc">Syntax: (start-pipeline commands [options])
+Library: (scm system)
+Description: Starts the programs of commands, a list of command lines as
+  start-program takes them, as a pipeline: the standard output of each
+  goes to the standard input of the next, as with | in a shell. Returns
+  the process handles, in order. options are those of start-program:
+  'stdin and 'stdin-file apply to the first program, 'stdout to the last
+  ('stdout 'pipe: read the pipeline's output from process-stdout of the
+  last handle), the others ('stderr, 'work-dir, 'env, ...) to every
+  program. Threads of this process copy the data between the programs.
+Example:
+  (define ps (start-pipeline '(("printf" "b\na\n") ("sort"))
+                             '((stdout pipe))))
+  (read-line (process-stdout (car (reverse ps)))) =&gt; "a"
+  (map process-wait ps) =&gt; (0 0)</pre>
+</div>
+<div class="entry" id="e34" data-name="start-program">
   <div class="entry-name">start-program</div>
   <pre class="entry-doc">Syntax: (start-program cmd-and-args [options])
 Library: (scm system)
-Description: Starts an external program without waiting for it to finish and returns a process handle (a native value). cmd-and-args is a list (program arg1 arg2 ...). options is an alist with optional keys: 'work-dir &lt;path&gt;, 'log-file &lt;path&gt; (redirects stdout+stderr to this file), 'env &lt;alist of (name value) string pairs added to the child environment&gt;, 'stdin &lt;string&gt; (the text the program reads; else a private stdin with nothing to read), 'stdin-file &lt;path&gt;, 'stdout &lt;path&gt;, 'stderr &lt;path&gt;, 'stderr 'stdout (stderr goes where stdout goes), 'append #t (the files are appended to), 'new-group #t (the program runs in a process group of its own, so that Ctrl+C at the terminal does not reach it; on Windows the program ignores Ctrl+C; the JVM cannot do this on Windows). Use process-pid, process-kill, process-wait, process-alive? on the handle.
+Description: Starts an external program without waiting for it to finish and returns a process handle (a native value). cmd-and-args is a list (program arg1 arg2 ...). options is an alist with optional keys: 'work-dir &lt;path&gt;, 'log-file &lt;path&gt; (redirects stdout+stderr to this file), 'env &lt;alist of (name value) string pairs added to the child environment&gt;, 'stdin &lt;string&gt; (the text the program reads; else a private stdin with nothing to read), 'stdin-file &lt;path&gt;, 'stdout &lt;path&gt;, 'stderr &lt;path&gt;, 'stderr 'stdout (stderr goes where stdout goes), 'stdin 'pipe, 'stdout 'pipe, 'stderr 'pipe (a pipe the parent writes or reads through the ports of process-stdin, process-stdout and process-stderr; UTF-8 text ports, binary ports with 'binary #t or 'binary with a list of the stream names, e.g. '(stdout)), 'append #t (the files are appended to), 'new-group #t (the program runs in a process group of its own, so that Ctrl+C at the terminal does not reach it; on Windows the program ignores Ctrl+C; the JVM cannot do this on Windows). Use process-pid, process-kill, process-wait, process-alive? on the handle.
 Example:
   (define p (start-program '("sleep" "30")))
   (process-kill p)
   (process-wait p)</pre>
 </div>
-<div class="entry" id="e29" data-name="sys-machine-name">
+<div class="entry" id="e35" data-name="sys-machine-name">
   <div class="entry-name">sys-machine-name</div>
   <pre class="entry-doc">Syntax: (sys-machine-name)
 Library: (scm system)
@@ -398,7 +490,7 @@ Description: Returns the hostname of the current machine as a string.
 Example:
   (sys-machine-name) =&gt; "myhost"</pre>
 </div>
-<div class="entry" id="e30" data-name="sys-num-cpu-cores">
+<div class="entry" id="e36" data-name="sys-num-cpu-cores">
   <div class="entry-name">sys-num-cpu-cores</div>
   <pre class="entry-doc">Syntax: (sys-num-cpu-cores)
 Library: (scm system)
@@ -406,7 +498,7 @@ Description: Returns the number of logical CPU cores available to the current pr
 Example:
   (sys-num-cpu-cores) =&gt; 8</pre>
 </div>
-<div class="entry" id="e31" data-name="sys-os-version">
+<div class="entry" id="e37" data-name="sys-os-version">
   <div class="entry-name">sys-os-version</div>
   <pre class="entry-doc">Syntax: (sys-os-version)
 Library: (scm system)
@@ -414,7 +506,7 @@ Description: Returns a list describing the operating system: (platform version-s
 Example:
   (sys-os-version) =&gt; (linux "Unix 5.15.0.0" 5 15 "")</pre>
 </div>
-<div class="entry" id="e32" data-name="sys-platform">
+<div class="entry" id="e38" data-name="sys-platform">
   <div class="entry-name">sys-platform</div>
   <pre class="entry-doc">Syntax: (sys-platform)
 Library: (scm system)
@@ -422,7 +514,7 @@ Description: Returns a symbol identifying the current operating system platform:
 Example:
   (sys-platform) =&gt; linux</pre>
 </div>
-<div class="entry" id="e33" data-name="sys-scm-command">
+<div class="entry" id="e39" data-name="sys-scm-command">
   <div class="entry-name">sys-scm-command</div>
   <pre class="entry-doc">Syntax: (sys-scm-command)
 Library: (scm system)
@@ -431,7 +523,7 @@ Example:
   (sys-scm-command) =&gt; ("/usr/lib/jvm/java-21/bin/java" "-jar" "/opt/dabscm/scm.jar")
   (run-program (append (sys-scm-command) (list "build.scm")))</pre>
 </div>
-<div class="entry" id="e34" data-name="sys-scm-technology">
+<div class="entry" id="e40" data-name="sys-scm-technology">
   <div class="entry-name">sys-scm-technology</div>
   <pre class="entry-doc">Syntax: (sys-scm-technology)
 Library: (scm system)
@@ -439,7 +531,7 @@ Description: Returns a symbol identifying the SCM implementation technology: csh
 Example:
   (sys-scm-technology) =&gt; java</pre>
 </div>
-<div class="entry" id="e35" data-name="sys-scm-version">
+<div class="entry" id="e41" data-name="sys-scm-version">
   <div class="entry-name">sys-scm-version</div>
   <pre class="entry-doc">Syntax: (sys-scm-version)
 Library: (scm system)
@@ -447,7 +539,7 @@ Description: Returns the SCM interpreter version as a string.
 Example:
   (sys-scm-version) =&gt; "0.0.1"</pre>
 </div>
-<div class="entry" id="e36" data-name="sys-user-name">
+<div class="entry" id="e42" data-name="sys-user-name">
   <div class="entry-name">sys-user-name</div>
   <pre class="entry-doc">Syntax: (sys-user-name)
 Library: (scm system)
@@ -455,7 +547,7 @@ Description: Returns the name of the currently logged-in user as a string.
 Example:
   (sys-user-name) =&gt; "alice"</pre>
 </div>
-<div class="entry" id="e37" data-name="take-interrupt!">
+<div class="entry" id="e43" data-name="take-interrupt!">
   <div class="entry-name">take-interrupt!</div>
   <pre class="entry-doc">Syntax: (take-interrupt!)
 Library: (scm system)
@@ -464,7 +556,7 @@ Description: Returns #t if an interrupt (Ctrl+C) was recorded since the last cal
 Example:
   (when (take-interrupt!) (display "^C"))</pre>
 </div>
-<div class="entry" id="e38" data-name="uuidgen">
+<div class="entry" id="e44" data-name="uuidgen">
   <div class="entry-name">uuidgen</div>
   <pre class="entry-doc">Syntax: (uuidgen)
 Library: (scm system)
@@ -474,7 +566,7 @@ Description: Returns a random RFC 4122 version 4 UUID as a string in
 Example:
   (uuidgen) =&gt; "e3b0c442-98fc-4c14-9afb-f4ca495991b9"</pre>
 </div>
-<div class="entry" id="e39" data-name="watch">
+<div class="entry" id="e45" data-name="watch">
   <div class="entry-name">watch</div>
   <pre class="entry-doc">Syntax: (watch thunk [option ...])
 Library: (scm system)

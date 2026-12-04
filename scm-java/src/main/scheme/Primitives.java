@@ -128,6 +128,7 @@ public class Primitives {
         bind(new PrimitiveCons());
         bind(new PrimitiveCopyDirectory());
         bind(new PrimitiveCopyFile());
+        bind(new PrimitiveCopyBinaryPort());
         bind(new PrimitiveCos());
         bind(new PrimitiveCrc32());
         bind(new PrimitiveImageDecodeRgba());
@@ -374,6 +375,9 @@ public class Primitives {
         bind(new PrimitiveProcessKillOnExit());
         bind(new PrimitiveProcessNanosecond());
         bind(new PrimitiveProcessPid());
+        bind(new PrimitiveProcessStderr());
+        bind(new PrimitiveProcessStdin());
+        bind(new PrimitiveProcessStdout());
         bind(new PrimitiveProcessWait());
         bind(new PrimitivePs());
         bind(new PrimitivePsInfo());

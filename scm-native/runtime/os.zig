@@ -740,6 +740,9 @@ pub const Proc = struct {
     code: i64 = 0,
     /// the thread writing 'stdin's text into the child's stdin
     feeder: ?std.Thread = null,
+    /// 'stdout 'pipe with 'stderr 'stdout: the read end of the one pipe
+    /// both go to
+    merged: ?File = null,
 };
 
 pub const Spawn = struct {
@@ -763,7 +766,56 @@ pub const Spawn = struct {
     /// a new process group ('new-group #t): Ctrl+C at the terminal does
     /// not reach the child
     new_group: bool = false,
+    /// pipes for the parent ('stdin 'pipe, 'stdout 'pipe, 'stderr 'pipe)
+    pipe_stdin: bool = false,
+    pipe_stdout: bool = false,
+    pipe_stderr: bool = false,
 };
+
+/// A pipe on POSIX: (read end, write end), both close-on-exec (a child gets
+/// an end only as one of its standard streams)
+fn makePipe() ?[2]File {
+    if (is_windows) return null;
+    var fds: [2]std.c.fd_t = undefined;
+    if (std.c.pipe(&fds) != 0) return null;
+    for (fds) |fd| _ = std.c.fcntl(fd, std.c.F.SETFD, @as(c_int, std.c.FD_CLOEXEC));
+    return .{ .{ .handle = fds[0], .flags = .{ .nonblocking = false } }, .{ .handle = fds[1], .flags = .{ .nonblocking = false } } };
+}
+
+/// Writing to a pipe whose reader has ended is an error (EPIPE), not
+/// SIGPIPE: a handler that does nothing, which, unlike ignoring the signal,
+/// children do not inherit (a program in a pipeline still ends quietly when
+/// the next one stops reading)
+var sigpipe_set = std.atomic.Value(bool).init(false);
+pub fn handleSigpipe() void {
+    if (is_windows or sigpipe_set.swap(true, .acq_rel)) return;
+    const S = struct {
+        fn nothing(_: std.posix.SIG) callconv(.c) void {}
+    };
+    var old: std.posix.Sigaction = undefined;
+    std.posix.sigaction(.PIPE, null, &old);
+    // ignored already (a socket was used): leave it
+    if (old.handler.handler == std.posix.SIG.IGN) return;
+    const act = std.posix.Sigaction{ .handler = .{ .handler = S.nothing }, .mask = std.posix.sigemptyset(), .flags = std.posix.SA.RESTART };
+    std.posix.sigaction(.PIPE, &act, null);
+}
+
+/// The parent's ends of a child's pipes ('stdin 'pipe, ...), taken from the
+/// process: their ports own them from now on
+pub const Pipes = struct { stdin: ?File, stdout: ?File, stderr: ?File };
+
+pub fn procTakePipes(p: *Proc) Pipes {
+    const r: Pipes = .{
+        .stdin = p.child.stdin,
+        .stdout = p.merged orelse p.child.stdout,
+        .stderr = if (p.merged != null) null else p.child.stderr,
+    };
+    p.child.stdin = null;
+    p.child.stdout = null;
+    p.child.stderr = null;
+    p.merged = null;
+    return r;
+}
 
 fn childEnv(extra: []const [2][]const u8) ?*std.process.Environ.Map {
     if (extra.len == 0) return null;
@@ -807,14 +859,16 @@ fn feed(f: File, text: []u8) void {
 var win_spawn_lock: std.Io.Mutex = .init;
 
 pub fn spawn(s: Spawn) ?*Proc {
-    var opened: [4]?File = .{ null, null, null, null };
+    var opened: [5]?File = .{ null, null, null, null, null };
     defer for (opened) |o| if (o) |f| f.close(io);
-    var in: std.process.SpawnOptions.StdIo = if (s.capture or s.stdin_text != null or !s.inherit_stdin) .pipe else .inherit;
+    var in: std.process.SpawnOptions.StdIo = if (s.capture or s.stdin_text != null or !s.inherit_stdin or s.pipe_stdin) .pipe else .inherit;
     if (s.stdin_file) |p| {
         opened[0] = std.Io.Dir.cwd().openFile(io, p, .{}) catch return null;
         in = .{ .file = opened[0].? };
     }
-    if (is_windows and !s.capture) return spawnWindows(s, in);
+    const piped = s.pipe_stdin or s.pipe_stdout or s.pipe_stderr;
+    if (piped) handleSigpipe();
+    if (is_windows and !s.capture and !piped) return spawnWindows(s, in);
     var out: std.process.SpawnOptions.StdIo = .inherit;
     var err: std.process.SpawnOptions.StdIo = .inherit;
     if (s.log_file) |lf| {
@@ -839,7 +893,25 @@ pub fn spawn(s: Spawn) ?*Proc {
         out = .pipe;
         err = .pipe;
     }
-    return startChild(s, in, out, err, false);
+    if (s.pipe_stdout) out = .pipe;
+    if (s.pipe_stderr) err = .pipe;
+    // stdout and stderr into one pipe ('stdout 'pipe, 'stderr 'stdout); on
+    // Windows stderr goes to ours
+    var merged: ?File = null;
+    if (s.pipe_stdout and s.stderr_to_stdout and !s.pipe_stderr and s.stderr_file == null) {
+        if (makePipe()) |ends| {
+            merged = ends[0];
+            opened[4] = ends[1];
+            out = .{ .file = ends[1] };
+            err = out;
+        } else err = .inherit;
+    }
+    const p = startChild(s, in, out, err, false) orelse {
+        if (merged) |m| m.close(io);
+        return null;
+    };
+    p.merged = merged;
+    return p;
 }
 
 /// Windows without capture: the output files are inheritable handles of our
@@ -924,7 +996,7 @@ fn startChild(
                 break :blk null;
             };
         }
-    } else if (!s.capture and !s.inherit_stdin) {
+    } else if (!s.capture and !s.inherit_stdin and !s.pipe_stdin) {
         // start-program: a private stdin with nothing to read
         if (p.child.stdin) |f| f.close(io);
         p.child.stdin = null;

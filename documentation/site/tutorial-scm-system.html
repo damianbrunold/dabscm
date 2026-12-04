@@ -78,6 +78,7 @@
   <a href="tutorial-scm-fs.html">(scm fs), (scm fs-find), (scm glob): the file system</a>
   <a href="tutorial-scm-system.html" class="active">(scm system) and (scm sysadmin): processes and the system</a>
     <a class="sub" href="#running-programs">Running programs</a>
+    <a class="sub" href="#pipes-talking-to-a-running-program">Pipes: talking to a running program</a>
     <a class="sub" href="#environment-and-platform">Environment and platform</a>
     <a class="sub" href="#parallel-work">Parallel work</a>
     <a class="sub" href="#odds-and-ends">Odds and ends</a>
@@ -150,10 +151,12 @@
 <tr><td><code>(sh-lines "cmd" "arg")</code></td><td>standard output as a list of lines</td></tr>
 <tr><td><code>(run "cmd" "arg")</code> / <code>(run? ...)</code></td><td>runs, returning success as a boolean (<code>run?</code>)</td></tr>
 <tr><td><code>(start-program '("cmd"))</code></td><td>a process object for a program in the background</td></tr>
+<tr><td><code>(call-with-process-lines '("cmd") proc)</code></td><td>the exit code, after calling <code>proc</code> with each output line</td></tr>
+<tr><td><code>(run-pipeline '(("cmd1") ("cmd2")))</code></td><td>the exit codes of the pipeline, cmd1 into cmd2</td></tr>
 </tbody>
 </table>
 <pre><code class="language-scheme no-test">(sh-lines "git" "branch" "--list")                ; =&gt; ("* main" "  feature")
-(run-program/capture '("tr" "a-z" "A-Z") '((stdin . "hello")))
+(run-program/capture '("tr" "a-z" "A-Z") '((stdin "hello")))
 ; =&gt; (0 "HELLO" "")
 
 (define p (start-program '("sleep" "30")))
@@ -163,6 +166,25 @@
 <p>Commands are lists, so no shell interprets them and file names with spaces need no quoting. When a shell really is needed (pipes, globbing), call it explicitly and quote arguments with <code>shell-quote</code>:</p>
 <pre><code class="language-scheme">(shell-quote "it's here")                         ;; =&gt; "'it'\\''s here'"</code></pre>
 <pre><code class="language-scheme no-test">(sh "sh" "-c" (string-append "ls " (shell-quote dir) " | wc -l"))</code></pre>
+<h2 id="pipes-talking-to-a-running-program">Pipes: talking to a running program</h2>
+<p><code>start-program</code> connects the program's standard streams to pipes with <code>'stdin 'pipe</code>, <code>'stdout 'pipe</code> and <code>'stderr 'pipe</code>. Then <a class="xref" href="scm-system.html#e16"><code>process-stdin</code></a>, <a class="xref" href="scm-system.html#e17"><code>process-stdout</code></a> and <a class="xref" href="scm-system.html#e15"><code>process-stderr</code></a> give the ports on our side. These are UTF-8 text ports, or binary ports with <code>(binary #t)</code> or, for some of them, <code>(binary (stdout))</code>.</p>
+<pre><code class="language-scheme no-test">(define p (start-program '("sort") '((stdin pipe) (stdout pipe))))
+(write-string "pear\napple\n" (process-stdin p))
+(close-port (process-stdin p))                    ; end of its input
+(read-line (process-stdout p))                    ; =&gt; "apple"
+(process-wait p)                                  ; =&gt; 0</code></pre>
+<p>Output written to <a class="xref" href="scm-system.html#e16"><code>process-stdin</code></a> is buffered: flush the port when the program should see it now. A program waits when a pipe of its own is full and nobody reads it. When you pipe both stdout and stderr, read them on separate threads, or send stderr along with stdout with <code>(stderr stdout)</code>.</p>
+<p><a class="xref" href="scm-system.html#e0"><code>call-with-process-lines</code></a> reads a program's output line by line as it is written, so a long-running program can be followed:</p>
+<pre><code class="language-scheme no-test">(call-with-process-lines '("journalctl" "-f" "-u" "nginx")
+  (lambda (line)
+    (when (string-contains line "error") (log-warn line))))</code></pre>
+<p>A list of commands is a pipeline, the same as <code>|</code> in a shell, without a shell. <a class="xref" href="scm-system.html#e24"><code>run-pipeline</code></a> waits and returns every exit code. <a class="xref" href="scm-system.html#e33"><code>start-pipeline</code></a> returns the process objects, so the pipeline's ends can be pipes as well:</p>
+<pre><code class="language-scheme no-test">(run-pipeline '(("ls" "/etc") ("grep" "conf") ("wc" "-l"))) ; prints; =&gt; (0 0 0)
+(call-with-process-lines '(("ps" "aux") ("grep" "nginx"))
+  (lambda (line) (display line) (newline)))
+
+(define ps (start-pipeline '(("gzip" "-c") ("base64"))
+                           '((stdin pipe) (stdout pipe))))</code></pre>
 <h2 id="environment-and-platform">Environment and platform</h2>
 <pre><code class="language-scheme">(string? (get-environment-variable "PATH"))       ;; =&gt; #t
 (pair? (env-list))                                ;; =&gt; #t
@@ -183,7 +205,7 @@
 <h2 id="odds-and-ends">Odds and ends</h2>
 <pre><code class="language-scheme">(string-length (uuidgen))                         ;; =&gt; 36
 (sleep 0.01)</code></pre>
-<p><code>ps</code>, <code>pgrep</code> and <code>pkill</code> list and signal processes; <code>watch</code> runs a thunk repeatedly with a delay; <a class="xref" href="scm-system.html#e23"><code>set-interrupt-handler!</code></a> reacts to Ctrl+C.</p>
+<p><code>ps</code>, <code>pgrep</code> and <code>pkill</code> list and signal processes; <code>watch</code> runs a thunk repeatedly with a delay; <a class="xref" href="scm-system.html#e28"><code>set-interrupt-handler!</code></a> reacts to Ctrl+C.</p>
 <h2 id="scm-sysadmin-one-import-for-scripts">(scm sysadmin): one import for scripts</h2>
 <p><a class="xref" href="scm-sysadmin.html"><code>(scm sysadmin)</code></a> re-exports the procedures system scripts typically need: files and paths (<a class="xref" href="scm-fs.html"><code>(scm fs)</code></a>), finding (<a class="xref" href="scm-fs-find.html"><code>(scm fs-find)</code></a>), text tools (<a class="xref" href="scm-text.html"><code>(scm text)</code></a>), archives, remote copies (<code>curl</code>, <code>rsync</code>, <code>scp</code>, <code>ssh</code>, <code>wget</code>), processes, dates, logging, hashing and JSON reading. One import, and a script reads like a shell script:</p>
 <pre><code class="language-scheme no-test">(import (scheme base) (scm sysadmin))

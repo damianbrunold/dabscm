@@ -2,7 +2,8 @@
   (import (scheme base)
           (srfi 18)
           (only (scm core) modules))
-  (export current-pid
+  (export call-with-process-lines
+          current-pid
           env-list
           get-bytes
           get-environment-variable
@@ -16,12 +17,16 @@
           process-kill
           process-kill-on-exit
           process-pid
+          process-stderr
+          process-stdin
+          process-stdout
           process-wait
           ps
           ps-info
           run
           run!
           run-parallel
+          run-pipeline
           run-program
           run-program/capture
           run?
@@ -30,6 +35,7 @@
           sh-lines
           shell-quote
           sleep
+          start-pipeline
           start-program
           sys-machine-name
           sys-num-cpu-cores
@@ -55,6 +61,9 @@
     (define process-kill (%primitive "process-kill"))
     (define process-kill-on-exit (%primitive "process-kill-on-exit"))
     (define process-pid (%primitive "process-pid"))
+    (define process-stdin (%primitive "process-stdin"))
+    (define process-stdout (%primitive "process-stdout"))
+    (define process-stderr (%primitive "process-stderr"))
     (define process-wait (%primitive "process-wait"))
     (define current-pid (%primitive "current-pid"))
     (define parent-pid (%primitive "parent-pid"))
@@ -310,6 +319,147 @@ Example:
                 ((char=? (string-ref out i) #\newline)
                  (loop (+ i 1) (+ i 1) (cons (substring out start i) acc)))
                 (else (loop (+ i 1) start acc))))))
+
+    ;; --- pipelines --------------------------------------------------
+
+    ;; options without the entries named in keys
+    (define (%drop-options options keys)
+      (let loop ((l options))
+        (cond ((null? l) '())
+              ((and (pair? (car l)) (memq (caar l) keys)) (loop (cdr l)))
+              ((memq (car l) keys) (loop (cdr l)))
+              (else (cons (car l) (loop (cdr l)))))))
+
+    (define (%option options key)
+      (let loop ((l options))
+        (cond ((null? l) #f)
+              ((and (pair? (car l)) (eq? (caar l) key)) (car l))
+              (else (loop (cdr l))))))
+
+    ;; The streams of a stage that are binary: the pipes between stages,
+    ;; and those the caller's 'binary names (#t: all of them)
+    (define (%stage-binary options inner)
+      (let ((b (%option options 'binary)))
+        (cond ((and b (eq? (cadr b) #t)) #t)
+              (b (append inner (cadr b)))
+              (else inner))))
+
+    (define %copy-binary-port (%primitive "%copy-binary-port"))
+
+    ;; Copies the binary input port from to the binary output port to as
+    ;; the data comes, then closes both
+    (define (%copy-thread from to)
+      (make-thread (lambda ()
+                     (guard (e (else #f)) (%copy-binary-port from to))
+                     (close-port from)
+                     (guard (e (else #f)) (close-port to)))))
+
+    (define (start-pipeline commands . options)
+      "Syntax: (start-pipeline commands [options])
+Library: (scm system)
+Description: Starts the programs of commands, a list of command lines as
+  start-program takes them, as a pipeline: the standard output of each
+  goes to the standard input of the next, as with | in a shell. Returns
+  the process handles, in order. options are those of start-program:
+  'stdin and 'stdin-file apply to the first program, 'stdout to the last
+  ('stdout 'pipe: read the pipeline's output from process-stdout of the
+  last handle), the others ('stderr, 'work-dir, 'env, ...) to every
+  program. Threads of this process copy the data between the programs.
+Example:
+  (define ps (start-pipeline '((\"printf\" \"b\\na\\n\") (\"sort\"))
+                             '((stdout pipe))))
+  (read-line (process-stdout (car (reverse ps)))) => \"a\"
+  (map process-wait ps) => (0 0)"
+      (when (null? commands) (error "start-pipeline: no commands"))
+      (let* ((options (if (pair? options) (car options) '()))
+             (common (%drop-options options
+                                    '(stdin stdin-file stdout binary)))
+             (n (length commands))
+             (procs (let loop ((cs commands) (i 0) (acc '()))
+                      (if (null? cs)
+                          (reverse acc)
+                          (let* ((first? (= i 0))
+                                 (last? (= i (- n 1)))
+                                 (inner
+                                  (append (if first? '() '(stdin))
+                                          (if last? '() '(stdout))))
+                                 (opts (append
+                                        common
+                                        (if
+                                         first?
+                                         (let
+                                             ((a (%option options 'stdin))
+                                              (b
+                                               (%option options 'stdin-file)))
+                                           (append (if a (list a) '())
+                                                   (if b (list b) '())))
+                                         (list (list 'stdin 'pipe)))
+                                        (if
+                                         last?
+                                         (let ((o (%option options 'stdout)))
+                                           (if o (list o) '()))
+                                         (list (list 'stdout 'pipe)))
+                                        (list
+                                         (list
+                                          'binary
+                                          (%stage-binary options inner))))))
+                            (loop (cdr cs)
+                                  (+ i 1)
+                                  (cons (start-program (car cs) opts)
+                                        acc)))))))
+        (let loop ((ps procs))
+          (when (and (pair? ps) (pair? (cdr ps)))
+            (thread-start! (%copy-thread (process-stdout (car ps))
+                                         (process-stdin (cadr ps))))
+            (loop (cdr ps))))
+        procs))
+
+    (define (run-pipeline commands . options)
+      "Syntax: (run-pipeline commands [options])
+Library: (scm system)
+Description: Runs commands as a pipeline (see start-pipeline), waits for
+  all of its programs and returns their exit codes as a list, in order.
+  Without 'stdout the output of the last program goes to the terminal.
+Example:
+  (run-pipeline '((\"ls\" \"/etc\") (\"grep\" \"conf\") (\"wc\" \"-l\")))
+  ;; prints the count => (0 0 0)"
+      (map process-wait (apply start-pipeline commands options)))
+
+    (define (call-with-process-lines command proc . options)
+      "Syntax: (call-with-process-lines command proc [options])
+Library: (scm system)
+Description: Runs command, a command line as start-program takes it or a
+  list of them for a pipeline, and calls proc with each line of its
+  standard output as the line arrives, without the newline. Waits for
+  the program(s) and returns the exit code (of the last program of a
+  pipeline). options are those of start-program; stderr goes to the
+  terminal unless options say otherwise. If proc raises an error, the
+  programs are killed.
+Example:
+  (call-with-process-lines '(\"ls\" \"/\") (lambda (l) (display l) (newline)))
+    => 0
+  (call-with-process-lines '((\"journalctl\" \"-f\") (\"grep\" \"sshd\"))
+                           (lambda (l) (log-info l)))"
+      (let* ((options (if (pair? options) (car options) '()))
+             (opts (cons (list 'stdout 'pipe)
+                         (%drop-options options '(stdout))))
+             (pipeline? (and (pair? command) (pair? (car command))))
+             (procs (if pipeline?
+                        (start-pipeline command opts)
+                        (list (start-program command opts))))
+             (last (car (reverse procs)))
+             (port (process-stdout last)))
+        (guard
+            (e (else (for-each (lambda (p) (process-kill p #t)) procs)
+                     (close-port port)
+                     (raise e)))
+          (let loop ()
+            (let ((line (read-line port)))
+              (unless (eof-object? line)
+                (proc line)
+                (loop)))))
+        (close-port port)
+        (let ((codes (map process-wait procs))) (car (reverse codes)))))
 
     (define (shell-quote s)
       "Syntax: (shell-quote s)

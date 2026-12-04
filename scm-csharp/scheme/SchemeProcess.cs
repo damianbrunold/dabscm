@@ -7,6 +7,11 @@ namespace scheme;
 public class SchemeProcess
 {
     public Process process;
+    // The ports onto the child's standard streams that start-program's
+    // 'stdin 'pipe, 'stdout 'pipe and 'stderr 'pipe asked for, else null
+    public object? stdinPort;
+    public object? stdoutPort;
+    public object? stderrPort;
 
     // Windows-only: handle of the Job Object this process is assigned to, or
     // IntPtr.Zero if none (non-Windows, or job creation failed). process-kill

@@ -31,6 +31,9 @@ public class PrimitiveRunProgram extends Primitive {
         if (arguments.length > 1) {
             options = arguments[1];
         }
+        for (String stream : new String[] { "stdin", "stdout", "stderr" })
+            if (ProcessUtil.wantsPipe(options, stream))
+                throw new SchemeError(pos, "run-program: 'pipe needs start-program");
         try {
             String cmd = new String(Value.asString(cmdline.car));
             List<String> cmd_args = new ArrayList<>();

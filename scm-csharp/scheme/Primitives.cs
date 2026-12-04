@@ -119,6 +119,7 @@ public class Primitives
         Bind(new PrimitiveConsoleEchoB());
         Bind(new PrimitiveConsoleReadPassword());
         Bind(new PrimitiveCons());
+        Bind(new PrimitiveCopyBinaryPort());
         Bind(new PrimitiveCopyDirectory());
         Bind(new PrimitiveCopyFile());
         Bind(new PrimitiveCos());
@@ -366,6 +367,9 @@ public class Primitives
         Bind(new PrimitiveProcessKillOnExit());
         Bind(new PrimitiveProcessNanosecond());
         Bind(new PrimitiveProcessPid());
+        Bind(new PrimitiveProcessStderr());
+        Bind(new PrimitiveProcessStdin());
+        Bind(new PrimitiveProcessStdout());
         Bind(new PrimitiveProcessWait());
         Bind(new PrimitivePs());
         Bind(new PrimitivePsInfo());
