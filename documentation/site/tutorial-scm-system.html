@@ -81,6 +81,7 @@
     <a class="sub" href="#pipes-talking-to-a-running-program">Pipes: talking to a running program</a>
     <a class="sub" href="#environment-and-platform">Environment and platform</a>
     <a class="sub" href="#parallel-work">Parallel work</a>
+    <a class="sub" href="#signals">Signals</a>
     <a class="sub" href="#odds-and-ends">Odds and ends</a>
     <a class="sub" href="#scm-sysadmin-one-import-for-scripts">(scm sysadmin): one import for scripts</a>
     <a class="sub" href="#where-next">Where next</a>
@@ -178,7 +179,7 @@
 <pre><code class="language-scheme no-test">(call-with-process-lines '("journalctl" "-f" "-u" "nginx")
   (lambda (line)
     (when (string-contains line "error") (log-warn line))))</code></pre>
-<p>A list of commands is a pipeline, the same as <code>|</code> in a shell, without a shell. <a class="xref" href="scm-system.html#e24"><code>run-pipeline</code></a> waits and returns every exit code. <a class="xref" href="scm-system.html#e33"><code>start-pipeline</code></a> returns the process objects, so the pipeline's ends can be pipes as well:</p>
+<p>A list of commands is a pipeline, the same as <code>|</code> in a shell, without a shell. <a class="xref" href="scm-system.html#e24"><code>run-pipeline</code></a> waits and returns every exit code. <a class="xref" href="scm-system.html#e34"><code>start-pipeline</code></a> returns the process objects, so the pipeline's ends can be pipes as well:</p>
 <pre><code class="language-scheme no-test">(run-pipeline '(("ls" "/etc") ("grep" "conf") ("wc" "-l"))) ; prints; =&gt; (0 0 0)
 (call-with-process-lines '(("ps" "aux") ("grep" "nginx"))
   (lambda (line) (display line) (newline)))
@@ -202,10 +203,24 @@
 <pre><code class="language-scheme">(guard (e ((error-object? e) (error-object-message e)))
   (run-parallel (lambda (n) (if (= n 3) (error "bad item" n) n))
                 '(1 2 3 4)))                       ;; =&gt; "bad item"</code></pre>
+<h2 id="signals">Signals</h2>
+<p>A program under systemd is stopped with TERM, asked to reload with HUP, and some tools use USR1 and USR2 for their own purposes (reopen the log, dump the state). <a class="xref" href="scm-system.html#e29"><code>set-signal-handler!</code></a> gives a signal a procedure, or <code>'ignore</code>, or <code>'default</code> back, and returns what it had before:</p>
+<pre><code class="language-scheme">(set-signal-handler! 'usr1 'ignore)               ;; =&gt; default
+(set-signal-handler! 'usr1 'default)              ;; =&gt; ignore</code></pre>
+<p>The procedure gets the signal's name and runs on a thread of its own while the program goes on, so it should do little: set a flag, reload a file, finish and <a class="xref" href="scheme-process-context.html#e2"><code>exit</code></a>:</p>
+<pre><code class="language-scheme no-test">(define config (load-config))
+
+(set-signal-handler! 'hup
+  (lambda (sig) (set! config (load-config))))
+(set-signal-handler! 'term
+  (lambda (sig)
+    (save-state!)
+    (exit 0)))</code></pre>
+<p><code>kill</code> sends one: <code>(kill pid 'hup)</code>; without a name it sends TERM, with <code>#t</code> KILL. On Windows only <code>'int</code> (Ctrl+C) and <code>'term</code> (closing the console) arrive. The HTTP server does not need any of this to stop cleanly: <a class="xref" href="scm-net-http-server.html#e2"><code>server-install-shutdown-hook</code></a> already drains it on TERM.</p>
 <h2 id="odds-and-ends">Odds and ends</h2>
 <pre><code class="language-scheme">(string-length (uuidgen))                         ;; =&gt; 36
 (sleep 0.01)</code></pre>
-<p><code>ps</code>, <code>pgrep</code> and <code>pkill</code> list and signal processes; <code>watch</code> runs a thunk repeatedly with a delay; <a class="xref" href="scm-system.html#e28"><code>set-interrupt-handler!</code></a> reacts to Ctrl+C.</p>
+<p><code>ps</code>, <code>pgrep</code> and <code>pkill</code> list and signal processes; <code>watch</code> runs a thunk repeatedly with a delay; <a class="xref" href="scm-system.html#e28"><code>set-interrupt-handler!</code></a> reacts to Ctrl+C, for interactive programs that poll with <a class="xref" href="scm-system.html#e44"><code>take-interrupt!</code></a>.</p>
 <h2 id="scm-sysadmin-one-import-for-scripts">(scm sysadmin): one import for scripts</h2>
 <p><a class="xref" href="scm-sysadmin.html"><code>(scm sysadmin)</code></a> re-exports the procedures system scripts typically need: files and paths (<a class="xref" href="scm-fs.html"><code>(scm fs)</code></a>), finding (<a class="xref" href="scm-fs-find.html"><code>(scm fs-find)</code></a>), text tools (<a class="xref" href="scm-text.html"><code>(scm text)</code></a>), archives, remote copies (<code>curl</code>, <code>rsync</code>, <code>scp</code>, <code>ssh</code>, <code>wget</code>), processes, dates, logging, hashing and JSON reading. One import, and a script reads like a shell script:</p>
 <pre><code class="language-scheme no-test">(import (scheme base) (scm sysadmin))

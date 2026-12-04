@@ -1,5 +1,6 @@
 (define-library (scm system)
   (import (scheme base)
+          (scheme write)
           (srfi 18)
           (only (scm core) modules))
   (export call-with-process-lines
@@ -31,6 +32,7 @@
           run-program/capture
           run?
           set-interrupt-handler!
+          set-signal-handler!
           sh
           sh-lines
           shell-quote
@@ -77,6 +79,84 @@
     (define start-program (%primitive "start-program"))
     (define set-interrupt-handler! (%primitive "set-interrupt-handler!"))
     (define take-interrupt! (%primitive "take-interrupt!"))
+
+    ;; --- signal handlers -------------------------------------------------------------
+    ;; The runtime queues a caught signal; a thread of ours waits for it and
+    ;; calls the handler.
+
+    (define %signal-handler-set! (%primitive "%signal-handler-set!"))
+    (define %signal-wait (%primitive "%signal-wait"))
+    (define signal-names '(int term hup usr1 usr2))
+    (define signal-handlers '()) ; (signal . handler)
+    (define signal-mutex (make-mutex 'signals))
+    (define signal-thread #f)
+
+    (define (signal-handler sig)
+      (cond ((assq sig signal-handlers) => cdr)
+            (else 'default)))
+
+    (define (report-handler-error sig e)
+      (let ((port (current-error-port)))
+        (display "set-signal-handler!: error in the handler for " port)
+        (display sig port)
+        (display ": " port)
+        (if (error-object? e)
+            (begin
+              (display (error-object-message e) port)
+              (for-each (lambda (x)
+                          (display " " port)
+                          (write x port))
+                        (error-object-irritants e)))
+            (write e port))
+        (newline port)
+        (flush-output-port port)))
+
+    (define (dispatch-signals)
+      (let loop ()
+        (let* ((sig (%signal-wait #f))
+               (h (and sig (signal-handler sig))))
+          (when (procedure? h)
+            (guard (e (else (report-handler-error sig e))) (h sig))))
+        (loop)))
+
+    (define (set-signal-handler! sig handler)
+      "Syntax: (set-signal-handler! signal handler)
+Library: (scm system)
+Description: Sets what a signal does. signal is 'term (systemd's stop,
+  kill), 'hup (reload), 'usr1, 'usr2 or 'int (Ctrl+C). handler is a
+  procedure of one argument, the signal, or 'ignore, or 'default (what the
+  signal did at the start: most end the program). A procedure runs on a
+  thread of its own, one signal after the other, while the program goes on;
+  to end the program from it, call exit. An error in it is written to the
+  error port. Returns the handler before. Child processes are not affected.
+  On Windows only 'int and 'term arrive (Ctrl+C and closing the console).
+  'int is the signal of set-interrupt-handler! too: the later call counts.
+Example:
+  (set-signal-handler! 'hup (lambda (sig) (load-config!)))   => default
+  (set-signal-handler! 'term (lambda (sig) (save-state!) (exit 0)))
+  (set-signal-handler! 'usr1 'ignore)"
+      (unless (memq sig signal-names)
+        (error
+         "set-signal-handler!: expected 'int, 'term, 'hup, 'usr1 or 'usr2"
+         sig))
+      (unless (or (procedure? handler) (memq handler '(default ignore)))
+        (error
+         "set-signal-handler!: expected a procedure, 'default or 'ignore"
+         handler))
+      (mutex-lock! signal-mutex)
+      (let ((before (signal-handler sig)))
+        (set! signal-handlers
+              (cons (cons sig handler)
+                    (let loop ((l signal-handlers))
+                      (cond ((null? l) '())
+                            ((eq? (caar l) sig) (cdr l))
+                            (else (cons (car l) (loop (cdr l))))))))
+        (when (and (procedure? handler) (not signal-thread))
+          (set! signal-thread (make-thread dispatch-signals 'signals))
+          (thread-start! signal-thread))
+        (%signal-handler-set! sig (if (procedure? handler) 'catch handler))
+        (mutex-unlock! signal-mutex)
+        before))
     (define (run-parallel fn values)
       "Syntax: (run-parallel fn values)
 Library: (scm system)

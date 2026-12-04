@@ -774,16 +774,19 @@ Example:
 ### `kill`
 
 ```
-Syntax: (kill pid [force?])
+Syntax: (kill pid [force?-or-signal])
 Library: (scm system)
 Description: Sends a termination request to the process with the given
   pid. With force? = #f (default) requests a normal termination
   (SIGTERM on Unix); with force? = #t kills forcefully (SIGKILL on Unix).
+  A symbol instead sends that signal: 'term, 'kill, 'int, 'hup, 'quit,
+  'usr1, 'usr2, 'stop or 'cont (on Windows only 'term and 'kill).
   Returns #t if the request was delivered, #f if the process does not
   exist or the caller lacks permission to signal it.
 Example:
   (kill 12345)        ; graceful
   (kill 12345 #t)     ; force
+  (kill 12345 'hup)   ; reload
 ```
 
 ### `ln`

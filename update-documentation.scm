@@ -328,7 +328,7 @@
     ((scm sysadmin)
      .
      "System administration toolkit aggregating fs, archive, remote, logging, and more")
-    ((scm system) . "System info, environment variables, process execution")
+    ((scm system) . "System info, environment variables, processes, pipes, signals")
     ((scm templating) . "Text templating with variable substitution")
     ((scm tnef)
      .

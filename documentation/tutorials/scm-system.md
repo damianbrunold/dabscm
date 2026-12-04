@@ -129,6 +129,38 @@ condition is raised again, message and all:
                 '(1 2 3 4)))                       ;; => "bad item"
 ```
 
+## Signals
+
+A program under systemd is stopped with TERM, asked to reload with HUP, and
+some tools use USR1 and USR2 for their own purposes (reopen the log, dump
+the state). `set-signal-handler!` gives a signal a procedure, or `'ignore`,
+or `'default` back, and returns what it had before:
+
+```scheme
+(set-signal-handler! 'usr1 'ignore)               ;; => default
+(set-signal-handler! 'usr1 'default)              ;; => ignore
+```
+
+The procedure gets the signal's name and runs on a thread of its own while
+the program goes on, so it should do little: set a flag, reload a file,
+finish and `exit`:
+
+```scheme no-test
+(define config (load-config))
+
+(set-signal-handler! 'hup
+  (lambda (sig) (set! config (load-config))))
+(set-signal-handler! 'term
+  (lambda (sig)
+    (save-state!)
+    (exit 0)))
+```
+
+`kill` sends one: `(kill pid 'hup)`; without a name it sends TERM, with
+`#t` KILL. On Windows only `'int` (Ctrl+C) and `'term` (closing the
+console) arrive. The HTTP server does not need any of this to stop
+cleanly: `server-install-shutdown-hook` already drains it on TERM.
+
 ## Odds and ends
 
 ```scheme
@@ -137,7 +169,8 @@ condition is raised again, message and all:
 ```
 
 `ps`, `pgrep` and `pkill` list and signal processes; `watch` runs a thunk
-repeatedly with a delay; `set-interrupt-handler!` reacts to Ctrl+C.
+repeatedly with a delay; `set-interrupt-handler!` reacts to Ctrl+C, for
+interactive programs that poll with `take-interrupt!`.
 
 ## (scm sysadmin): one import for scripts
 

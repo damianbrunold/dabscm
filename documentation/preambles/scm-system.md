@@ -2,8 +2,8 @@
 
 `(scm system)` is the interface to the operating system: running external
 programs (capturing their output, or talking to them through pipes, also as
-pipelines), environment variables, process inspection and control, simple
-option parsing, and parallel execution.
+pipelines), environment variables, process inspection and control, signal
+handlers, simple option parsing, and parallel execution.
 
 ## Common uses
 
@@ -39,6 +39,16 @@ Environment and processes:
 (get-environment-variable "HOME")
 (env-list)            ;; all environment variables
 (ps)                  ;; process list
+```
+
+Signals, for daemons and services: TERM stops, HUP reloads.
+`set-signal-handler!` runs a procedure on a thread of its own, and `kill`
+sends a signal by name:
+
+```scheme
+(set-signal-handler! 'hup (lambda (sig) (reload-config!)))
+(set-signal-handler! 'term (lambda (sig) (save-state!) (exit 0)))
+(kill (current-pid) 'hup)
 ```
 
 `run-parallel` maps a procedure over inputs using threads:

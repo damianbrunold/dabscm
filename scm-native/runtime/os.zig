@@ -1524,6 +1524,103 @@ pub fn takeInterrupt() bool {
     return interrupted.swap(false, .monotonic);
 }
 
+// --- set-signal-handler! ------------------------------------------------------------
+
+/// The signals of set-signal-handler!, in the order of its names
+/// (int term hup usr1 usr2)
+const handled_signals = [_]std.posix.SIG{ .INT, .TERM, .HUP, .USR1, .USR2 };
+/// 0 default, 1 ignore, 2 catch
+var signal_modes: [handled_signals.len]std.atomic.Value(u8) = @splat(.init(0));
+var signal_saved: [handled_signals.len]?std.posix.Sigaction = @splat(null);
+/// The handler writes the index of a caught signal here (a byte; the write
+/// end does not block), signalWait reads it
+var signal_pipe = [2]std.c.fd_t{ -1, -1 };
+var signal_lock: std.Io.Mutex = .init;
+
+fn onSignal(sig: std.posix.SIG) callconv(.c) void {
+    for (handled_signals, 0..) |s, i| if (s == sig) {
+        if (signal_modes[i].load(.monotonic) != 2) return;
+        const saved = std.c._errno().*;
+        const b = [1]u8{@intCast(i)};
+        _ = std.c.write(signal_pipe[1], &b, 1);
+        std.c._errno().* = saved;
+        return;
+    };
+}
+
+/// What signal i of handled_signals does: 0 what it did before (the
+/// handler of the program at the start), 1 nothing (a handler that does
+/// nothing, which children do not inherit), 2 it is queued for signalWait;
+/// false if the platform does not have it
+pub fn setSignalMode(i: usize, mode: u8) bool {
+    if (is_windows) return false;
+    signal_lock.lockUncancelable(io);
+    defer signal_lock.unlock(io);
+    if (signal_pipe[0] < 0) {
+        var fds: [2]std.c.fd_t = undefined;
+        if (std.c.pipe(&fds) != 0) return false;
+        for (fds) |fd| _ = std.c.fcntl(fd, std.c.F.SETFD, @as(c_int, std.c.FD_CLOEXEC));
+        const fl = std.c.fcntl(fds[1], std.c.F.GETFL, @as(c_int, 0));
+        _ = std.c.fcntl(fds[1], std.c.F.SETFL, fl | @as(c_int, @bitCast(std.c.O{ .NONBLOCK = true })));
+        signal_pipe = fds;
+    }
+    signal_modes[i].store(mode, .monotonic);
+    const sig = handled_signals[i];
+    if (mode == 0) {
+        if (signal_saved[i]) |old| {
+            std.posix.sigaction(sig, &old, null);
+            signal_saved[i] = null;
+        }
+    } else if (signal_saved[i] == null) {
+        const act = std.posix.Sigaction{
+            .handler = .{ .handler = &onSignal },
+            .mask = std.posix.sigemptyset(),
+            .flags = std.posix.SA.RESTART,
+        };
+        var old: std.posix.Sigaction = undefined;
+        std.posix.sigaction(sig, &act, &old);
+        signal_saved[i] = old;
+    }
+    return true;
+}
+
+/// The index of the next caught signal, null after timeout_ms (< 0: no
+/// limit)
+pub fn signalWait(timeout_ms: i64) ?usize {
+    if (is_windows or signal_pipe[0] < 0) {
+        if (timeout_ms < 0) {
+            while (true) sleepMs(1 << 30);
+        }
+        sleepMs(@intCast(timeout_ms));
+        return null;
+    }
+    blockingBegin();
+    defer blockingEnd();
+    var fds = [1]std.c.pollfd{.{ .fd = signal_pipe[0], .events = std.c.POLL.IN, .revents = 0 }};
+    const limit: c_int = if (timeout_ms < 0) -1 else @intCast(@min(timeout_ms, std.math.maxInt(c_int)));
+    while (true) {
+        const r = std.c.poll(&fds, 1, limit);
+        if (r < 0 and std.c._errno().* == @intFromEnum(std.c.E.INTR)) continue;
+        if (r <= 0) return null;
+        var b: [1]u8 = undefined;
+        if (std.c.read(signal_pipe[0], &b, 1) == 1) return b[0];
+        return null;
+    }
+}
+
+/// Send a signal by name (kill's symbols) to pid; false if it does not
+/// exist or the name is not a signal here
+pub fn sendSignal(target: i64, name: []const u8) bool {
+    if (is_windows) {
+        if (std.mem.eql(u8, name, "term") or std.mem.eql(u8, name, "kill")) return w32.terminate(target);
+        return false;
+    }
+    const names = [_][]const u8{ "term", "kill", "int", "hup", "quit", "usr1", "usr2", "stop", "cont" };
+    const sigs = [_]std.posix.SIG{ .TERM, .KILL, .INT, .HUP, .QUIT, .USR1, .USR2, .STOP, .CONT };
+    for (names, sigs) |n, sig| if (std.mem.eql(u8, n, name)) return std.c.kill(@intCast(target), sig) == 0;
+    return false;
+}
+
 // --- random-access files ---------------------------------------------------------------
 
 pub const RafMode = enum { read, write, update };

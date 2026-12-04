@@ -176,7 +176,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm svg pdf)`](libraries/scm-svg-pdf.md) | SVG drawn on PDF pages as vectors, with embedded fonts |
 | [`(scm svg raster)`](libraries/scm-svg-raster.md) | SVG rendering to a raster canvas or PNG — shapes, paths, CSS, text, patterns |
 | [`(scm sysadmin)`](libraries/scm-sysadmin.md) | System administration toolkit aggregating fs, archive, remote, logging, and more |
-| [`(scm system)`](libraries/scm-system.md) | System info, environment variables, process execution |
+| [`(scm system)`](libraries/scm-system.md) | System info, environment variables, processes, pipes, signals |
 | [`(scm templating)`](libraries/scm-templating.md) | Text templating with variable substitution |
 | [`(scm terminal)`](libraries/scm-terminal.md) | Terminal control — colors, cursor, raw mode |
 | [`(scm test)`](libraries/scm-test.md) | Test framework — SRFI-64 runner with summary reporting |

@@ -412,6 +412,8 @@ public class Primitives
         Bind(new PrimitiveSHA256Hash());
         Bind(new PrimitiveInterrupt("set-interrupt-handler!"));
         Bind(new PrimitiveInterrupt("take-interrupt!"));
+        Bind(new PrimitiveSignal("%signal-handler-set!"));
+        Bind(new PrimitiveSignal("%signal-wait"));
         Bind(new PrimitiveFileMode("file-mode"));
         Bind(new PrimitiveFileMode("set-file-mode!"));
         Bind(new PrimitiveFileMode("real-path"));

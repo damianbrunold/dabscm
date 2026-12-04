@@ -989,6 +989,12 @@ pub const @"%parent-pid" = WD("parent-pid", parentPid, 0, 0);
 
 fn kill(t: *Thread) Err!Word {
     const target = try intArg(t, 0);
+    if (t.argc > 1 and data.isSymbol(arg(t, 1))) {
+        const name = data.symbolName(arg(t, 1));
+        const known = [_][]const u8{ "term", "kill", "int", "hup", "quit", "usr1", "usr2", "stop", "cont" };
+        for (known) |k| if (std.mem.eql(u8, k, name)) return rt.boolean(os.sendSignal(target, name));
+        return raise(t, "kill: unknown signal: ~s", &.{arg(t, 1)});
+    }
     const force = t.argc > 1 and arg(t, 1) != rt.FALSE;
     return rt.boolean(os.signalProcess(target, force));
 }
@@ -1174,6 +1180,28 @@ fn takeInterrupt(t: *Thread) Err!Word {
     return rt.boolean(os.takeInterrupt());
 }
 pub const @"%take-interrupt!" = WN("take-interrupt!", takeInterrupt, 0, 0);
+
+const signal_names = [_][]const u8{ "int", "term", "hup", "usr1", "usr2" };
+
+/// (%signal-handler-set! signal mode): 'default, 'ignore or 'catch (queued
+/// for %signal-wait); #f if the platform does not have the signal
+fn signalHandlerSet(t: *Thread) Err!Word {
+    const s = arg(t, 0);
+    const m = arg(t, 1);
+    const mode: u8 = if (m == data.intern("default")) 0 else if (m == data.intern("ignore")) 1 else if (m == data.intern("catch")) 2 else return P.argTypeError(t);
+    for (signal_names, 0..) |name, i| if (s == data.intern(name)) return rt.boolean(os.setSignalMode(i, mode));
+    return P.argTypeError(t);
+}
+pub const @"%%signal-handler-set!" = WN("%signal-handler-set!", signalHandlerSet, 2, 2);
+
+/// (%signal-wait timeout-ms): the next caught signal, #f after the time
+/// (#f: no limit)
+fn signalWait(t: *Thread) Err!Word {
+    const ms: i64 = if (arg(t, 0) == rt.FALSE) -1 else @max(0, try intArg(t, 0));
+    const i = os.signalWait(ms) orelse return rt.FALSE;
+    return data.intern(signal_names[i]);
+}
+pub const @"%%signal-wait" = WN("%signal-wait", signalWait, 1, 1);
 
 fn consoleEcho(t: *Thread) Err!Word {
     return rt.boolean(os.terminalEcho(arg(t, 0) != rt.FALSE));

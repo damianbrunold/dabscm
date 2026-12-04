@@ -1,13 +1,13 @@
 # `(scm system)`
 
-System info, environment variables, process execution
+System info, environment variables, processes, pipes, signals
 
 ## Overview
 
 `(scm system)` is the interface to the operating system: running external
 programs (capturing their output, or talking to them through pipes, also as
-pipelines), environment variables, process inspection and control, simple
-option parsing, and parallel execution.
+pipelines), environment variables, process inspection and control, signal
+handlers, simple option parsing, and parallel execution.
 
 ## Common uses
 
@@ -43,6 +43,16 @@ Environment and processes:
 (get-environment-variable "HOME")
 (env-list)            ;; all environment variables
 (ps)                  ;; process list
+```
+
+Signals, for daemons and services: TERM stops, HUP reloads.
+`set-signal-handler!` runs a procedure on a thread of its own, and `kill`
+sends a signal by name:
+
+```scheme
+(set-signal-handler! 'hup (lambda (sig) (reload-config!)))
+(set-signal-handler! 'term (lambda (sig) (save-state!) (exit 0)))
+(kill (current-pid) 'hup)
 ```
 
 `run-parallel` maps a procedure over inputs using threads:
@@ -145,16 +155,19 @@ Example:
 ### `kill`
 
 ```
-Syntax: (kill pid [force?])
+Syntax: (kill pid [force?-or-signal])
 Library: (scm system)
 Description: Sends a termination request to the process with the given
   pid. With force? = #f (default) requests a normal termination
   (SIGTERM on Unix); with force? = #t kills forcefully (SIGKILL on Unix).
+  A symbol instead sends that signal: 'term, 'kill, 'int, 'hup, 'quit,
+  'usr1, 'usr2, 'stop or 'cont (on Windows only 'term and 'kill).
   Returns #t if the request was delivered, #f if the process does not
   exist or the caller lacks permission to signal it.
 Example:
   (kill 12345)        ; graceful
   (kill 12345 #t)     ; force
+  (kill 12345 'hup)   ; reload
 ```
 
 ### `modules`
@@ -411,6 +424,26 @@ Example:
   (set-interrupt-handler! 'ignore) => default
   (run-program '("sleep" "10"))     ; Ctrl+C ends sleep, not the caller
   (set-interrupt-handler! 'default) => ignore
+```
+
+### `set-signal-handler!`
+
+```
+Syntax: (set-signal-handler! signal handler)
+Library: (scm system)
+Description: Sets what a signal does. signal is 'term (systemd's stop,
+  kill), 'hup (reload), 'usr1, 'usr2 or 'int (Ctrl+C). handler is a
+  procedure of one argument, the signal, or 'ignore, or 'default (what the
+  signal did at the start: most end the program). A procedure runs on a
+  thread of its own, one signal after the other, while the program goes on;
+  to end the program from it, call exit. An error in it is written to the
+  error port. Returns the handler before. Child processes are not affected.
+  On Windows only 'int and 'term arrive (Ctrl+C and closing the console).
+  'int is the signal of set-interrupt-handler! too: the later call counts.
+Example:
+  (set-signal-handler! 'hup (lambda (sig) (load-config!)))   => default
+  (set-signal-handler! 'term (lambda (sig) (save-state!) (exit 0)))
+  (set-signal-handler! 'usr1 'ignore)
 ```
 
 ### `sh`
