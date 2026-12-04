@@ -140,6 +140,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm net http server)`](libraries/scm-net-http-server.md) | HTTP server — listen, accept, and serve requests |
 | [`(scm net http session)`](libraries/scm-net-http-session.md) |  |
 | [`(scm net http static)`](libraries/scm-net-http-static.md) |  |
+| [`(scm net imap)`](libraries/scm-net-imap.md) | IMAP client — mailboxes, search, fetch, flags, move, append; TLS and OAuth 2.0 |
 | [`(scm net-remote)`](libraries/scm-net-remote.md) | Remote operations — curl, wget, ssh, scp, rsync |
 | [`(scm net smtp)`](libraries/scm-net-smtp.md) |  |
 | [`(scm net sockets)`](libraries/scm-net-sockets.md) | TCP socket operations — listen, accept, connect |

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>(scm net email) and (scm net smtp): sending e-mail — Dabscm Tutorials</title>
+<title>(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail — Dabscm Tutorials</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -95,13 +95,14 @@
   <a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a>
   <a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a>
   <a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a>
-  <a href="tutorial-scm-email.html" class="active">(scm net email) and (scm net smtp): sending e-mail</a>
+  <a href="tutorial-scm-email.html" class="active">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a>
     <a class="sub" href="#a-message">A message</a>
     <a class="sub" href="#on-the-wire">On the wire</a>
     <a class="sub" href="#a-mail-catcher">A mail catcher</a>
     <a class="sub" href="#send-email">send-email</a>
     <a class="sub" href="#many-messages-one-connection">Many messages, one connection</a>
     <a class="sub" href="#real-mail-servers">Real mail servers</a>
+    <a class="sub" href="#reading-mail-with-imap">Reading mail with IMAP</a>
     <a class="sub" href="#where-next">Where next</a>
   <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
   <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
@@ -132,14 +133,15 @@
   <span class="sep">&rsaquo;</span>
   <a href="tutorials.html#libraries">Libraries</a>
   <span class="sep">&rsaquo;</span>
-  <span class="current">(scm net email) and (scm net smtp): sending e-mail</span>
+  <span class="current">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</span>
 </nav>
 
 <div class="lib-preamble tutorial-body">
-<h1 id="scm-net-email-and-scm-net-smtp-sending-e-mail">(scm net email) and (scm net smtp): sending e-mail</h1>
+<h1 id="scm-net-email-scm-net-smtp-and-scm-net-imap-sending-and-reading-e-mail">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</h1>
 <ul>
 <li><a class="xref" href="scm-net-email.html"><code>(scm net email)</code></a> builds plain-text messages in the format mail servers expect.</li>
 <li><a class="xref" href="scm-net-smtp.html"><code>(scm net smtp)</code></a> hands them to a mail server with SMTP, the protocol every mail provider speaks.</li>
+<li><a class="xref" href="scm-net-imap.html"><code>(scm net imap)</code></a> reads mailboxes on a mail server (at the end).</li>
 </ul>
 <pre><code class="language-scheme">(import (scheme base) (scheme char) (scheme write) (srfi 18) (only (srfi 13) string-prefix?)
         (scm string) (scm net sockets) (scm net email) (scm net smtp))</code></pre>
@@ -287,13 +289,43 @@
 <li>An error is raised when the server refuses a step (an unknown recipient, a failed login); a web request should not wait for that, so send from a background thread or a job queue.</li>
 <li>The messages are plain text. Attachments and HTML mail need MIME multipart messages, which this library does not build.</li>
 </ul>
+<h2 id="reading-mail-with-imap">Reading mail with IMAP</h2>
+<p><a class="xref" href="scm-net-imap.html"><code>(scm net imap)</code></a> reads mailboxes on a mail server: list them, search, fetch messages, flag, move and delete them. Messages are addressed by their UID, which stays the same while the mailbox exists; fetched messages are parsed by <a class="xref" href="scm-mime.html"><code>(scm mime)</code></a>.</p>
+<pre><code class="language-scheme no-test">(import (scm net imap) (scm mime))
+
+(define s (imap-connect (env "IMAP_HOST")))          ; TLS, port 993
+(imap-login s (env "IMAP_USER") (env "IMAP_PASSWORD"))
+(imap-select s "INBOX")
+
+;; unread invoices: their subjects, then file them
+(define uids (imap-search s 'unseen 'from "billing@example.com"))
+(for-each (lambda (m)
+            (display (mime-part-header (parse-mime-message (cdr (assq 'header m)))
+                                       "subject"))
+            (newline))
+          (imap-fetch s uids))
+(for-each (lambda (uid)
+            (let ((msg (imap-fetch-message s uid)))
+              (for-each (lambda (a) (save-attachment a))      ; your procedure
+                        (mime-message-attachments msg))))
+          uids)
+(imap-store-flags s uids 'add '("\\Seen"))
+(imap-move s uids "Invoices")
+(imap-logout s)</code></pre>
+<ul>
+<li>Strings in search criteria are sent quoted, so values from users are safe; symbols are keywords (<code>'unseen</code>, <code>'from</code>, <code>'since</code>, <code>'larger</code> ...).</li>
+<li>Fetching does not mark messages as read; <a class="xref" href="scm-net-imap.html#e18"><code>imap-store-flags</code></a> does that.</li>
+<li>Gmail and Microsoft 365 take OAuth 2.0 tokens: <a class="xref" href="scm-net-imap.html#e12"><code>imap-login-oauth2</code></a>.</li>
+<li>Mailbox names come and go as Unicode ("Entwürfe"); the IMAP encoding is done by the library.</li>
+<li><a class="xref" href="scm-net-imap.html#e0"><code>imap-append</code></a> puts a message into a mailbox, for example a copy of a sent message into "Sent".</li>
+</ul>
 <h2 id="where-next">Where next</h2>
 <ul>
 <li><a href="tutorial-scm-websocket.html">Sockets</a> for the line protocol underneath, <a href="tutorial-srfi-18.html">threads</a>, <a href="tutorial-scm-templating.html">templating</a> for message texts.</li>
-<li>Reference: <a class="xref" href="scm-net-email.html"><code>(scm net email)</code></a>, <a class="xref" href="scm-net-smtp.html"><code>(scm net smtp)</code></a>.</li>
+<li>Reference: <a class="xref" href="scm-net-email.html"><code>(scm net email)</code></a>, <a class="xref" href="scm-net-smtp.html"><code>(scm net smtp)</code></a>, <a class="xref" href="scm-net-imap.html"><code>(scm net imap)</code></a>, <a class="xref" href="scm-mime.html"><code>(scm mime)</code></a>.</li>
 </ul>
 </div>
-<p class="tutorial-libs">Reference: <a href="scm-net-email.html"><code>(scm net email)</code></a>, <a href="scm-net-smtp.html"><code>(scm net smtp)</code></a></p>
+<p class="tutorial-libs">Reference: <a href="scm-net-email.html"><code>(scm net email)</code></a>, <a href="scm-net-smtp.html"><code>(scm net smtp)</code></a>, <a href="scm-net-imap.html"><code>(scm net imap)</code></a></p>
 <nav class="prev-next">
   <a class="prev" href="tutorial-scm-websocket.html">&larr; (scm net sockets) and (scm net websocket): TCP and WebSockets</a>
   <a class="next" href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases" &rarr;</a>

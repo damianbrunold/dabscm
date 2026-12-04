@@ -1,16 +1,17 @@
 ---
-title: (scm net email) and (scm net smtp): sending e-mail
+title: (scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail
 part: libraries
 order: 1029
-libraries: (scm net email) (scm net smtp)
-summary: Building messages with To, Cc and Bcc, what goes over the wire, non-ASCII subjects and bodies, a local mail catcher for development and tests, send-email, one session for many messages, providers, TLS and passwords.
+libraries: (scm net email) (scm net smtp) (scm net imap)
+summary: Building messages with To, Cc and Bcc, what goes over the wire, non-ASCII subjects and bodies, a local mail catcher for development and tests, send-email, one session for many messages, providers, TLS and passwords; reading mailboxes with IMAP.
 ---
-# (scm net email) and (scm net smtp): sending e-mail
+# (scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail
 
 - `(scm net email)` builds plain-text messages in the format mail
   servers expect.
 - `(scm net smtp)` hands them to a mail server with SMTP, the protocol
   every mail provider speaks.
+- `(scm net imap)` reads mailboxes on a mail server (at the end).
 
 ```scheme
 (import (scheme base) (scheme char) (scheme write) (srfi 18) (only (srfi 13) string-prefix?)
@@ -219,9 +220,50 @@ app password rather than the account's password:
 - The messages are plain text. Attachments and HTML mail need MIME
   multipart messages, which this library does not build.
 
+## Reading mail with IMAP
+
+`(scm net imap)` reads mailboxes on a mail server: list them, search,
+fetch messages, flag, move and delete them. Messages are addressed by
+their UID, which stays the same while the mailbox exists; fetched
+messages are parsed by `(scm mime)`.
+
+```scheme no-test
+(import (scm net imap) (scm mime))
+
+(define s (imap-connect (env "IMAP_HOST")))          ; TLS, port 993
+(imap-login s (env "IMAP_USER") (env "IMAP_PASSWORD"))
+(imap-select s "INBOX")
+
+;; unread invoices: their subjects, then file them
+(define uids (imap-search s 'unseen 'from "billing@example.com"))
+(for-each (lambda (m)
+            (display (mime-part-header (parse-mime-message (cdr (assq 'header m)))
+                                       "subject"))
+            (newline))
+          (imap-fetch s uids))
+(for-each (lambda (uid)
+            (let ((msg (imap-fetch-message s uid)))
+              (for-each (lambda (a) (save-attachment a))      ; your procedure
+                        (mime-message-attachments msg))))
+          uids)
+(imap-store-flags s uids 'add '("\\Seen"))
+(imap-move s uids "Invoices")
+(imap-logout s)
+```
+
+- Strings in search criteria are sent quoted, so values from users are
+  safe; symbols are keywords (`'unseen`, `'from`, `'since`, `'larger` ...).
+- Fetching does not mark messages as read; `imap-store-flags` does that.
+- Gmail and Microsoft 365 take OAuth 2.0 tokens: `imap-login-oauth2`.
+- Mailbox names come and go as Unicode ("Entwürfe"); the IMAP encoding is
+  done by the library.
+- `imap-append` puts a message into a mailbox, for example a copy of a
+  sent message into "Sent".
+
 ## Where next
 
 - [Sockets](scm-websocket.md) for the line protocol underneath,
   [threads](srfi-18.md), [templating](scm-templating.md) for message
   texts.
-- Reference: `(scm net email)`, `(scm net smtp)`.
+- Reference: `(scm net email)`, `(scm net smtp)`, `(scm net imap)`,
+  `(scm mime)`.

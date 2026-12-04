@@ -80,6 +80,7 @@ the JVM, .NET and native implementations, so the code works as shown.
 | add a login to a web app | [Web applications](scm-web-app.md#example-tasting-notes-with-a-login) |
 | accept file uploads | [Web applications](scm-web-app.md#uploads) |
 | send an e-mail | [E-mail](scm-email.md) |
+| read a mailbox (IMAP) | [E-mail](scm-email.md#reading-mail-with-imap) |
 | query PostgreSQL safely | [Databases](scm-database.md#parameters) |
 | start a new web application | [Scaffold](scm-scaffold.md) |
 | filter, group and summarise a table | [Data frames](scm-data.md#groups-group-by-and-summarise) |
@@ -167,7 +168,7 @@ Guided tours of the individual libraries, each with worked examples.
 | [`(scm net http client)`](scm-http-client.md) | requests, JSON APIs, tokens, binary bodies, redirects, errors, retries |
 | [Web applications](scm-web-app.md) | forms, passwords, sessions, a login app, middleware, static files, uploads |
 | [Sockets and WebSockets](scm-websocket.md) | a TCP line protocol, binary framing, TLS, a WebSocket chat room |
-| [E-mail](scm-email.md) | messages, Cc and Bcc, a local mail catcher, sending one or many |
+| [E-mail](scm-email.md) | messages, Cc and Bcc, a local mail catcher, sending one or many, reading mailboxes with IMAP |
 | [SQL databases](scm-database.md) | PostgreSQL and SQL Server, parameters, transactions, pools, migrations |
 | [`(scm scaffold)`](scm-scaffold.md) | the starter applications and `scm new-app` |
 | [`(scm net-remote)`](scm-net-remote.md) | ssh, scp, rsync, curl, wget; a deployment script |

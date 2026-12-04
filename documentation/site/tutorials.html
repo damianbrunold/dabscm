@@ -95,7 +95,7 @@
   <a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a>
   <a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a>
   <a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a>
-  <a href="tutorial-scm-email.html">(scm net email) and (scm net smtp): sending e-mail</a>
+  <a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a>
   <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
   <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
   <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
@@ -196,6 +196,7 @@
 <tr><td>add a login to a web app</td><td><a href="tutorial-scm-web-app.html#example-tasting-notes-with-a-login">Web applications</a></td></tr>
 <tr><td>accept file uploads</td><td><a href="tutorial-scm-web-app.html#uploads">Web applications</a></td></tr>
 <tr><td>send an e-mail</td><td><a href="tutorial-scm-email.html">E-mail</a></td></tr>
+<tr><td>read a mailbox (IMAP)</td><td><a href="tutorial-scm-email.html#reading-mail-with-imap">E-mail</a></td></tr>
 <tr><td>query PostgreSQL safely</td><td><a href="tutorial-scm-database.html#parameters">Databases</a></td></tr>
 <tr><td>start a new web application</td><td><a href="tutorial-scm-scaffold.html">Scaffold</a></td></tr>
 <tr><td>filter, group and summarise a table</td><td><a href="tutorial-scm-data.html#groups-group-by-and-summarise">Data frames</a></td></tr>
@@ -293,7 +294,7 @@
 <tr><td><a href="tutorial-scm-http-client.html"><a class="xref" href="scm-net-http-client.html"><code>(scm net http client)</code></a></a></td><td>requests, JSON APIs, tokens, binary bodies, redirects, errors, retries</td></tr>
 <tr><td><a href="tutorial-scm-web-app.html">Web applications</a></td><td>forms, passwords, sessions, a login app, middleware, static files, uploads</td></tr>
 <tr><td><a href="tutorial-scm-websocket.html">Sockets and WebSockets</a></td><td>a TCP line protocol, binary framing, TLS, a WebSocket chat room</td></tr>
-<tr><td><a href="tutorial-scm-email.html">E-mail</a></td><td>messages, Cc and Bcc, a local mail catcher, sending one or many</td></tr>
+<tr><td><a href="tutorial-scm-email.html">E-mail</a></td><td>messages, Cc and Bcc, a local mail catcher, sending one or many, reading mailboxes with IMAP</td></tr>
 <tr><td><a href="tutorial-scm-database.html">SQL databases</a></td><td>PostgreSQL and SQL Server, parameters, transactions, pools, migrations</td></tr>
 <tr><td><a href="tutorial-scm-scaffold.html"><a class="xref" href="scm-scaffold.html"><code>(scm scaffold)</code></a></a></td><td>the starter applications and <code>scm new-app</code></td></tr>
 <tr><td><a href="tutorial-scm-net-remote.html"><a class="xref" href="scm-net-remote.html"><code>(scm net-remote)</code></a></a></td><td>ssh, scp, rsync, curl, wget; a deployment script</td></tr>
@@ -417,7 +418,7 @@
 <tr><td><a href="scm-match.html"><code>(scm match)</code></a></td><td><a href="tutorial-basics-11-macros.html">Macros and pattern matching</a>, <a href="tutorial-scm-match.html">(scm match): pattern matching</a></td></tr>
 <tr><td><a href="scm-math.html"><code>(scm math)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
 <tr><td><a href="scm-module.html"><code>(scm module)</code></a></td><td><a href="tutorial-basics-10-libraries.html">Libraries and programs</a></td></tr>
-<tr><td><a href="scm-net-email.html"><code>(scm net email)</code></a></td><td><a href="tutorial-scm-email.html">(scm net email) and (scm net smtp): sending e-mail</a></td></tr>
+<tr><td><a href="scm-net-email.html"><code>(scm net email)</code></a></td><td><a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a></td></tr>
 <tr><td><a href="scm-net-http-client.html"><code>(scm net http client)</code></a></td><td><a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a></td></tr>
 <tr><td><a href="scm-net-http-cookies.html"><code>(scm net http cookies)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
 <tr><td><a href="scm-net-http-forms.html"><code>(scm net http forms)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
@@ -429,8 +430,9 @@
 <tr><td><a href="scm-net-http-server.html"><code>(scm net http server)</code></a></td><td><a href="tutorial-scm-http-server.html">(scm net http server) and (scm net http route): web servers</a></td></tr>
 <tr><td><a href="scm-net-http-session.html"><code>(scm net http session)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
 <tr><td><a href="scm-net-http-static.html"><code>(scm net http static)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
+<tr><td><a href="scm-net-imap.html"><code>(scm net imap)</code></a></td><td><a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a></td></tr>
 <tr><td><a href="scm-net-remote.html"><code>(scm net-remote)</code></a></td><td><a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a></td></tr>
-<tr><td><a href="scm-net-smtp.html"><code>(scm net smtp)</code></a></td><td><a href="tutorial-scm-email.html">(scm net email) and (scm net smtp): sending e-mail</a></td></tr>
+<tr><td><a href="scm-net-smtp.html"><code>(scm net smtp)</code></a></td><td><a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a></td></tr>
 <tr><td><a href="scm-net-sockets.html"><code>(scm net sockets)</code></a></td><td><a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a></td></tr>
 <tr><td><a href="scm-net-websocket.html"><code>(scm net websocket)</code></a></td><td><a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a></td></tr>
 <tr><td><a href="scm-odf-spreadsheet.html"><code>(scm odf spreadsheet)</code></a></td><td><a href="tutorial-scm-excel.html">(scm ooxml excel) and friends: spreadsheets</a></td></tr>

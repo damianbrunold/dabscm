@@ -240,6 +240,9 @@
     ((scm match) . "Pattern matching")
     ((scm math) . "Math constants and non-standard numeric operations")
     ((scm mbox) . "Reading mbox mail folders, one message at a time")
+    ((scm net imap)
+     .
+     "IMAP client — mailboxes, search, fetch, flags, move, append; TLS and OAuth 2.0")
     ((scm mime)
      .
      "Reading e-mail — headers, addresses, MIME parts, body text, attachments")
