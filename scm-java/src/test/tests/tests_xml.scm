@@ -145,4 +145,19 @@
     (test-equal #f (xml-attribute r "m:id"))
     (close-xml r)))
 
+(test-group "xml-value on a text node (mixed content)"
+  (let ((r (open-xml-string
+            "<p>a &amp; <![CDATA[b]]><i>c</i> d<br/>e</p>")))
+    (test-equal '(("p") (text "a & b") ("i") (text "c") (/ "i") (text " d")
+                  ("br") (/ "br") (text "e") (/ "p"))
+                (let loop ((acc '()))
+                  (if (xml-read r)
+                      (loop (cons (case (xml-node-type r)
+                                    ((element) (list (xml-name r)))
+                                    ((end-element) (list '/ (xml-name r)))
+                                    ((text) (list 'text (xml-value r)))
+                                    (else (list (xml-node-type r))))
+                                  acc))
+                      (begin (close-xml r) (reverse acc)))))))
+
 (test-end "xml")

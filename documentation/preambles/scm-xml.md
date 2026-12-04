@@ -35,6 +35,9 @@ After the root element's end (and trailing comments), `xml-read` returns `#f`.
 `""` otherwise; `xml-read-to` and `xml-attribute` accept the qualified or the
 local name. `xml-value` reads the text of the current element and leaves the
 reader on its end, so the next `xml-read-to` finds the following sibling.
+On a `text` node `xml-value` returns that node's text and leaves the reader
+where it is: read mixed content (`<p>a <b>b</b> c</p>`) node by node with
+`xml-read`, taking the text of each `text` node.
 
 Drive it in a loop until `xml-read` returns `#f`. `xml-value` reads text content,
 `xml-read-to` skips ahead to a named element, and `close-xml` releases the reader.

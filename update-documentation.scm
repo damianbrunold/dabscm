@@ -250,6 +250,9 @@
      .
      "WebSocket client and server — also in HTTP servers via http-websocket-upgrade")
     ((scm net-remote) . "Remote operations — curl, wget, ssh, scp, rsync")
+    ((scm odf reader)
+     .
+     "OpenDocument reading — text, sheets, slides, properties (ODT/ODS/ODP)")
     ((scm odf spreadsheet) . "ODF spreadsheet creation (ODS format)")
     ((scm odf writer) . "ODF text document creation (ODT format)")
     ((scm ooxml excel)

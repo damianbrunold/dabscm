@@ -140,6 +140,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm net smtp)`](libraries/scm-net-smtp.md) |  |
 | [`(scm net sockets)`](libraries/scm-net-sockets.md) | TCP socket operations — listen, accept, connect |
 | [`(scm net websocket)`](libraries/scm-net-websocket.md) | WebSocket client and server — also in HTTP servers via http-websocket-upgrade |
+| [`(scm odf reader)`](libraries/scm-odf-reader.md) | OpenDocument reading — text, sheets, slides, properties (ODT/ODS/ODP) |
 | [`(scm odf spreadsheet)`](libraries/scm-odf-spreadsheet.md) | ODF spreadsheet creation (ODS format) |
 | [`(scm odf writer)`](libraries/scm-odf-writer.md) | ODF text document creation (ODT format) |
 | [`(scm ooxml docprops-reader)`](libraries/scm-ooxml-docprops-reader.md) | Document properties reading — title, author, dates of DOCX/XLSX/PPTX |

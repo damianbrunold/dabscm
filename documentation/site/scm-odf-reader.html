@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm odf reader) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="odf-document?">odf-document?</a>
+  <a href="#e1" data-name="odf-headings">odf-headings</a>
+  <a href="#e2" data-name="odf-kind">odf-kind</a>
+  <a href="#e3" data-name="odf-meta">odf-meta</a>
+  <a href="#e4" data-name="odf-mimetype">odf-mimetype</a>
+  <a href="#e5" data-name="odf-page-name">odf-page-name</a>
+  <a href="#e6" data-name="odf-page-notes">odf-page-notes</a>
+  <a href="#e7" data-name="odf-page-paragraphs">odf-page-paragraphs</a>
+  <a href="#e8" data-name="odf-page-title">odf-page-title</a>
+  <a href="#e9" data-name="odf-pages">odf-pages</a>
+  <a href="#e10" data-name="odf-paragraphs">odf-paragraphs</a>
+  <a href="#e11" data-name="odf-sheet-name">odf-sheet-name</a>
+  <a href="#e12" data-name="odf-sheet-rows">odf-sheet-rows</a>
+  <a href="#e13" data-name="odf-sheets">odf-sheets</a>
+  <a href="#e14" data-name="odf-text">odf-text</a>
+  <a href="#e15" data-name="read-odf">read-odf</a>
+  <a href="#e16" data-name="read-odf-from-bytevector">read-odf-from-bytevector</a>
+  <a href="#e17" data-name="read-odf-meta">read-odf-meta</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm odf reader)</span>
+</nav>
+
+<div class="lib-title scm">(scm odf reader)</div>
+<p class="lib-sub">OpenDocument reading — text, sheets, slides, properties (ODT/ODS/ODP)</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-odf-reader.html"><code>(scm odf reader)</code></a> reads the text and the properties of OpenDocument files: text documents (<code>.odt</code>, <code>.ott</code>), spreadsheets (<code>.ods</code>), presentations (<code>.odp</code>) and drawings (<code>.odg</code>), zipped or as one flat XML file (<code>.fodt</code>, <code>.fods</code>, <code>.fodp</code>). A text document gives its paragraphs and headings, a spreadsheet its sheets as rows of cell texts (as displayed), a presentation its pages with title, paragraphs and speaker notes. Formatting, pictures, charts, deleted text from tracked changes and generated indexes are not read; a password-protected document raises an error. <a class="xref" href="scm-odf-writer.html"><code>(scm odf writer)</code></a> and <a class="xref" href="scm-odf-spreadsheet.html"><code>(scm odf spreadsheet)</code></a> write documents.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm odf reader))
+
+(define d (read-odf "Bericht.odt"))
+(odf-kind d)                   ; text, spreadsheet, presentation or drawing
+(odf-headings d)               ; ((1 . "Einleitung") (2 . "Ziele"))
+(odf-text d)                   ; all text, for indexing
+(read-odf-meta "Bericht.odt")  ; ((title . "Jahresbericht") (creator . "Anna Muster") ...)
+
+(for-each (lambda (s)
+            (display (odf-sheet-name s)) (newline)
+            (for-each (lambda (row) (write row) (newline))
+                      (odf-sheet-rows s)))
+          (odf-sheets (read-odf "Zahlen.ods")))</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">18 bindings</p>
+
+<div class="entry" id="e0" data-name="odf-document?">
+  <div class="entry-name">odf-document?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e1" data-name="odf-headings">
+  <div class="entry-name">odf-headings</div>
+  <pre class="entry-doc">Syntax: (odf-headings document)
+Library: (scm odf reader)
+Description: Returns the headings of a text document in order as
+  (level . text) pairs.
+Example:
+  (odf-headings d) =&gt; ((1 . "Einleitung") (2 . "Ziele"))</pre>
+</div>
+<div class="entry" id="e2" data-name="odf-kind">
+  <div class="entry-name">odf-kind</div>
+  <pre class="entry-doc">Syntax: (odf-kind document)
+Library: (scm odf reader)
+Description: Returns what the document is: text, spreadsheet,
+  presentation, drawing or other.
+Example:
+  (odf-kind (read-odf "Zahlen.ods")) =&gt; spreadsheet</pre>
+</div>
+<div class="entry" id="e3" data-name="odf-meta">
+  <div class="entry-name">odf-meta</div>
+  <pre class="entry-doc">Syntax: (odf-meta document)
+Library: (scm odf reader)
+Description: Returns the document properties as an alist (see
+  read-odf-meta for the keys).
+Example:
+  (assq 'title (odf-meta d)) =&gt; (title . "Jahresbericht")</pre>
+</div>
+<div class="entry" id="e4" data-name="odf-mimetype">
+  <div class="entry-name">odf-mimetype</div>
+  <pre class="entry-doc">Syntax: (odf-mimetype document)
+Library: (scm odf reader)
+Description: Returns the media type the document declares, or #f.
+Example:
+  (odf-mimetype d) =&gt; "application/vnd.oasis.opendocument.text"</pre>
+</div>
+<div class="entry" id="e5" data-name="odf-page-name">
+  <div class="entry-name">odf-page-name</div>
+  <pre class="entry-doc">Syntax: (odf-page-name page)
+Library: (scm odf reader)
+Description: Returns the name of a page from odf-pages ("page1" if
+  the author gave none).
+Example:
+  (odf-page-name p) =&gt; "page1"</pre>
+</div>
+<div class="entry" id="e6" data-name="odf-page-notes">
+  <div class="entry-name">odf-page-notes</div>
+  <pre class="entry-doc">Syntax: (odf-page-notes page)
+Library: (scm odf reader)
+Description: Returns the speaker notes of the page, "" if none.
+Example:
+  (odf-page-notes p) =&gt; "Zahlen aus dem Bericht"</pre>
+</div>
+<div class="entry" id="e7" data-name="odf-page-paragraphs">
+  <div class="entry-name">odf-page-paragraphs</div>
+  <pre class="entry-doc">Syntax: (odf-page-paragraphs page)
+Library: (scm odf reader)
+Description: Returns the paragraphs of all shapes and tables on the
+  page, the title included, in document order.
+Example:
+  (odf-page-paragraphs p) =&gt; ("Agenda" "Rückblick" "Ausblick")</pre>
+</div>
+<div class="entry" id="e8" data-name="odf-page-title">
+  <div class="entry-name">odf-page-title</div>
+  <pre class="entry-doc">Syntax: (odf-page-title page)
+Library: (scm odf reader)
+Description: Returns the text of the page's title placeholder, or #f.
+Example:
+  (odf-page-title p) =&gt; "Agenda"</pre>
+</div>
+<div class="entry" id="e9" data-name="odf-pages">
+  <div class="entry-name">odf-pages</div>
+  <pre class="entry-doc">Syntax: (odf-pages document)
+Library: (scm odf reader)
+Description: Returns the pages (slides) of a presentation or drawing in
+  order ('() for other documents). Read them with odf-page-name,
+  odf-page-title, odf-page-paragraphs and odf-page-notes.
+Example:
+  (length (odf-pages (read-odf "Vortrag.odp"))) =&gt; 12</pre>
+</div>
+<div class="entry" id="e10" data-name="odf-paragraphs">
+  <div class="entry-name">odf-paragraphs</div>
+  <pre class="entry-doc">Syntax: (odf-paragraphs document)
+Library: (scm odf reader)
+Description: Returns the text of the document's paragraphs and headings
+  in order, empty ones left out; table cells of a text document give
+  paragraphs too. For a spreadsheet or presentation only the text
+  outside sheets and pages. Line breaks within a paragraph are newlines,
+  tabs are tab characters.
+Example:
+  (odf-paragraphs d) =&gt; ("Einleitung" "Im Jahr 2026 ...")</pre>
+</div>
+<div class="entry" id="e11" data-name="odf-sheet-name">
+  <div class="entry-name">odf-sheet-name</div>
+  <pre class="entry-doc">Syntax: (odf-sheet-name sheet)
+Library: (scm odf reader)
+Description: Returns the name of a sheet from odf-sheets.
+Example:
+  (odf-sheet-name s) =&gt; "Tabelle1"</pre>
+</div>
+<div class="entry" id="e12" data-name="odf-sheet-rows">
+  <div class="entry-name">odf-sheet-rows</div>
+  <pre class="entry-doc">Syntax: (odf-sheet-rows sheet)
+Library: (scm odf reader)
+Description: Returns the rows of a sheet from odf-sheets, each a list of
+  cell texts.
+Example:
+  (odf-sheet-rows s) =&gt; (("Jahr" "Besuche") ("2025" "12400"))</pre>
+</div>
+<div class="entry" id="e13" data-name="odf-sheets">
+  <div class="entry-name">odf-sheets</div>
+  <pre class="entry-doc">Syntax: (odf-sheets document)
+Library: (scm odf reader)
+Description: Returns the sheets of a spreadsheet in order ('() for
+  other documents). odf-sheet-name gives a sheet's name, odf-sheet-rows
+  its rows: each a list of cell texts as displayed (a cell's paragraphs
+  joined by newlines). Empty rows and trailing empty cells are left out;
+  a repeated row or cell that is not empty is given at most 100 times.
+Example:
+  (map odf-sheet-name (odf-sheets d)) =&gt; ("2025" "2026")</pre>
+</div>
+<div class="entry" id="e14" data-name="odf-text">
+  <div class="entry-name">odf-text</div>
+  <pre class="entry-doc">Syntax: (odf-text document)
+Library: (scm odf reader)
+Description: Returns all text of the document, for indexing: the
+  paragraphs of a text document one per line; for each sheet its name
+  and its rows, cells separated by tabs; for each page its paragraphs
+  and notes, pages separated by an empty line.
+Example:
+  (odf-text (read-odf "Zahlen.ods")) =&gt; "2025\nJahr\tBesuche\n..."</pre>
+</div>
+<div class="entry" id="e15" data-name="read-odf">
+  <div class="entry-name">read-odf</div>
+  <pre class="entry-doc">Syntax: (read-odf path)
+Library: (scm odf reader)
+Description: Reads the OpenDocument file at path (a text document,
+  spreadsheet, presentation or drawing, zipped or as flat XML) and
+  returns an odf document; read it with odf-kind, odf-mimetype,
+  odf-meta, odf-paragraphs, odf-headings, odf-sheets, odf-pages and
+  odf-text. Raises an error for a password-protected document.
+Example:
+  (odf-kind (read-odf "Bericht.odt")) =&gt; text
+  (odf-headings (read-odf "Bericht.odt")) =&gt; ((1 . "Einleitung"))</pre>
+</div>
+<div class="entry" id="e16" data-name="read-odf-from-bytevector">
+  <div class="entry-name">read-odf-from-bytevector</div>
+  <pre class="entry-doc">Syntax: (read-odf-from-bytevector bv)
+Library: (scm odf reader)
+Description: Like read-odf, for the bytes of an OpenDocument file in
+  the bytevector bv (a zipped one through a temporary file).
+Example:
+  (odf-text (read-odf-from-bytevector bytes))</pre>
+</div>
+<div class="entry" id="e17" data-name="read-odf-meta">
+  <div class="entry-name">read-odf-meta</div>
+  <pre class="entry-doc">Syntax: (read-odf-meta path)
+Library: (scm odf reader)
+Description: Reads only the document properties of the OpenDocument
+  file at path and returns them as an alist; only properties the file
+  has are included. Keys: title, subject, description, keywords (joined
+  by ", "), creator (the initial author), last-modified-by, created,
+  modified, last-printed (ISO 8601 strings as stored), language,
+  generator, editing-cycles, editing-duration, and the statistics pages,
+  words, characters, paragraph-count, tables, images, objects, cells
+  (numbers).
+Example:
+  (read-odf-meta "Bericht.odt")
+  =&gt; ((title . "Jahresbericht") (creator . "Anna Muster")
+      (created . "2026-11-30T08:00:00") (pages . 3))</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

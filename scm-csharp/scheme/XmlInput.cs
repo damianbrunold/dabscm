@@ -36,6 +36,7 @@ public sealed class XmlPull
     private bool pendingEnd;     // the current element was empty: an end follows
     public Kind Current { get; private set; } = Kind.None;
     public string CurrentName { get; private set; } = "";
+    public string CurrentText { get; private set; } = "";
 
     public XmlPull(XmlReader reader) { this.reader = reader; }
 
@@ -66,12 +67,14 @@ public sealed class XmlPull
             if (IsText(t))
             {
                 if (reader.Depth == 0) continue; // whitespace outside the root
+                var text = new System.Text.StringBuilder(reader.Value);
                 while (true)
                 {
                     if (!reader.Read()) { lookahead = true; lookaheadEof = true; break; }
                     if (!IsText(reader.NodeType)) { lookahead = true; lookaheadEof = false; break; }
+                    text.Append(reader.Value);
                 }
-                Current = Kind.Text; CurrentName = "";
+                Current = Kind.Text; CurrentName = ""; CurrentText = text.ToString();
                 return true;
             }
             switch (t)

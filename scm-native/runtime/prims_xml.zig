@@ -493,6 +493,7 @@ pub const @"%xml-name" = WN("xml-name", xmlName, 1, 1);
 
 fn xmlValue(t: *Thread) Err!Word {
     const r = try readerArg(t);
+    if (r.event == .text) return str(t, r.text.items);
     const text = r.elementText() catch return xmlError(t, "xml-value failed: ", r);
     defer pa.free(text);
     return str(t, text);
