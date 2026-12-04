@@ -191,4 +191,71 @@
   (test-equal '((paragraph "(see " (link ("x") "a.html") ")"))
               (parse-markdown "(see [x](a.html))")))
 
+(test-group "GFM extensions"
+  ;; strikethrough
+  (test-equal '((paragraph (strike "gone") " and ~~ not~~"))
+              (parse-markdown "~~gone~~ and ~~ not~~"))
+  (test-equal "<p><del>a <em>b</em></del></p>" (markdown->html "~~a *b*~~"))
+  ;; images: an unsafe source gives the alt text
+  (test-equal '((paragraph (image "a logo" "img/logo.png")))
+              (parse-markdown "![a *logo*](img/logo.png)"))
+  (test-equal "<p><img src=\"a&amp;b.png\" alt=\"x &quot;y&quot;\"></p>"
+              (markdown->html "![x \"y\"](a&b.png)"))
+  (test-equal "<p>x</p>" (markdown->html "![x](javascript:alert(1))"))
+  (test-equal "<p>!</p>" (markdown->html "!"))
+  ;; autolinks
+  (test-equal '((paragraph (link ("https://a.example/?q=1")
+                                 "https://a.example/?q=1")))
+              (parse-markdown "<https://a.example/?q=1>"))
+  (test-equal "<p><a href=\"mailto:ada@example.com\">ada@example.com</a></p>"
+              (markdown->html "<ada@example.com>"))
+  (test-equal "<p>&lt;b&gt;not a link&lt;/b&gt;</p>"
+              (markdown->html "<b>not a link</b>"))
+  ;; an unsafe scheme: the text without a link
+  (test-equal "<p>javascript:alert(1)x</p>"
+              (markdown->html "<javascript:alert(1)>x"))
+  ;; bare URLs, without the punctuation after them
+  (test-equal '((paragraph "see "
+                           (link ("https://example.com/path")
+                                 "https://example.com/path")
+                           ". or "
+                           (link ("www.example.org") "http://www.example.org")
+                           ","))
+              (parse-markdown
+               "see https://example.com/path. or www.example.org,"))
+  (test-equal '((paragraph "("
+                           (link ("http://x.org/a_(b)") "http://x.org/a_(b)")
+                           ")"))
+              (parse-markdown "(http://x.org/a_(b))"))
+  (test-equal '((paragraph "github.com/x, ahttp://x and `https://code`"))
+              (map (lambda (b)
+                     (list (car b)
+                           (apply string-append
+                                  (map (lambda (x)
+                                         (if (string? x) x "`https://code`"))
+                                       (cdr b)))))
+                   (parse-markdown
+                    "github.com/x, ahttp://x and `https://code`")))
+  ;; no links inside links
+  (test-equal "<p><a href=\"https://c.d\">https://a.b</a></p>"
+              (markdown->html "[https://a.b](https://c.d)"))
+  ;; task lists
+  (test-equal '((bullet-list (item (checkbox #f) "open")
+                             (item (checkbox #t) "done")
+                             (item (checkbox #t) "also")
+                             (item "[] no")
+                             (item "plain")))
+              (parse-markdown
+               "- [ ] open\n- [x] done\n- [X] also\n- [] no\n- plain"))
+  (test-equal
+   "<ol>\n<li><input type=\"checkbox\" disabled checked> first</li>\n</ol>"
+   (markdown->html "1. [x] first"))
+  (test-equal
+   "<ul>\n<li><input type=\"checkbox\" disabled> a\n<ul>\n<li>b</li>\n</ul>\n</li>\n</ul>"
+   (markdown->html "- [ ] a\n  - b"))
+  (test-equal "open"
+              (markdown-heading-id (cdr
+                                    (cadr
+                                     (car (parse-markdown "- [ ] Open")))))))
+
 (test-end "scm-markdown")

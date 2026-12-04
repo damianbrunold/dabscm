@@ -165,9 +165,19 @@
 <tr><td><code>---</code></td><td>a horizontal rule</td></tr>
 <tr><td><code>| a | b |</code> with a <code>|---|---|</code> row</td><td>tables, aligned with <code>:</code></td></tr>
 <tr><td><code>**strong**</code>, <code>*emphasis*</code>, <code>`code`</code>, <code>[text](url)</code></td><td>inline markup</td></tr>
+<tr><td><code>![alt](picture.png)</code></td><td>images</td></tr>
+<tr><td><code>~~text~~</code></td><td>struck-out text</td></tr>
+<tr><td><code>&lt;https://...&gt;</code>, <code>&lt;name@host&gt;</code>, a bare <code>https://...</code> or <code>www....</code></td><td>links</td></tr>
+<tr><td><code>- [ ] open</code>, <code>- [x] done</code></td><td>task lists, with check boxes</td></tr>
 </tbody>
 </table>
-<p>Images, raw HTML, reference links and setext headings (underlined with <code>===</code>) are left out on purpose: the subset is small and predictable.</p>
+<p>Raw HTML, reference links and setext headings (underlined with <code>===</code>) are left out on purpose: the subset is small and predictable.</p>
+<p>The last four are GitHub's extensions:</p>
+<pre><code class="language-scheme">(markdown-&gt;html "~~old~~ new, see https://example.com.")
+;; =&gt; "&lt;p&gt;&lt;del&gt;old&lt;/del&gt; new, see &lt;a href=\"https://example.com\"&gt;https://example.com&lt;/a&gt;.&lt;/p&gt;"
+(markdown-&gt;html "- [x] write\n- [ ] test")
+;; =&gt; "&lt;ul&gt;\n&lt;li&gt;&lt;input type=\"checkbox\" disabled checked&gt; write&lt;/li&gt;\n&lt;li&gt;&lt;input type=\"checkbox\" disabled&gt; test&lt;/li&gt;\n&lt;/ul&gt;"</code></pre>
+<p>Images and links with an unsafe address (<code>javascript:</code>, <code>data:</code> ...) are rendered as their text, so Markdown from users stays safe to show.</p>
 <h2 id="tables-and-heading-anchors">Tables and heading anchors</h2>
 <pre><code class="language-scheme">(markdown-&gt;html "| tea | price |\n|:--|--:|\n| green | 4.50 |")
 ;; =&gt; "&lt;table&gt;\n&lt;thead&gt;\n&lt;tr&gt;&lt;th style=\"text-align: left\"&gt;tea&lt;/th&gt;&lt;th style=\"text-align: right\"&gt;price&lt;/th&gt;&lt;/tr&gt;\n&lt;/thead&gt;\n&lt;tbody&gt;\n&lt;tr&gt;&lt;td style=\"text-align: left\"&gt;green&lt;/td&gt;&lt;td style=\"text-align: right\"&gt;4.50&lt;/td&gt;&lt;/tr&gt;\n&lt;/tbody&gt;\n&lt;/table&gt;"

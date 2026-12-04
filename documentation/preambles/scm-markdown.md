@@ -38,7 +38,8 @@ LaTeX, …), parse to the AST and walk it yourself:
 
 Block nodes are `heading`, `paragraph`, `code-block`, `blockquote`,
 `bullet-list`, `ordered-list`, `table` and `thematic-break`. Inline nodes are plain
-strings plus `strong`, `emph`, `code` and `link`. See the library source header
+strings plus `strong`, `emph`, `code`, `link`, `image`, `strike` and
+`checkbox` (the first node of a task list item). See the library source header
 for the exact shapes.
 
 ## Tables and heading anchors
@@ -71,7 +72,13 @@ as GitHub does, so that links like `page.html#next-steps` work;
 - Blockquotes (`>`), parsed recursively
 - Thematic breaks (`---`, `***`, `___`)
 - Tables (`| a | b |` with a `|---|:-:|` delimiter row)
-- Inline code, `**strong**`, `*emphasis*`, `[links](url)` and backslash escapes
+- Inline code, `**strong**`, `*emphasis*`, `[links](url)`, `![images](src)` and
+  backslash escapes
+- GitHub's extensions: `~~strikethrough~~`, autolinks (`<https://...>`,
+  `<name@host>`, bare `https://` and `www.` addresses) and task lists
+  (`- [ ]`, `- [x]`)
 
-By design it does **not** handle setext headings, reference links, images, raw
-HTML or "loose" lists — keep the input simple and predictable.
+Links and images with an unsafe scheme (`javascript:`, `data:` ...) are
+rendered as their text. By design it does **not** handle setext headings,
+reference links, raw HTML or "loose" lists — keep the input simple and
+predictable.

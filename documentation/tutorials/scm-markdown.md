@@ -3,7 +3,7 @@ title: (scm markdown): Markdown to HTML and beyond
 part: libraries
 order: 1018
 libraries: (scm markdown)
-summary: Rendering Markdown safely, the supported syntax, tables and heading anchors, the AST, writing your own renderers (plain text, a table of contents, link checks), Markdown in a web page.
+summary: Rendering Markdown safely, the supported syntax with GitHub's extensions, tables and heading anchors, the AST, writing your own renderers (plain text, a table of contents, link checks), Markdown in a web page.
 ---
 # (scm markdown): Markdown to HTML and beyond
 
@@ -46,9 +46,25 @@ Markdown from users (comments, descriptions) can be shown as it is:
 | `---` | a horizontal rule |
 | `\| a \| b \|` with a `\|---\|---\|` row | tables, aligned with `:` |
 | `**strong**`, `*emphasis*`, `` `code` ``, `[text](url)` | inline markup |
+| `![alt](picture.png)` | images |
+| `~~text~~` | struck-out text |
+| `<https://...>`, `<name@host>`, a bare `https://...` or `www....` | links |
+| `- [ ] open`, `- [x] done` | task lists, with check boxes |
 
-Images, raw HTML, reference links and setext headings (underlined with
-`===`) are left out on purpose: the subset is small and predictable.
+Raw HTML, reference links and setext headings (underlined with `===`) are
+left out on purpose: the subset is small and predictable.
+
+The last four are GitHub's extensions:
+
+```scheme
+(markdown->html "~~old~~ new, see https://example.com.")
+;; => "<p><del>old</del> new, see <a href=\"https://example.com\">https://example.com</a>.</p>"
+(markdown->html "- [x] write\n- [ ] test")
+;; => "<ul>\n<li><input type=\"checkbox\" disabled checked> write</li>\n<li><input type=\"checkbox\" disabled> test</li>\n</ul>"
+```
+
+Images and links with an unsafe address (`javascript:`, `data:` ...) are
+rendered as their text, so Markdown from users stays safe to show.
 
 ## Tables and heading anchors
 

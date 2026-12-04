@@ -121,7 +121,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm list)`](libraries/scm-list.md) | Extended list operations — higher-order, sorting, accessors |
 | [`(scm log)`](libraries/scm-log.md) | Structured single-line logging |
 | [`(scm macro)`](libraries/scm-macro.md) | Non-standard macros and meta-programming utilities |
-| [`(scm markdown)`](libraries/scm-markdown.md) | Markdown parser and HTML renderer (CommonMark subset) |
+| [`(scm markdown)`](libraries/scm-markdown.md) | Markdown parser and HTML renderer (CommonMark subset with GitHub's extensions) |
 | [`(scm match)`](libraries/scm-match.md) | Pattern matching |
 | [`(scm math)`](libraries/scm-math.md) | Math constants and non-standard numeric operations |
 | [`(scm mbox)`](libraries/scm-mbox.md) | Reading mbox mail folders, one message at a time |

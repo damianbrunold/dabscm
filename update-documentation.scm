@@ -232,7 +232,9 @@
      "Extended list operations — higher-order, sorting, accessors")
     ((scm log) . "Structured single-line logging")
     ((scm macro) . "Non-standard macros and meta-programming utilities")
-    ((scm markdown) . "Markdown parser and HTML renderer (CommonMark subset)")
+    ((scm markdown)
+     .
+     "Markdown parser and HTML renderer (CommonMark subset with GitHub's extensions)")
     ((scm match) . "Pattern matching")
     ((scm math) . "Math constants and non-standard numeric operations")
     ((scm mbox) . "Reading mbox mail folders, one message at a time")
@@ -1076,6 +1078,9 @@
            ((link)
             (docx-inlines! p (cadr node) bold? italic?)
             (docx-run! p (string-append " (" (caddr node) ")") bold? #t #f))
+           ((strike) (docx-inlines! p (cdr node) bold? italic?))
+           ((image) (docx-run! p (cadr node) bold? #t #f))
+           ((checkbox) (docx-run! p (if (cadr node) "[x] " "[ ] ") bold? italic? #f))
            (else #f)))))
 
 (define (docx-block! wdoc node)

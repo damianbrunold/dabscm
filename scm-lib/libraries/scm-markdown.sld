@@ -36,6 +36,12 @@
     ;;   - links                   [text](url) — URLs with an unsafe scheme
     ;;                             (javascript:, data:, ...) are dropped and
     ;;                             only the link text is rendered
+    ;;   - images                  ![alt](src) — an unsafe src renders the alt
+    ;;                             text
+    ;;   - autolinks (GFM)         <https://...>, <user@host>, and bare
+    ;;                             http(s):// and www. URLs
+    ;;   - strikethrough (GFM)     ~~text~~
+    ;;   - task list items (GFM)   - [ ] open, - [x] done
     ;;   - backslash escapes       \* \_ \` \[ ...
     ;;   - hard line breaks        a line ending in a backslash \ or in two
     ;;                             or more spaces forces a <br>; the line
@@ -45,7 +51,7 @@
     ;;                             in a monospace font)
     ;;
     ;; Not supported (by design — keep it small): setext headings,
-    ;; reference links, images, raw HTML, and the full CommonMark
+    ;; reference links, raw HTML, and the full CommonMark
     ;; emphasis flanking rules (a pragmatic approximation is used; intraword
     ;; underscores are treated as literal text). Blank lines terminate a
     ;; list, so only "tight" lists are produced.
@@ -67,6 +73,9 @@
     ;;          | (emph   <inline> ...)
     ;;          | (code   <string>)
     ;;          | (link   (<inline> ...) <url>)
+    ;;          | (image  <alt-string> <url>)
+    ;;          | (strike <inline> ...)
+    ;;          | (checkbox <checked?>)          ; first node of a task item
     ;;          | (break)                        ; hard line break -> <br>
     ;; ================================================================
 
@@ -142,6 +151,39 @@
                          (if res
                              (loop (cdr res) '() (cons (car res) (flush)))
                              (loop (+ i 1) (cons c buf) acc))))
+                      ((and (char=? c #\!)
+                            (< (+ i 1) n)
+                            (char=? (string-ref s (+ i 1)) #\[))
+                       (let ((res (scan-link s (+ i 1) n)))
+                         (if res
+                             (loop (cdr res)
+                                   '()
+                                   (cons
+                                    (list 'image
+                                          (inline-text (cadr (car res)))
+                                          (caddr (car res)))
+                                    (flush)))
+                             (loop (+ i 1) (cons c buf) acc))))
+                      ((and (char=? c #\~)
+                            (< (+ i 1) n)
+                            (char=? (string-ref s (+ i 1)) #\~))
+                       (let ((res (scan-strike s i n)))
+                         (if res
+                             (loop (cdr res) '() (cons (car res) (flush)))
+                             (loop (+ i 2) (cons c (cons c buf)) acc))))
+                      ((char=? c #\<)
+                       (let ((res (scan-autolink s i n)))
+                         (if res
+                             (loop (cdr res) '() (cons (car res) (flush)))
+                             (loop (+ i 1) (cons c buf) acc))))
+                      ((and (or (char=? c #\h) (char=? c #\w))
+                            (or (= i 0)
+                                (memv (string-ref s (- i 1))
+                                      '(#\space #\tab #\( #\* #\_ #\~))))
+                       (let ((res (scan-bare-url s i n)))
+                         (if res
+                             (loop (cdr res) '() (cons (car res) (flush)))
+                             (loop (+ i 1) (cons c buf) acc))))
                       ((char=? c #\[)
                        (let ((res (scan-link s i n)))
                          (if res
@@ -209,13 +251,122 @@
                                ((char=? (string-ref s k) #\))
                                 (cons (list
                                        'link
-                                       (parse-inlines (substring s (+ i 1) j))
+                                       ;; no links inside a link's text
+                                       (unlink
+                                        (parse-inlines
+                                         (substring s (+ i 1) j)))
                                        (string-trim-both
                                         (substring s (+ j 2) k)))
                                       (+ k 1)))
                                (else (url-find (+ k 1) parens))))
                        #f)))
               (else (find-close (+ j 1) depth)))))
+
+    (define (unlink nodes)
+      (append-map-list (lambda (x)
+                         (cond ((not (pair? x)) (list x))
+                               ((eq? (car x) 'link) (unlink (cadr x)))
+                               ((memq (car x) '(strong emph strike))
+                                (list (cons (car x) (unlink (cdr x)))))
+                               (else (list x))))
+                       nodes))
+
+    (define (append-map-list f l) (apply append (map f l)))
+
+    (define (scan-strike s i n)
+      ;; i points at ~~; the closing ~~ is not preceded by a space
+      (let ((open-end (+ i 2)))
+        (and (< open-end n)
+             (not (char-whitespace? (string-ref s open-end)))
+             (let find ((j (+ open-end 1)))
+               (cond ((>= (+ j 1) n) #f)
+                     ((and (char=? (string-ref s j) #\~)
+                           (char=? (string-ref s (+ j 1)) #\~)
+                           (not (char-whitespace? (string-ref s (- j 1)))))
+                      (cons (cons 'strike
+                                  (parse-inlines (substring s open-end j)))
+                            (+ j 2)))
+                     (else (find (+ j 1))))))))
+
+    (define (string-index-of s c from n)
+      (let loop ((k from))
+        (cond ((>= k n) #f)
+              ((char=? (string-ref s k) c) k)
+              (else (loop (+ k 1))))))
+
+    (define (email-address? u)
+      (let ((at (string-index-of u #\@ 0 (string-length u))))
+        (and at
+             (> at 0)
+             (< (+ at 1) (string-length u))
+             (string-index-of u #\. (+ at 1) (string-length u))
+             (string-every (lambda (c)
+                             (or (ascii-alnum? c)
+                                 (memv c '(#\. #\- #\_ #\+ #\@))))
+                           u))))
+
+    (define (scan-autolink s i n)
+      ;; i points at '<': <scheme:...> or <user@host>, no spaces inside
+      (let ((close (string-index-of s #\> (+ i 1) n)))
+        (and close
+             (let ((u (substring s (+ i 1) close)))
+               (and (> (string-length u) 0)
+                    (not (string-any char-whitespace? u))
+                    (not (string-index-of u #\< 0 (string-length u)))
+                    (cond ((email-address? u)
+                           (cons (list 'link
+                                       (list u)
+                                       (string-append "mailto:" u))
+                                 (+ close 1)))
+                          ((url-has-foreign-scheme? u)
+                           (cons (list 'link (list u) u) (+ close 1)))
+                          (else #f)))))))
+
+    (define (scan-bare-url s i n)
+      ;; http://, https:// or www. up to white space or <, without the
+      ;; punctuation that ends a sentence (and an unbalanced closing paren)
+      (let* ((rest (lambda (p)
+                     (and (<= (+ i (string-length p)) n)
+                          (string-ci=? p
+                                       (substring s i
+                                                  (+ i (string-length p)))))))
+             (prefix (cond ((rest "https://") 8)
+                           ((rest "http://") 7)
+                           ((rest "www.") 4)
+                           (else #f))))
+        (and prefix
+             (let* ((end (let loop ((k i))
+                           (if (and (< k n)
+                                    (not (char-whitespace? (string-ref s k)))
+                                    (not (char=? (string-ref s k) #\<)))
+                               (loop (+ k 1))
+                               k)))
+                    (end (let trim ((e end))
+                           (cond ((<= e (+ i prefix)) e)
+                                 ((memv
+                                   (string-ref s (- e 1))
+                                   '(#\. #\, #\: #\; #\! #\? #\" #\' #\* #\_
+                                     #\~))
+                                  (trim (- e 1)))
+                                 ((and (char=? (string-ref s (- e 1)) #\))
+                                       (> (count-char s #\) i e)
+                                          (count-char s #\( i e)))
+                                  (trim (- e 1)))
+                                 (else e)))))
+               (and (> end (+ i prefix))
+                    (let ((u (substring s i end)))
+                      (cons (list 'link
+                                  (list u)
+                                  (if (= prefix 4)
+                                      (string-append "http://" u)
+                                      u))
+                            end)))))))
+
+    (define (count-char s c from to)
+      (let loop ((k from) (acc 0))
+        (if (>= k to)
+            acc
+            (loop (+ k 1) (if (char=? (string-ref s k) c) (+ acc 1) acc)))))
 
     (define (scan-emph s i n)
       ;; i points at '*' or '_'
@@ -551,7 +702,13 @@ Example:
                                           (not (table-start? lines n j)))
                                      (cont (+ j 1) (cons l body))
                                      (cons (reverse body) j)))))
-                       (inlines (paragraph-inlines (car text))))
+                       (task (task-marker (caar text)))
+                       (inlines (if task
+                                    (cons
+                                     (list 'checkbox (car task))
+                                     (paragraph-inlines
+                                      (cons (cdr task) (cdar text))))
+                                    (paragraph-inlines (car text)))))
                   (let gather ((j (cdr text))
                                (children '()))
                     (let ((nx (and (< j n) (list-item (vector-ref lines j)))))
@@ -566,6 +723,17 @@ Example:
                                       items)
                                 (or start-num num))))))
                 (cons (finish-list ordered (reverse items) start-num) i))))))
+
+    ;; "[ ] text" or "[x] text": (checked? . text), else #f
+    (define (task-marker line)
+      (let ((n (string-length line)))
+        (and (>= n 3)
+             (char=? (string-ref line 0) #\[)
+             (char=? (string-ref line 2) #\])
+             (memv (string-ref line 1) '(#\space #\x #\X))
+             (or (= n 3) (ws? (string-ref line 3)))
+             (cons (not (char=? (string-ref line 1) #\space))
+                   (trim-left (substring line 3 n))))))
 
     (define (finish-list ordered items start-num)
       (if ordered
@@ -684,6 +852,21 @@ Example:
                ((code)
                 (string-append "<code>" (esc-text (cadr node)) "</code>"))
                ((break) "<br>")
+               ((strike)
+                (string-append "<del>" (render-inlines (cdr node)) "</del>"))
+               ((checkbox)
+                (if (cadr node)
+                    "<input type=\"checkbox\" disabled checked> "
+                    "<input type=\"checkbox\" disabled> "))
+               ((image)
+                (let ((url (caddr node)))
+                  (if (safe-url? url)
+                      (string-append "<img src=\""
+                                     (esc-attr url)
+                                     "\" alt=\""
+                                     (esc-attr (cadr node))
+                                     "\">")
+                      (esc-text (cadr node)))))
                ((link)
                 (let ((url (caddr node)))
                   (if (safe-url? url)
@@ -709,6 +892,8 @@ Example:
                           ((eq? (car x) 'code) (cadr x))
                           ((eq? (car x) 'link) (inline-text (cadr x)))
                           ((eq? (car x) 'break) " ")
+                          ((eq? (car x) 'image) (cadr x))
+                          ((eq? (car x) 'checkbox) "")
                           (else (inline-text (cdr x)))))
                   nodes)))
 
@@ -811,7 +996,9 @@ Example:
 
     (define (inline-node? x)
       (or (string? x)
-          (and (pair? x) (memq (car x) '(strong emph code link break)))))
+          (and (pair? x)
+               (memq (car x)
+                     '(strong emph code link break image strike checkbox)))))
 
     (define (split-leading-inlines nodes)
       ;; An item's children are its inline content followed by any nested

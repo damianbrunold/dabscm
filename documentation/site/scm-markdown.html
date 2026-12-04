@@ -39,7 +39,7 @@
 </nav>
 
 <div class="lib-title scm">(scm markdown)</div>
-<p class="lib-sub">Markdown parser and HTML renderer (CommonMark subset)</p>
+<p class="lib-sub">Markdown parser and HTML renderer (CommonMark subset with GitHub's extensions)</p>
 <p class="lib-tutorials">Tutorials: <a href="tutorial-scm-markdown.html">(scm markdown): Markdown to HTML and beyond</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
@@ -59,7 +59,7 @@
 
 (parse-markdown "See [docs](http://example.com).")
 ;; =&gt; ((paragraph "See " (link ("docs") "http://example.com") "."))</code></pre>
-<p>Block nodes are <code>heading</code>, <code>paragraph</code>, <code>code-block</code>, <code>blockquote</code>, <code>bullet-list</code>, <code>ordered-list</code>, <code>table</code> and <code>thematic-break</code>. Inline nodes are plain strings plus <code>strong</code>, <code>emph</code>, <code>code</code> and <code>link</code>. See the library source header for the exact shapes.</p>
+<p>Block nodes are <code>heading</code>, <code>paragraph</code>, <code>code-block</code>, <code>blockquote</code>, <code>bullet-list</code>, <code>ordered-list</code>, <code>table</code> and <code>thematic-break</code>. Inline nodes are plain strings plus <code>strong</code>, <code>emph</code>, <code>code</code>, <code>link</code>, <code>image</code>, <code>strike</code> and <code>checkbox</code> (the first node of a task list item). See the library source header for the exact shapes.</p>
 <h2>Tables and heading anchors</h2>
 <p>GitHub-style pipe tables are supported, with column alignment from the delimiter row:</p>
 <pre><code class="language-scheme">(markdown-&gt;html "| fruit | kg |\n|:--|--:|\n| apples | 3 |")
@@ -78,9 +78,10 @@
 <li>Blockquotes (<code>&gt;</code>), parsed recursively</li>
 <li>Thematic breaks (<code>---</code>, <code>***</code>, <code>___</code>)</li>
 <li>Tables (<code>| a | b |</code> with a <code>|---|:-:|</code> delimiter row)</li>
-<li>Inline code, <code>**strong**</code>, <code>*emphasis*</code>, <code>[links](url)</code> and backslash escapes</li>
+<li>Inline code, <code>**strong**</code>, <code>*emphasis*</code>, <code>[links](url)</code>, <code>![images](src)</code> and backslash escapes</li>
+<li>GitHub's extensions: <code>~~strikethrough~~</code>, autolinks (<code>&lt;https://...&gt;</code>, <code>&lt;name@host&gt;</code>, bare <code>https://</code> and <code>www.</code> addresses) and task lists (<code>- [ ]</code>, <code>- [x]</code>)</li>
 </ul>
-<p>By design it does <strong>not</strong> handle setext headings, reference links, images, raw HTML or "loose" lists — keep the input simple and predictable.</p>
+<p>Links and images with an unsafe scheme (<code>javascript:</code>, <code>data:</code> ...) are rendered as their text. By design it does <strong>not</strong> handle setext headings, reference links, raw HTML or "loose" lists — keep the input simple and predictable.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
 <p class="export-count">3 bindings</p>

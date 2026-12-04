@@ -148,7 +148,7 @@ Guided tours of the individual libraries, each with worked examples.
 | [`(scm toml)`](scm-toml.md) | configuration files, defaults, validation, layered settings |
 | `(scm csv)` | see [structured data](techniques-08-structured-data.md#csv) |
 | `(scm yaml)` | see [structured data](techniques-08-structured-data.md#yaml) |
-| [`(scm markdown)`](scm-markdown.md) | Markdown to HTML, the tree, custom renderers, tables of contents |
+| [`(scm markdown)`](scm-markdown.md) | Markdown to HTML with GitHub's extensions, the tree, custom renderers, tables of contents |
 | [`(scm html)`, builder and parser](scm-html.md) | safe HTML from trees, components, parsing and scraping pages |
 | [Excel and OpenDocument spreadsheets](scm-excel.md) | `.xlsx` writing, streaming, reading, templates; `.ods` |
 | [Word and OpenDocument texts](scm-word.md) | `.docx` documents and letters, reading Word files; `.odt` |

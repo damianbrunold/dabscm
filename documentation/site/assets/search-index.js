@@ -806,7 +806,7 @@ window.SEARCH_INDEX = [
 {"k":"lib","n":"(scm list)","l":"Extended list operations — higher-order, sorting, accessors","id":"scm-list"},
 {"k":"lib","n":"(scm log)","l":"Structured single-line logging","id":"scm-log"},
 {"k":"lib","n":"(scm macro)","l":"Non-standard macros and meta-programming utilities","id":"scm-macro"},
-{"k":"lib","n":"(scm markdown)","l":"Markdown parser and HTML renderer (CommonMark subset)","id":"scm-markdown"},
+{"k":"lib","n":"(scm markdown)","l":"Markdown parser and HTML renderer (CommonMark subset with GitHub's extensions)","id":"scm-markdown"},
 {"k":"lib","n":"(scm match)","l":"Pattern matching","id":"scm-match"},
 {"k":"lib","n":"(scm math)","l":"Math constants and non-standard numeric operations","id":"scm-math"},
 {"k":"lib","n":"(scm mbox)","l":"Reading mbox mail folders, one message at a time","id":"scm-mbox"},
