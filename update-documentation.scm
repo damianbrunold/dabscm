@@ -273,6 +273,15 @@
     ((scm pdf)
      .
      "PDF document creation — pages, drawing, fonts, text flow, TTF embedding, images, links, outlines")
+    ((scm pdf reader)
+     .
+     "PDF reading — objects, pages, info, outline; xref streams, repair, decryption")
+    ((scm pdf edit)
+     .
+     "PDF editing — merge, split, extract, delete, rotate pages; overlays, stamps, n-up")
+    ((scm pdf text)
+     .
+     "PDF text extraction — page text in reading order, lines, glyph positions")
     ((scm image)
      .
      "Image decoding (PNG, JPEG), resizing, cropping, EXIF orientation, PNG and JPEG encoding")

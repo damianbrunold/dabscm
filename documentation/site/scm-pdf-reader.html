@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm pdf reader) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="pdf-array-ref">pdf-array-ref</a>
+  <a href="#e1" data-name="pdf-content-operations">pdf-content-operations</a>
+  <a href="#e2" data-name="pdf-dict">pdf-dict</a>
+  <a href="#e3" data-name="pdf-dict-entries">pdf-dict-entries</a>
+  <a href="#e4" data-name="pdf-dict-ref">pdf-dict-ref</a>
+  <a href="#e5" data-name="pdf-dict?">pdf-dict?</a>
+  <a href="#e6" data-name="pdf-document?">pdf-document?</a>
+  <a href="#e7" data-name="pdf-encrypted?">pdf-encrypted?</a>
+  <a href="#e8" data-name="pdf-info">pdf-info</a>
+  <a href="#e9" data-name="pdf-null">pdf-null</a>
+  <a href="#e10" data-name="pdf-null?">pdf-null?</a>
+  <a href="#e11" data-name="pdf-object">pdf-object</a>
+  <a href="#e12" data-name="pdf-object-numbers">pdf-object-numbers</a>
+  <a href="#e13" data-name="pdf-outline">pdf-outline</a>
+  <a href="#e14" data-name="pdf-outline-item-children">pdf-outline-item-children</a>
+  <a href="#e15" data-name="pdf-outline-item-page">pdf-outline-item-page</a>
+  <a href="#e16" data-name="pdf-outline-item-title">pdf-outline-item-title</a>
+  <a href="#e17" data-name="pdf-outline-item?">pdf-outline-item?</a>
+  <a href="#e18" data-name="pdf-page-contents">pdf-page-contents</a>
+  <a href="#e19" data-name="pdf-page-count">pdf-page-count</a>
+  <a href="#e20" data-name="pdf-page-crop-box">pdf-page-crop-box</a>
+  <a href="#e21" data-name="pdf-page-dict">pdf-page-dict</a>
+  <a href="#e22" data-name="pdf-page-height">pdf-page-height</a>
+  <a href="#e23" data-name="pdf-page-index">pdf-page-index</a>
+  <a href="#e24" data-name="pdf-page-media-box">pdf-page-media-box</a>
+  <a href="#e25" data-name="pdf-page-ref">pdf-page-ref</a>
+  <a href="#e26" data-name="pdf-page-resources">pdf-page-resources</a>
+  <a href="#e27" data-name="pdf-page-rotation">pdf-page-rotation</a>
+  <a href="#e28" data-name="pdf-page-width">pdf-page-width</a>
+  <a href="#e29" data-name="pdf-page?">pdf-page?</a>
+  <a href="#e30" data-name="pdf-pages">pdf-pages</a>
+  <a href="#e31" data-name="pdf-ref">pdf-ref</a>
+  <a href="#e32" data-name="pdf-ref-generation">pdf-ref-generation</a>
+  <a href="#e33" data-name="pdf-ref-number">pdf-ref-number</a>
+  <a href="#e34" data-name="pdf-ref?">pdf-ref?</a>
+  <a href="#e35" data-name="pdf-resolve">pdf-resolve</a>
+  <a href="#e36" data-name="pdf-resolve-destination">pdf-resolve-destination</a>
+  <a href="#e37" data-name="pdf-root">pdf-root</a>
+  <a href="#e38" data-name="pdf-stream">pdf-stream</a>
+  <a href="#e39" data-name="pdf-stream-data">pdf-stream-data</a>
+  <a href="#e40" data-name="pdf-stream-dict">pdf-stream-dict</a>
+  <a href="#e41" data-name="pdf-stream-filters">pdf-stream-filters</a>
+  <a href="#e42" data-name="pdf-stream-raw">pdf-stream-raw</a>
+  <a href="#e43" data-name="pdf-stream?">pdf-stream?</a>
+  <a href="#e44" data-name="pdf-string">pdf-string</a>
+  <a href="#e45" data-name="pdf-string-&gt;string">pdf-string-&gt;string</a>
+  <a href="#e46" data-name="pdf-string-bytes">pdf-string-bytes</a>
+  <a href="#e47" data-name="pdf-string?">pdf-string?</a>
+  <a href="#e48" data-name="pdf-trailer">pdf-trailer</a>
+  <a href="#e49" data-name="pdf-version">pdf-version</a>
+  <a href="#e50" data-name="read-pdf">read-pdf</a>
+  <a href="#e51" data-name="read-pdf-from-bytevector">read-pdf-from-bytevector</a>
+  <a href="#e52" data-name="read-pdf-meta">read-pdf-meta</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm pdf reader)</span>
+</nav>
+
+<div class="lib-title scm">(scm pdf reader)</div>
+<p class="lib-sub">PDF reading — objects, pages, info, outline; xref streams, repair, decryption</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-pdf-reader.html"><code>(scm pdf reader)</code></a> reads existing PDF files: the page tree with page sizes and rotation, the document information, the outline (bookmarks), and every object and stream in the file. It is the foundation for <a class="xref" href="scm-pdf-edit.html"><code>(scm pdf edit)</code></a>, which merges, splits and stamps PDFs. <a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a> writes new PDFs.</p>
+<p>The reader handles what real files contain:</p>
+<ul>
+<li>cross-reference tables and streams (PDF 1.5 and later), object streams, incremental updates and hybrid files</li>
+<li>damaged files: a wrong <code>startxref</code>, wrong offsets or a missing cross-reference table are repaired by scanning the file for objects</li>
+<li>the filters Flate and LZW (with PNG and TIFF predictors), ASCIIHex, ASCII85 and RunLength; image data (DCT, JPX, JBIG2, CCITTFax) stays encoded</li>
+<li>encryption with the standard security handler: RC4 40 and 128 bit, AES-128 and AES-256. Files that only restrict printing or copying open with the empty password. For other files, pass the user or the owner password.</li>
+</ul>
+<p>Objects load on first use and are cached, so reading a page count or the metadata of a large file is fast.</p>
+<p><a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a> exports some of the same names (<a class="xref" href="#e28"><code>pdf-page-width</code></a>, <a class="xref" href="#e19"><code>pdf-page-count</code></a>, <a class="xref" href="#e5"><code>pdf-dict?</code></a> and others). To use both libraries, import one of them with a prefix, as in <code>(prefix (scm pdf) w:)</code>, or with <code>only</code>.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm pdf reader))
+
+(define doc (read-pdf "report.pdf"))
+(pdf-page-count doc)                     ; 12
+(map pdf-page-width (pdf-pages doc))     ; (595 595 842 ...) in points, as displayed
+(pdf-page-rotation (car (pdf-pages doc))) ; 0, 90, 180 or 270
+
+(read-pdf-meta "report.pdf")
+;; ((title . "Annual report") (creator . "Anna Muster")
+;;  (created . "2026-03-01T10:15:00+01:00") (pages . 12)
+;;  (pdf-version . "1.7") (encrypted . #f))
+
+(for-each (lambda (item)
+            (display (pdf-outline-item-title item))
+            (display " -&gt; page ")
+            (display (pdf-outline-item-page item))
+            (newline))
+          (pdf-outline doc))
+
+(read-pdf "secret.pdf" '((password . "geheim")))</code></pre>
+<h2>Objects</h2>
+<p>PDF values map to Scheme values like this:</p>
+<ul>
+<li>names are symbols, such as <code>Page</code></li>
+<li>numbers and booleans are themselves</li>
+<li>strings are <a class="xref" href="#e44"><code>pdf-string</code></a> records holding bytes; use <a class="xref" href="#e45"><code>pdf-string-&gt;string</code></a> for text strings</li>
+<li>arrays are vectors</li>
+<li>dictionaries are <a class="xref" href="#e2"><code>pdf-dict</code></a> records, read with <a class="xref" href="#e4"><code>pdf-dict-ref</code></a></li>
+<li>streams are <a class="xref" href="#e38"><code>pdf-stream</code></a> records; <a class="xref" href="#e39"><code>pdf-stream-data</code></a> gives the decoded data</li>
+<li>references are <a class="xref" href="#e31"><code>pdf-ref</code></a> records, followed with <a class="xref" href="#e35"><code>pdf-resolve</code></a></li>
+<li>null is <a class="xref" href="#e9"><code>pdf-null</code></a></li>
+</ul>
+<pre><code class="language-scheme">(define page (car (pdf-pages doc)))
+(define fonts (pdf-resolve doc (pdf-dict-ref (pdf-page-resources page) 'Font)))
+(map car (pdf-dict-entries fonts))       ; (F1 F2)
+
+(pdf-content-operations
+ (pdf-stream-data (car (pdf-page-contents page))))
+;; (("BT") ("Tf" F1 12) ("Td" 72 720) ("TJ" #(#&lt;record&gt; -250 #&lt;record&gt;)) ...)
+;; the strings are pdf-string records</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">53 bindings</p>
+
+<div class="entry" id="e0" data-name="pdf-array-ref">
+  <div class="entry-name">pdf-array-ref</div>
+  <pre class="entry-doc">Syntax: (pdf-array-ref array index)
+Library: (scm pdf reader)
+Description: Element index of the PDF array (a vector), or #f when
+  array is not a vector or index is out of range.
+Example: (pdf-array-ref (vector 0 0 595 842) 2) =&gt; 595</pre>
+</div>
+<div class="entry" id="e1" data-name="pdf-content-operations">
+  <div class="entry-name">pdf-content-operations</div>
+  <pre class="entry-doc">Syntax: (pdf-content-operations bytevector)
+Library: (scm pdf reader)
+Description: The operations of a content stream as a list of
+  (operator operand ...): the operator is a string such as "Tj" or
+  "re", the operands are PDF values. An inline image comes out as
+  ("BI" dict data) with the image dictionary and its raw data.
+Example:
+  (pdf-content-operations (string-&gt;utf8 "1 0 0 RG 10 10 50 50 re S"))
+    =&gt; (("RG" 1 0 0) ("re" 10 10 50 50) ("S"))</pre>
+</div>
+<div class="entry" id="e2" data-name="pdf-dict">
+  <div class="entry-name">pdf-dict</div>
+  <pre class="entry-doc">Syntax: (pdf-dict key1 value1 key2 value2 ...)
+Library: (scm pdf reader)
+Description: Makes a PDF dictionary from alternating symbol keys and
+  values, in the object model of (scm pdf reader): symbols are names,
+  pdf-string records strings, vectors arrays.
+Example:
+  (pdf-dict-ref (pdf-dict 'Type 'Page 'Rotate 90) 'Rotate) =&gt; 90</pre>
+</div>
+<div class="entry" id="e3" data-name="pdf-dict-entries">
+  <div class="entry-name">pdf-dict-entries</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e4" data-name="pdf-dict-ref">
+  <div class="entry-name">pdf-dict-ref</div>
+  <pre class="entry-doc">Syntax: (pdf-dict-ref dict key [default])
+Library: (scm pdf reader)
+Description: The value of the symbol key in the pdf-dict dict, or
+  default (#f when not given) if the key is absent. A stream may be
+  given for dict and stands for its dictionary. The value is returned
+  as stored: an indirect value is a pdf-ref, see pdf-resolve.
+Example:
+  (pdf-dict-ref (pdf-page-dict page) 'Rotate 0) =&gt; 0</pre>
+</div>
+<div class="entry" id="e5" data-name="pdf-dict?">
+  <div class="entry-name">pdf-dict?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e6" data-name="pdf-document?">
+  <div class="entry-name">pdf-document?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e7" data-name="pdf-encrypted?">
+  <div class="entry-name">pdf-encrypted?</div>
+  <pre class="entry-doc">Syntax: (pdf-encrypted? doc)
+Library: (scm pdf reader)
+Description: True if doc is encrypted. The reader decrypts what it
+  reads, so strings and streams come out in the clear either way.
+Example: (pdf-encrypted? (read-pdf "plain.pdf")) =&gt; #f</pre>
+</div>
+<div class="entry" id="e8" data-name="pdf-info">
+  <div class="entry-name">pdf-info</div>
+  <pre class="entry-doc">Syntax: (pdf-info doc)
+Library: (scm pdf reader)
+Description: The document information dictionary of doc as an alist
+  of (key . string), key the entry's name as a symbol (Title, Author,
+  Subject, Keywords, Creator, Producer, CreationDate, ModDate and any
+  other). Dates stay as written (D:YYYYMMDDHHmmSS...).
+Example: (assq 'Title (pdf-info doc)) =&gt; (Title . "Annual report")</pre>
+</div>
+<div class="entry" id="e9" data-name="pdf-null">
+  <div class="entry-name">pdf-null</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e10" data-name="pdf-null?">
+  <div class="entry-name">pdf-null?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e11" data-name="pdf-object">
+  <div class="entry-name">pdf-object</div>
+  <pre class="entry-doc">Syntax: (pdf-object doc number)
+Library: (scm pdf reader)
+Description: The indirect object with the given number in doc, loaded
+  and decrypted on first use; pdf-null if there is none.
+Example: (pdf-object doc 1)</pre>
+</div>
+<div class="entry" id="e12" data-name="pdf-object-numbers">
+  <div class="entry-name">pdf-object-numbers</div>
+  <pre class="entry-doc">Syntax: (pdf-object-numbers doc)
+Library: (scm pdf reader)
+Description: The numbers of the objects in use in doc, ascending.
+Example: (pdf-object-numbers doc) =&gt; (1 2 3 4 5)</pre>
+</div>
+<div class="entry" id="e13" data-name="pdf-outline">
+  <div class="entry-name">pdf-outline</div>
+  <pre class="entry-doc">Syntax: (pdf-outline doc)
+Library: (scm pdf reader)
+Description: The outline (bookmarks) of doc as a list of
+  pdf-outline-item records, read with pdf-outline-item-title (a
+  string), pdf-outline-item-page (the index of the target page from
+  0, or #f when the item does not go to a page of doc) and
+  pdf-outline-item-children.
+Example:
+  (map pdf-outline-item-title (pdf-outline doc))
+    =&gt; ("Introduction" "Results")</pre>
+</div>
+<div class="entry" id="e14" data-name="pdf-outline-item-children">
+  <div class="entry-name">pdf-outline-item-children</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e15" data-name="pdf-outline-item-page">
+  <div class="entry-name">pdf-outline-item-page</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e16" data-name="pdf-outline-item-title">
+  <div class="entry-name">pdf-outline-item-title</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e17" data-name="pdf-outline-item?">
+  <div class="entry-name">pdf-outline-item?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e18" data-name="pdf-page-contents">
+  <div class="entry-name">pdf-page-contents</div>
+  <pre class="entry-doc">Syntax: (pdf-page-contents page)
+Library: (scm pdf reader)
+Description: The content streams of page as a list of pdf-stream
+  records (the page's /Contents, one stream or several). Their
+  decoded data, one after the other, is the page's content.
+Example:
+  (map pdf-stream-data (pdf-page-contents page))</pre>
+</div>
+<div class="entry" id="e19" data-name="pdf-page-count">
+  <div class="entry-name">pdf-page-count</div>
+  <pre class="entry-doc">Syntax: (pdf-page-count doc)
+Library: (scm pdf reader)
+Description: The number of pages of doc.
+Example: (pdf-page-count (read-pdf "report.pdf")) =&gt; 12</pre>
+</div>
+<div class="entry" id="e20" data-name="pdf-page-crop-box">
+  <div class="entry-name">pdf-page-crop-box</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e21" data-name="pdf-page-dict">
+  <div class="entry-name">pdf-page-dict</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e22" data-name="pdf-page-height">
+  <div class="entry-name">pdf-page-height</div>
+  <pre class="entry-doc">Syntax: (pdf-page-height page)
+Library: (scm pdf reader)
+Description: The height of page in points as displayed (see
+  pdf-page-width).
+Example: (pdf-page-height (car (pdf-pages doc))) =&gt; 842</pre>
+</div>
+<div class="entry" id="e23" data-name="pdf-page-index">
+  <div class="entry-name">pdf-page-index</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e24" data-name="pdf-page-media-box">
+  <div class="entry-name">pdf-page-media-box</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e25" data-name="pdf-page-ref">
+  <div class="entry-name">pdf-page-ref</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e26" data-name="pdf-page-resources">
+  <div class="entry-name">pdf-page-resources</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e27" data-name="pdf-page-rotation">
+  <div class="entry-name">pdf-page-rotation</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e28" data-name="pdf-page-width">
+  <div class="entry-name">pdf-page-width</div>
+  <pre class="entry-doc">Syntax: (pdf-page-width page)
+Library: (scm pdf reader)
+Description: The width of page in points as displayed: the width of
+  its crop box, or its height when the page is rotated by 90 or 270.
+Example: (pdf-page-width (car (pdf-pages doc))) =&gt; 595</pre>
+</div>
+<div class="entry" id="e29" data-name="pdf-page?">
+  <div class="entry-name">pdf-page?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e30" data-name="pdf-pages">
+  <div class="entry-name">pdf-pages</div>
+  <pre class="entry-doc">Syntax: (pdf-pages doc)
+Library: (scm pdf reader)
+Description: The pages of doc in order, as a list of pdf-page records.
+  Read them with pdf-page-index (from 0), pdf-page-dict, pdf-page-ref,
+  pdf-page-media-box and pdf-page-crop-box (lists (x0 y0 x1 y1) in
+  points), pdf-page-rotation (0, 90, 180 or 270), pdf-page-width and
+  pdf-page-height (as displayed), pdf-page-resources and
+  pdf-page-contents. Attributes a page inherits from the page tree are
+  resolved.
+Example: (map pdf-page-width (pdf-pages doc)) =&gt; (595 595 842)</pre>
+</div>
+<div class="entry" id="e31" data-name="pdf-ref">
+  <div class="entry-name">pdf-ref</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e32" data-name="pdf-ref-generation">
+  <div class="entry-name">pdf-ref-generation</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e33" data-name="pdf-ref-number">
+  <div class="entry-name">pdf-ref-number</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e34" data-name="pdf-ref?">
+  <div class="entry-name">pdf-ref?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e35" data-name="pdf-resolve">
+  <div class="entry-name">pdf-resolve</div>
+  <pre class="entry-doc">Syntax: (pdf-resolve doc value)
+Library: (scm pdf reader)
+Description: value with references followed: a pdf-ref becomes the
+  object it refers to (pdf-null if there is none), any other value is
+  returned as it is. Values inside arrays and dictionaries are not
+  resolved.
+Example: (pdf-resolve doc (pdf-dict-ref (pdf-trailer doc) 'Root))</pre>
+</div>
+<div class="entry" id="e36" data-name="pdf-resolve-destination">
+  <div class="entry-name">pdf-resolve-destination</div>
+  <pre class="entry-doc">Syntax: (pdf-resolve-destination doc destination)
+Library: (scm pdf reader)
+Description: The explicit destination array, such as #(page-ref XYZ 0
+  800 #f), of a destination of doc: an array, a named destination (a
+  name or a string, looked up in the catalog's /Dests or /Names), or a
+  dictionary with /D. #f if it cannot be resolved.
+Example:
+  (pdf-resolve-destination doc (pdf-string (string-&gt;utf8 "chapter1")))
+    =&gt; #(#&lt;record&gt; XYZ 0 800 0)</pre>
+</div>
+<div class="entry" id="e37" data-name="pdf-root">
+  <div class="entry-name">pdf-root</div>
+  <pre class="entry-doc">Syntax: (pdf-root doc)
+Library: (scm pdf reader)
+Description: The document catalog of doc, the dictionary the trailer's
+  /Root refers to.
+Example: (pdf-dict-ref (pdf-root doc) 'Type) =&gt; Catalog</pre>
+</div>
+<div class="entry" id="e38" data-name="pdf-stream">
+  <div class="entry-name">pdf-stream</div>
+  <pre class="entry-doc">Syntax: (pdf-stream dict bytevector)
+Library: (scm pdf reader)
+Description: Makes a PDF stream from a pdf-dict and its data as
+  stored, that is encoded with the filters the dictionary names.
+Example:
+  (pdf-stream-data (pdf-stream (pdf-dict) (bytevector 113 32 81)))
+    =&gt; #u8(113 32 81)</pre>
+</div>
+<div class="entry" id="e39" data-name="pdf-stream-data">
+  <div class="entry-name">pdf-stream-data</div>
+  <pre class="entry-doc">Syntax: (pdf-stream-data stream)
+Library: (scm pdf reader)
+Description: The data of stream with its filters undone: Flate and LZW
+  (with predictors), ASCIIHex, ASCII85 and RunLength. Decoding stops
+  at an image filter (DCT, JPX, JBIG2, CCITTFax): the data comes out
+  still encoded with that filter and the ones after it. Raises an
+  error for a filter it does not know or data it cannot decode.
+Example:
+  (utf8-&gt;string (pdf-stream-data (car (pdf-page-contents page))))</pre>
+</div>
+<div class="entry" id="e40" data-name="pdf-stream-dict">
+  <div class="entry-name">pdf-stream-dict</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e41" data-name="pdf-stream-filters">
+  <div class="entry-name">pdf-stream-filters</div>
+  <pre class="entry-doc">Syntax: (pdf-stream-filters stream)
+Library: (scm pdf reader)
+Description: The names of the filters of stream as a list of symbols,
+  in the order they decode, such as (FlateDecode).
+Example: (pdf-stream-filters s) =&gt; (FlateDecode)</pre>
+</div>
+<div class="entry" id="e42" data-name="pdf-stream-raw">
+  <div class="entry-name">pdf-stream-raw</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e43" data-name="pdf-stream?">
+  <div class="entry-name">pdf-stream?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e44" data-name="pdf-string">
+  <div class="entry-name">pdf-string</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e45" data-name="pdf-string-&gt;string">
+  <div class="entry-name">pdf-string-&gt;string</div>
+  <pre class="entry-doc">Syntax: (pdf-string-&gt;string pdf-string)
+Library: (scm pdf reader)
+Description: The text of a PDF text string (such as a title or a
+  bookmark): UTF-16BE with a byte order mark, UTF-8 with one, or else
+  PDFDocEncoding. A Scheme string is returned as it is, other values
+  give #f.
+Example: (pdf-string-&gt;string (pdf-string (bytevector 72 105))) =&gt; "Hi"</pre>
+</div>
+<div class="entry" id="e46" data-name="pdf-string-bytes">
+  <div class="entry-name">pdf-string-bytes</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e47" data-name="pdf-string?">
+  <div class="entry-name">pdf-string?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e48" data-name="pdf-trailer">
+  <div class="entry-name">pdf-trailer</div>
+  <pre class="entry-doc">Syntax: (pdf-trailer doc)
+Library: (scm pdf reader)
+Description: The trailer dictionary of doc (for a file with incremental
+  updates the entries of all trailers, the newest winning; for an xref
+  stream its dictionary).
+Example: (pdf-dict-ref (pdf-trailer doc) 'Size) =&gt; 42</pre>
+</div>
+<div class="entry" id="e49" data-name="pdf-version">
+  <div class="entry-name">pdf-version</div>
+  <pre class="entry-doc">Syntax: (pdf-version doc)
+Library: (scm pdf reader)
+Description: The PDF version of doc as a string such as "1.7": the
+  catalog's /Version when it is newer than the file header's.
+Example: (pdf-version doc) =&gt; "1.4"</pre>
+</div>
+<div class="entry" id="e50" data-name="read-pdf">
+  <div class="entry-name">read-pdf</div>
+  <pre class="entry-doc">Syntax: (read-pdf path [options])
+Library: (scm pdf reader)
+Description: Reads the PDF file at path and returns a pdf document;
+  objects load when they are first used. options is an alist; the key
+  password gives the user or owner password of an encrypted file (by
+  default the empty password, which opens most files that only
+  restrict printing or copying). A damaged cross-reference table is
+  rebuilt by scanning the file. Raises an error for a file that is no
+  PDF or a wrong password.
+Example:
+  (define doc (read-pdf "report.pdf"))
+  (pdf-page-count doc) =&gt; 12
+  (read-pdf "secret.pdf" '((password . "geheim")))</pre>
+</div>
+<div class="entry" id="e51" data-name="read-pdf-from-bytevector">
+  <div class="entry-name">read-pdf-from-bytevector</div>
+  <pre class="entry-doc">Syntax: (read-pdf-from-bytevector bytevector [options])
+Library: (scm pdf reader)
+Description: Reads a PDF from the bytes of a bytevector, like read-pdf.
+Example:
+  (pdf-page-count (read-pdf-from-bytevector (pdf-&gt;bytevector doc)))</pre>
+</div>
+<div class="entry" id="e52" data-name="read-pdf-meta">
+  <div class="entry-name">read-pdf-meta</div>
+  <pre class="entry-doc">Syntax: (read-pdf-meta path [options])
+Library: (scm pdf reader)
+Description: The properties of the PDF file at path as an alist, with
+  the keys of (scm odf reader) and (scm ooxml docprops-reader) where
+  they overlap: title, subject, creator (the author), keywords,
+  application (the program that made the original), producer (the
+  program that made the PDF), created and modified (ISO 8601), pages,
+  pdf-version and encrypted. Empty and missing properties are left
+  out. options as for read-pdf.
+Example:
+  (read-pdf-meta "report.pdf")
+    =&gt; ((title . "Annual report") (creator . "Anna Muster")
+        (created . "2026-03-01T10:15:00+01:00") (pages . 12)
+        (pdf-version . "1.7") (encrypted . #f))</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

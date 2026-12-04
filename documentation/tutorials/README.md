@@ -152,6 +152,7 @@ Guided tours of the individual libraries, each with worked examples.
 | [Word and OpenDocument texts](scm-word.md) | `.docx` documents and letters, reading Word files; `.odt` |
 | [`(scm ooxml presentation)`](scm-presentation.md) | PowerPoint slides with shapes, tables, pictures, notes |
 | [`(scm pdf)` and `(scm svg pdf)`](scm-pdf.md) | PDF pages, text, wrapping, an invoice, SVG as vectors |
+| [Existing PDFs: reader, edit, text](scm-pdf-edit.md) | read, merge, split, stamp and n-up PDFs; get their text |
 | [Images, QR codes, SVG](scm-images.md) | PNG and JPEG, thumbnails, drawing, QR codes, SVG to PNG |
 
 ### Web, network and databases

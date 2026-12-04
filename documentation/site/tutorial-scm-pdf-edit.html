@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm pdf reader), edit and text: working with existing PDFs — Dabscm Tutorials</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="tutorial-nav">
+  <h2><a href="tutorials.html">Tutorials</a></h2>
+  <h3>Basics</h3>
+  <a href="tutorial-basics-01-getting-started.html">Getting started</a>
+  <a href="tutorial-basics-02-values.html">Expressions and values</a>
+  <a href="tutorial-basics-03-procedures.html">Definitions and procedures</a>
+  <a href="tutorial-basics-04-lists.html">Pairs and lists</a>
+  <a href="tutorial-basics-05-control.html">Control flow and recursion</a>
+  <a href="tutorial-basics-06-data.html">Vectors, bytevectors and other data</a>
+  <a href="tutorial-basics-07-higher-order.html">Higher-order programming</a>
+  <a href="tutorial-basics-08-records.html">Records</a>
+  <a href="tutorial-basics-09-errors.html">Errors and exceptions</a>
+  <a href="tutorial-basics-10-libraries.html">Libraries and programs</a>
+  <a href="tutorial-basics-11-macros.html">Macros and pattern matching</a>
+  <a href="tutorial-basics-12-continuations.html">Continuations, generators and laziness</a>
+  <h3>Techniques</h3>
+  <a href="tutorial-techniques-01-strings.html">Strings and text</a>
+  <a href="tutorial-techniques-02-characters.html">Characters and Unicode</a>
+  <a href="tutorial-techniques-03-files.html">Files and directories</a>
+  <a href="tutorial-techniques-04-hash-tables.html">Hash tables and dictionaries</a>
+  <a href="tutorial-techniques-05-sorting.html">Sorting and searching</a>
+  <a href="tutorial-techniques-06-iteration.html">Iteration patterns</a>
+  <a href="tutorial-techniques-07-dates.html">Dates and times</a>
+  <a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, CSV</a>
+  <a href="tutorial-techniques-09-command-line.html">Command-line programs</a>
+  <a href="tutorial-techniques-10-testing.html">Testing your code</a>
+  <a href="tutorial-techniques-11-concurrency.html">Concurrency</a>
+  <a href="tutorial-techniques-12-system.html">The system: programs, environment, platform</a>
+  <h3>Libraries</h3>
+  <a href="tutorial-srfi-1.html">SRFI 1: lists</a>
+  <a href="tutorial-srfi-13.html">SRFI 13: strings</a>
+  <a href="tutorial-srfi-14.html">SRFI 14: character sets</a>
+  <a href="tutorial-srfi-18.html">SRFI 18: threads</a>
+  <a href="tutorial-srfi-19.html">SRFI 19: time and dates</a>
+  <a href="tutorial-srfi-26.html">SRFI 2, 8 and 26: small syntax helpers</a>
+  <a href="tutorial-srfi-27.html">SRFI 27 and 194: random numbers</a>
+  <a href="tutorial-srfi-48.html">SRFI 28 and 48: format</a>
+  <a href="tutorial-srfi-64.html">SRFI 64: unit tests</a>
+  <a href="tutorial-srfi-69.html">SRFI 69: hash tables</a>
+  <a href="tutorial-srfi-111.html">SRFI 9, 39, 98 and 111: small SRFIs</a>
+  <a href="tutorial-srfi-125.html">SRFI 125 and 128: comparators and hash tables</a>
+  <a href="tutorial-srfi-132.html">SRFI 132 and 95: sorting</a>
+  <a href="tutorial-srfi-133.html">SRFI 133: vectors</a>
+  <a href="tutorial-srfi-151.html">SRFI 151: bitwise operations</a>
+  <a href="tutorial-srfi-158.html">SRFI 158: generators and accumulators</a>
+  <a href="tutorial-srfi-271.html">SRFI 271: random ports</a>
+  <a href="tutorial-scm-string.html">(scm string): regular expressions and splitting</a>
+  <a href="tutorial-scm-list.html">(scm list) and (scm macro): small helpers</a>
+  <a href="tutorial-scm-match.html">(scm match): pattern matching</a>
+  <a href="tutorial-scm-io.html">(scm io): ports and formatting</a>
+  <a href="tutorial-scm-text.html">(scm text): Unix text tools in Scheme</a>
+  <a href="tutorial-scm-templating.html">(scm templating) and (scm uri): templates and URLs</a>
+  <a href="tutorial-scm-args.html">(scm args): command-line parsing</a>
+  <a href="tutorial-scm-terminal.html">(scm terminal) and (scm log): terminal output and logging</a>
+  <a href="tutorial-scm-fs.html">(scm fs), (scm fs-find), (scm glob): the file system</a>
+  <a href="tutorial-scm-system.html">(scm system) and (scm sysadmin): processes and the system</a>
+  <a href="tutorial-scm-archive.html">(scm archive), (scm zip), (scm compression): archives</a>
+  <a href="tutorial-scm-store.html">(scm store): an indexed record store</a>
+  <a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a>
+  <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a>
+  <a href="tutorial-scm-json.html">(scm json simple) and (scm json): JSON</a>
+  <a href="tutorial-scm-xml.html">(scm xml) and (scm feed): XML and news feeds</a>
+  <a href="tutorial-scm-toml.html">(scm toml): configuration files</a>
+  <a href="tutorial-scm-markdown.html">(scm markdown): Markdown to HTML and beyond</a>
+  <a href="tutorial-scm-html.html">(scm html), builder and parser: writing and reading HTML</a>
+  <a href="tutorial-scm-excel.html">(scm ooxml excel) and friends: spreadsheets</a>
+  <a href="tutorial-scm-word.html">(scm ooxml word) and friends: Word and OpenDocument texts</a>
+  <a href="tutorial-scm-presentation.html">(scm ooxml presentation): PowerPoint slides</a>
+  <a href="tutorial-scm-pdf.html">(scm pdf) and (scm svg pdf): PDF documents</a>
+  <a href="tutorial-scm-images.html">(scm image), (scm png), (scm qr), (scm svg raster): images</a>
+  <a href="tutorial-scm-http-server.html">(scm net http server) and (scm net http route): web servers</a>
+  <a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a>
+  <a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a>
+  <a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a>
+  <a href="tutorial-scm-email.html">(scm net email) and (scm net smtp): sending e-mail</a>
+  <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
+  <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
+  <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
+  <a href="tutorial-scm-data.html">"(scm data): data frames and verbs"</a>
+  <a href="tutorial-scm-data-reshape.html">"(scm data): joining and reshaping"</a>
+  <a href="tutorial-scm-data-stats.html">"(scm data stats) and (scm data format): describing data"</a>
+  <a href="tutorial-scm-data-tests.html">"(scm data tests): hypothesis tests and linear models"</a>
+  <a href="tutorial-scm-data-io.html">"(scm data io): reading and writing data"</a>
+  <a href="tutorial-scm-data-plot.html">"(scm data plot): charts and maps"</a>
+  <a href="tutorial-scm-data-report.html">"(scm data report): reports in HTML, Markdown and PDF"</a>
+  <a href="tutorial-scm-data-cluster.html">"(scm data cluster): similarity and clustering"</a>
+  <a href="tutorial-scm-data-r.html">"(scm data r): translating between R and (scm data)"</a>
+  <a href="tutorial-scm-geo.html">"(scm geo): features, polygons, shapefiles and TopoJSON"</a>
+  <a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a>
+  <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
+  <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
+  <a href="tutorial-scm-binary.html">"(scm bytevector) and (scm random access): binary data"</a>
+  <a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a>
+  <a href="tutorial-scm-pdf-edit.html" class="active">(scm pdf reader), edit and text: working with existing PDFs</a>
+    <a class="sub" href="#some-pdfs-to-work-with">Some PDFs to work with</a>
+    <a class="sub" href="#reading">Reading</a>
+    <a class="sub" href="#pages-in-pages-out">Pages in, pages out</a>
+    <a class="sub" href="#drawing-on-existing-pages">Drawing on existing pages</a>
+    <a class="sub" href="#getting-the-text-out">Getting the text out</a>
+    <a class="sub" href="#where-next">Where next</a>
+  <h2><a href="index.html">Library reference</a></h2>
+</nav>
+
+<main class="tutorial">
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="tutorials.html">Tutorials</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="tutorials.html#libraries">Libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm pdf reader), edit and text: working with existing PDFs</span>
+</nav>
+
+<div class="lib-preamble tutorial-body">
+<h1 id="scm-pdf-reader-edit-and-text-working-with-existing-pdfs">(scm pdf reader), edit and text: working with existing PDFs</h1>
+<p><a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a> writes new PDFs. Three libraries work with PDFs that exist already:</p>
+<ul>
+<li><a class="xref" href="scm-pdf-reader.html"><code>(scm pdf reader)</code></a> reads them: pages, sizes, metadata, bookmarks and every object in the file</li>
+<li><a class="xref" href="scm-pdf-edit.html"><code>(scm pdf edit)</code></a> merges, splits, extracts, deletes and rotates pages, and draws on existing pages (stamps, letterheads, n-up)</li>
+<li><a class="xref" href="scm-pdf-text.html"><code>(scm pdf text)</code></a> gets the text out</li>
+</ul>
+<p>They read what real files contain, including compressed cross-reference streams, damaged files and encrypted files.</p>
+<p><a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a> and <a class="xref" href="scm-pdf-reader.html"><code>(scm pdf reader)</code></a> share some names (<code>pdf-page-width</code>, <code>pdf-page-count</code> and others), so import the reader with <code>only</code>, a <code>prefix</code> or <code>except</code> when you use both.</p>
+<pre><code class="language-scheme">(import (scheme base) (scheme write)
+        (scm fs) (scm pdf) (scm pdf edit) (scm pdf text)
+        (only (scm pdf reader) read-pdf read-pdf-meta pdf-pages pdf-outline
+              pdf-outline-item-title pdf-outline-item-page pdf-page-rotation))
+
+(define dir (mktempdir '(prefix . "pdf-edit")))
+(define (at name) (join-path dir name))</code></pre>
+<h2 id="some-pdfs-to-work-with">Some PDFs to work with</h2>
+<p>The examples need input files, so we write two with <a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a>: a report of four pages with a bookmark per chapter, and a letterhead.</p>
+<pre><code class="language-scheme">(define (write-report path)
+  (let* ((doc (make-pdf))
+         (helv (pdf-use-font doc 'helvetica))
+         (bold (pdf-use-font doc 'helvetica-bold)))
+    (for-each
+     (lambda (n title)
+       (let ((page (pdf-add-page! doc)))
+         (pdf-draw-text page bold 18 72 760 title)
+         (pdf-draw-text page helv 11 72 730
+                        (string-append "This is page " (number-&gt;string n) "."))
+         (pdf-add-outline! doc page title)))
+     '(1 2 3 4)
+     '("Summary" "Sales" "Costs" "Outlook"))
+    (pdf-set-metadata! doc 'title "Annual report" 'author "Ada")
+    (pdf-save doc path)))
+
+(write-report (at "report.pdf"))
+
+(let* ((doc (make-pdf))
+       (page (pdf-add-page! doc)))
+  (pdf-set-fill-rgb page 0.18 0.49 0.2)
+  (pdf-rect page 0 812 595 30)
+  (pdf-fill page)
+  (pdf-save doc (at "letterhead.pdf")))</code></pre>
+<h2 id="reading">Reading</h2>
+<p><a class="xref" href="scm-pdf-reader.html#e50"><code>read-pdf</code></a> opens a file; objects load when they are first used, so asking a large file for its page count is quick. <a class="xref" href="scm-pdf-reader.html#e52"><code>read-pdf-meta</code></a> gives the properties with the same keys as the readers of Word and OpenDocument files.</p>
+<pre><code class="language-scheme">(define report (read-pdf (at "report.pdf")))
+(length (pdf-pages report))                   ;; =&gt; 4
+(map pdf-outline-item-title (pdf-outline report))
+;; =&gt; ("Summary" "Sales" "Costs" "Outlook")
+(map pdf-outline-item-page (pdf-outline report)) ;; =&gt; (0 1 2 3)
+
+(define meta (read-pdf-meta (at "report.pdf")))
+(cdr (assq 'title meta))                      ;; =&gt; "Annual report"
+(cdr (assq 'creator meta))                    ;; =&gt; "Ada"
+(cdr (assq 'pages meta))                      ;; =&gt; 4</code></pre>
+<p>Bookmarks point to page indexes from 0, as list indexes do. The editing procedures below count pages from 1, as a PDF viewer does.</p>
+<p>An encrypted file that only restricts printing or copying opens as it is. For one that needs a password, pass it: <code>(read-pdf "secret.pdf" '((password . "geheim")))</code>.</p>
+<h2 id="pages-in-pages-out">Pages in, pages out</h2>
+<p>Every editing procedure takes its input as a path, a bytevector or a document from <a class="xref" href="scm-pdf-reader.html#e50"><code>read-pdf</code></a>. The last argument is the output: a path to write to, or <code>#f</code> to get the PDF back as a bytevector. Pages are chosen with page numbers from 1, alone or in ranges: <code>"1-3,7"</code>, <code>"10-"</code> (to the end), <code>"last-1"</code> (all pages, backwards).</p>
+<pre><code class="language-scheme">(pdf-page-numbers "1-3,7,10-" 12)            ;; =&gt; (1 2 3 7 10 11 12)
+(pdf-page-numbers "last-1" 4)                ;; =&gt; (4 3 2 1)
+
+(define (page-count path) (length (pdf-pages (read-pdf path))))
+
+(pdf-extract-pages (at "report.pdf") "1,3" (at "excerpt.pdf"))
+(page-count (at "excerpt.pdf"))              ;; =&gt; 2
+
+(pdf-delete-pages (at "report.pdf") "2" (at "short.pdf"))
+(map pdf-outline-item-title (pdf-outline (read-pdf (at "short.pdf"))))
+;; =&gt; ("Summary" "Costs" "Outlook")</code></pre>
+<p>Bookmarks and links to pages that remain are kept. Fonts and images that several pages share are copied once.</p>
+<p><a class="xref" href="scm-pdf-edit.html#e14"><code>pdf-merge</code></a> joins documents. Each input may come with a page selection. With <code>(bookmarks . files)</code> every input gets a bookmark of its own, with its bookmarks below it.</p>
+<pre><code class="language-scheme">(pdf-merge (list (at "report.pdf") (cons (at "excerpt.pdf") "2"))
+           (at "merged.pdf")
+           '((bookmarks . files)))
+(page-count (at "merged.pdf"))               ;; =&gt; 5
+(map pdf-outline-item-title (pdf-outline (read-pdf (at "merged.pdf"))))
+;; =&gt; ("Annual report" "Annual report")</code></pre>
+<p><a class="xref" href="scm-pdf-edit.html#e18"><code>pdf-rotate-pages</code></a> turns pages clockwise by multiples of 90 degrees, and <a class="xref" href="scm-pdf-edit.html#e13"><code>pdf-insert-blank-pages</code></a> adds empty pages after the page numbers given. One use is to make every chapter start on a right-hand page.</p>
+<pre><code class="language-scheme">(pdf-rotate-pages (at "report.pdf") "2" 90 (at "turned.pdf"))
+(map pdf-page-rotation (pdf-pages (read-pdf (at "turned.pdf"))))
+;; =&gt; (0 90 0 0)
+
+(pdf-insert-blank-pages (at "report.pdf") '(0) (at "padded.pdf"))
+(page-count (at "padded.pdf"))               ;; =&gt; 5</code></pre>
+<p><a class="xref" href="scm-pdf-edit.html#e19"><code>pdf-split</code></a> cuts a document into parts: every n pages, by page selections, or at the top-level bookmarks. With a prefix it writes files.</p>
+<pre><code class="language-scheme">(map file-exists? (pdf-split (at "report.pdf") 2 (at "part"))) ;; =&gt; (#t #t)
+(length (pdf-split (at "report.pdf") 'bookmarks)) ;; =&gt; 4
+(map page-count (list (at "part-1.pdf") (at "part-2.pdf"))) ;; =&gt; (2 2)</code></pre>
+<h2 id="drawing-on-existing-pages">Drawing on existing pages</h2>
+<p><a class="xref" href="scm-pdf-edit.html#e20"><code>pdf-stamp-pages</code></a> calls a procedure for each page with a <a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a> document and page of the same size, so the whole drawing API of <a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a> is available. Whatever it draws goes on top of the page. Page numbers look like this:</p>
+<pre><code class="language-scheme">(pdf-stamp-pages
+ (at "report.pdf")
+ (lambda (doc page number count)
+   (let ((helv (pdf-use-font doc 'helvetica))
+         (text (string-append "Page " (number-&gt;string number)
+                              " of " (number-&gt;string count))))
+     (pdf-draw-text page helv 9
+                    (- (pdf-page-width page) 72 (pdf-text-width helv 9 text))
+                    30 text)))
+ (at "numbered.pdf"))
+(pdf-page-text (read-pdf (at "numbered.pdf")) 3)
+;; =&gt; "Outlook\nThis is page 4.\n\nPage 4 of 4\n"</code></pre>
+<p>Pages are matched as they are displayed, so a stamp stays upright on a turned page. <a class="xref" href="scm-pdf-edit.html#e21"><code>pdf-underlay</code></a> puts the pages of another PDF below the content, which suits a letterhead or a background. <a class="xref" href="scm-pdf-edit.html#e16"><code>pdf-overlay</code></a> puts them on top. A one-page underlay goes on every page you select.</p>
+<pre><code class="language-scheme">(pdf-underlay (at "report.pdf") (at "letterhead.pdf") "1" (at "headed.pdf"))
+(page-count (at "headed.pdf"))               ;; =&gt; 4</code></pre>
+<p><a class="xref" href="scm-pdf-edit.html#e15"><code>pdf-n-up</code></a> puts 2, 4, 6, 8, 9 or 16 pages on each sheet, for handouts:</p>
+<pre><code class="language-scheme">(pdf-n-up (at "report.pdf") 4 (at "handout.pdf") '((margin . 12)))
+(page-count (at "handout.pdf"))              ;; =&gt; 1</code></pre>
+<p>For anything else, <a class="xref" href="scm-pdf-edit.html#e0"><code>make-pdf-builder</code></a> gives the building blocks these procedures use: add pages of any documents in any order, blank pages, rotations, overlays with a transformation matrix, document information and bookmarks.</p>
+<pre><code class="language-scheme">(define b (make-pdf-builder))
+(pdf-builder-add-page! b report 3)            ;; =&gt; 0
+(pdf-builder-add-page! b report 0 90)         ;; =&gt; 1
+(pdf-builder-add-blank-page! b 595 842)       ;; =&gt; 2
+(pdf-builder-set-info! b '((Title . "Picked pages")))
+(pdf-builder-add-outline! b "Outlook first" 0)
+(pdf-builder-save b (at "picked.pdf"))
+(cdr (assq 'title (read-pdf-meta (at "picked.pdf")))) ;; =&gt; "Picked pages"</code></pre>
+<h2 id="getting-the-text-out">Getting the text out</h2>
+<p><a class="xref" href="scm-pdf-text.html"><code>(scm pdf text)</code></a> reads the characters a page shows and puts them in reading order. Characters on one baseline form a line, left to right. A wide gap becomes a space and a tall one an empty line. <a class="xref" href="scm-pdf-text.html#e4"><code>read-pdf-text</code></a> gives a whole file, with a form feed between pages, as <code>pdftotext</code> does.</p>
+<pre><code class="language-scheme">(pdf-page-lines report 1)                    ;; =&gt; ("Sales" "This is page 2.")
+(pdf-page-text report 0)                     ;; =&gt; "Summary\nThis is page 1.\n"
+(string-length (read-pdf-text (at "report.pdf"))) ;; =&gt; 95</code></pre>
+<p>For text laid out in fields, such as invoices or forms, <a class="xref" href="scm-pdf-text.html#e0"><code>pdf-page-glyphs</code></a> gives every character with its position in points, from the bottom left:</p>
+<pre><code class="language-scheme">(car (pdf-page-glyphs report 0))             ;; =&gt; ("S" 72.0 760.0 84.006 18.0)</code></pre>
+<p>Scanned pages are pictures and contain no text. Text in columns side by side comes out line by line across the columns.</p>
+<h2 id="where-next">Where next</h2>
+<ul>
+<li><a href="tutorial-scm-pdf.html"><a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a> and <a class="xref" href="scm-svg-pdf.html"><code>(scm svg pdf)</code></a></a> to write PDFs, and to draw stamps.</li>
+<li>The readers of other documents: <a href="tutorial-scm-word.html">Word and OpenDocument texts</a>, <a href="tutorial-scm-excel.html">Excel and OpenDocument spreadsheets</a>.</li>
+<li>Reference: <a class="xref" href="scm-pdf-reader.html"><code>(scm pdf reader)</code></a>, <a class="xref" href="scm-pdf-edit.html"><code>(scm pdf edit)</code></a>, <a class="xref" href="scm-pdf-text.html"><code>(scm pdf text)</code></a>.</li>
+</ul>
+</div>
+<p class="tutorial-libs">Reference: <a href="scm-pdf-reader.html"><code>(scm pdf reader)</code></a>, <a href="scm-pdf-edit.html"><code>(scm pdf edit)</code></a>, <a href="scm-pdf-text.html"><code>(scm pdf text)</code></a></p>
+<nav class="prev-next">
+  <a class="prev" href="tutorial-r7rs-libraries.html">&larr; "The R7RS libraries: eval, read, load, time, complex numbers and more"</a>
+</nav>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

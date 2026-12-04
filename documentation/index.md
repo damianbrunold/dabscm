@@ -153,6 +153,9 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm ooxml word-reader)`](libraries/scm-ooxml-word-reader.md) | Word document text reading (OOXML/DOCX format) |
 | [`(scm ooxml word)`](libraries/scm-ooxml-word.md) | Word document creation (OOXML/DOCX format) |
 | [`(scm outlook msg)`](libraries/scm-outlook-msg.md) | Outlook .msg reading — mails with recipients, bodies, attachments |
+| [`(scm pdf edit)`](libraries/scm-pdf-edit.md) | PDF editing — merge, split, extract, delete, rotate pages; overlays, stamps, n-up |
+| [`(scm pdf reader)`](libraries/scm-pdf-reader.md) | PDF reading — objects, pages, info, outline; xref streams, repair, decryption |
+| [`(scm pdf text)`](libraries/scm-pdf-text.md) | PDF text extraction — page text in reading order, lines, glyph positions |
 | [`(scm pdf)`](libraries/scm-pdf.md) | PDF document creation — pages, drawing, fonts, text flow, TTF embedding, images, links, outlines |
 | [`(scm png)`](libraries/scm-png.md) | PNG image writing — grayscale, RGB, and RGBA |
 | [`(scm profiling)`](libraries/scm-profiling.md) | Execution profiling and performance measurement |
