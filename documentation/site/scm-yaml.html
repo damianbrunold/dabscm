@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm yaml) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="yaml-&gt;string">yaml-&gt;string</a>
+  <a href="#e1" data-name="yaml-documents-&gt;string">yaml-documents-&gt;string</a>
+  <a href="#e2" data-name="yaml-null?">yaml-null?</a>
+  <a href="#e3" data-name="yaml-parse">yaml-parse</a>
+  <a href="#e4" data-name="yaml-parse-all">yaml-parse-all</a>
+  <a href="#e5" data-name="yaml-read">yaml-read</a>
+  <a href="#e6" data-name="yaml-read-all">yaml-read-all</a>
+  <a href="#e7" data-name="yaml-ref">yaml-ref</a>
+  <a href="#e8" data-name="yaml-write">yaml-write</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm yaml)</span>
+</nav>
+
+<div class="lib-title scm">(scm yaml)</div>
+<p class="lib-sub">YAML 1.2 reading and writing — mappings as alists, anchors, merge keys, documents</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, CSV</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-yaml.html"><code>(scm yaml)</code></a> reads and writes YAML 1.2, the format of Docker Compose, Kubernetes, CI pipelines (GitHub Actions, GitLab CI) and Ansible. It maps YAML to the same Scheme data as <a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a>, so code that walks JSON also walks YAML.</p>
+<h2>Data mapping</h2>
+<ul>
+<li><strong>mapping</strong>: alist <code>((key . value) ...)</code>, order preserved; <code>'()</code> is <code>{}</code></li>
+<li><strong>sequence</strong>: vector <code>#(v ...)</code></li>
+<li><strong>string</strong>: string</li>
+<li><strong>integer</strong>: exact integer (also <code>0x1F</code> and <code>0o17</code>)</li>
+<li><strong>float</strong>: inexact real (also <code>.inf</code>, <code>-.inf</code> and <code>.nan</code>)</li>
+<li><strong>true / false</strong>: <code>#t</code> / <code>#f</code></li>
+<li><strong>null</strong> (<code>null</code>, <code>~</code> or an empty value): the symbol <code>null</code> (test it with <a class="xref" href="#e2"><code>yaml-null?</code></a>)</li>
+</ul>
+<p>Keys are usually strings. A key such as <code>1</code> or <code>true</code> is the number or boolean it reads as. Plain values follow the YAML 1.2 core schema, so <code>yes</code>, <code>no</code>, <code>on</code> and <code>off</code> stay strings: in YAML 1.1 they were booleans.</p>
+<h2>Reading</h2>
+<pre><code class="language-scheme">(import (scm yaml))
+
+(yaml-parse "name: web\nports: [80, 443]\ndebug: false\n")
+;; =&gt; (("name" . "web") ("ports" . #(80 443)) ("debug" . #f))
+
+(define compose (call-with-input-file "docker-compose.yml" yaml-read))
+(yaml-ref (yaml-ref compose "services") "web")
+
+(yaml-parse-all "kind: Service\n---\nkind: Deployment\n")
+;; =&gt; ((("kind" . "Service")) (("kind" . "Deployment")))</code></pre>
+<p>The reader supports the whole syntax:</p>
+<ul>
+<li>block and flow collections</li>
+<li>plain, single-quoted and double-quoted scalars, with all escapes</li>
+<li>literal (<code>|</code>) and folded (<code>&gt;</code>) block scalars, with chomping and indentation indicators</li>
+<li>comments</li>
+<li>documents (<code>---</code>, <code>...</code>) and directives</li>
+<li>anchors and aliases (an alias is the anchored value itself)</li>
+<li>the merge key <code>&lt;&lt;</code>, which Compose and CI files use for shared defaults</li>
+</ul>
+<p>Tags of the core schema (<code>!!str</code>, <code>!!int</code>, <code>!!float</code>, <code>!!bool</code>, <code>!!null</code>) convert values. Other tags, such as CloudFormation's <code>!Ref</code>, are dropped and the value is kept. Errors name the line and the column:</p>
+<pre><code class="language-scheme">(yaml-parse "ok: 1\nb: c: d\n")
+;; error: yaml: line 2, column 5: a mapping cannot start on this line</code></pre>
+<h2>Writing</h2>
+<p><a class="xref" href="#e0"><code>yaml-&gt;string</code></a> and <a class="xref" href="#e8"><code>yaml-write</code></a> write block style, with two spaces of indentation:</p>
+<pre><code class="language-scheme">(yaml-&gt;string '(("name" . "build") ("version" . "1.10")
+                ("steps" . #("checkout" "test"))
+                ("run" . "make\nmake test\n")))
+;; =&gt; "name: build\nversion: \"1.10\"\nsteps:\n  - checkout\n  - test\nrun: |\n  make\n  make test\n"</code></pre>
+<ul>
+<li>Strings are written plain when that reads back as the same string, also for YAML 1.1 readers: <code>"1.10"</code>, <code>"yes"</code>, <code>"80:80"</code> and dates are quoted.</li>
+<li>Text with line breaks becomes a literal block.</li>
+<li>Lists of pairs (alists) are mappings. Vectors, and other lists, are sequences.</li>
+<li><a class="xref" href="#e1"><code>yaml-documents-&gt;string</code></a> writes several documents.</li>
+</ul>
+<p>Anchors are not written: shared values are written again where they occur.</p>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">9 bindings</p>
+
+<div class="entry" id="e0" data-name="yaml-&gt;string">
+  <div class="entry-name">yaml-&gt;string</div>
+  <pre class="entry-doc">Syntax: (yaml-&gt;string value)
+Library: (scm yaml)
+Description: value as a YAML document in block style. Alists (lists of
+  pairs) are mappings, '() the empty mapping {}, vectors (and other
+  lists) sequences; strings are plain where that reads back as the same
+  string, else double-quoted, and text with line breaks is a literal
+  block (|); numbers, #t, #f and the symbol null are themselves, other
+  symbols and characters strings. Keys must be scalars.
+Example:
+  (yaml-&gt;string '(("name" . "web") ("ports" . #(80 443))))
+    =&gt; "name: web\nports:\n  - 80\n  - 443\n"</pre>
+</div>
+<div class="entry" id="e1" data-name="yaml-documents-&gt;string">
+  <div class="entry-name">yaml-documents-&gt;string</div>
+  <pre class="entry-doc">Syntax: (yaml-documents-&gt;string list)
+Library: (scm yaml)
+Description: The values of list as a YAML stream of documents, each
+  starting with a --- line (see yaml-&gt;string).
+Example:
+  (yaml-documents-&gt;string '((("a" . 1)) (("b" . 2))))
+    =&gt; "---\na: 1\n---\nb: 2\n"</pre>
+</div>
+<div class="entry" id="e2" data-name="yaml-null?">
+  <div class="entry-name">yaml-null?</div>
+  <pre class="entry-doc">Syntax: (yaml-null? x)
+Library: (scm yaml)
+Description: True if x is the YAML null value, the symbol null.
+Example: (yaml-null? (yaml-parse "~")) =&gt; #t</pre>
+</div>
+<div class="entry" id="e3" data-name="yaml-parse">
+  <div class="entry-name">yaml-parse</div>
+  <pre class="entry-doc">Syntax: (yaml-parse string)
+Library: (scm yaml)
+Description: The value of the (first) YAML document in string: mappings
+  become alists ((key . value) ...) in their order, sequences vectors,
+  strings strings, integers exact and floats inexact numbers, true and
+  false #t and #f, null (also ~ and an empty value) the symbol null.
+  Aliases give the anchored value itself; the merge key &lt;&lt; adds the
+  entries of other mappings. Raises an error, with line and column, for
+  text that is not YAML. An empty document is null.
+Example:
+  (yaml-parse "name: web\nports: [80, 443]\ndebug: false\n")
+    =&gt; (("name" . "web") ("ports" . #(80 443)) ("debug" . #f))</pre>
+</div>
+<div class="entry" id="e4" data-name="yaml-parse-all">
+  <div class="entry-name">yaml-parse-all</div>
+  <pre class="entry-doc">Syntax: (yaml-parse-all string)
+Library: (scm yaml)
+Description: The documents of the YAML stream in string, as a list of
+  values (see yaml-parse); documents are separated by --- lines.
+Example:
+  (yaml-parse-all "a: 1\n---\nb: 2\n") =&gt; ((("a" . 1)) (("b" . 2)))</pre>
+</div>
+<div class="entry" id="e5" data-name="yaml-read">
+  <div class="entry-name">yaml-read</div>
+  <pre class="entry-doc">Syntax: (yaml-read [port])
+Library: (scm yaml)
+Description: Reads the rest of the textual input port (by default the
+  current input port) and returns its first YAML document, as
+  yaml-parse does.
+Example:
+  (call-with-input-file "docker-compose.yml" yaml-read)</pre>
+</div>
+<div class="entry" id="e6" data-name="yaml-read-all">
+  <div class="entry-name">yaml-read-all</div>
+  <pre class="entry-doc">Syntax: (yaml-read-all [port])
+Library: (scm yaml)
+Description: Reads the rest of the textual input port (by default the
+  current input port) and returns all its YAML documents as a list, as
+  yaml-parse-all does.
+Example:
+  (length (call-with-input-file "deployment.yaml" yaml-read-all)) =&gt; 3</pre>
+</div>
+<div class="entry" id="e7" data-name="yaml-ref">
+  <div class="entry-name">yaml-ref</div>
+  <pre class="entry-doc">Syntax: (yaml-ref obj key [default])
+Library: (scm yaml)
+Description: The value of key in obj, a parsed YAML mapping (an alist),
+  or default (#f when not given) if obj is no mapping or has no such
+  key. Keys are compared with equal?, so a key is usually a string.
+Example:
+  (yaml-ref (yaml-parse "port: 8080") "port") =&gt; 8080
+  (yaml-ref (yaml-parse "a: 1") "b" 'none) =&gt; none</pre>
+</div>
+<div class="entry" id="e8" data-name="yaml-write">
+  <div class="entry-name">yaml-write</div>
+  <pre class="entry-doc">Syntax: (yaml-write value [port])
+Library: (scm yaml)
+Description: Writes value as YAML (see yaml-&gt;string) to the textual
+  output port, by default the current output port.
+Example: (yaml-write '(("debug" . #t))) ; prints debug: true</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

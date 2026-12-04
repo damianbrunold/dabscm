@@ -1,18 +1,18 @@
 ---
-title: Structured data: JSON, XML, TOML, CSV
+title: Structured data: JSON, XML, TOML, YAML, CSV
 part: techniques
 order: 8
-libraries: (scm json simple) (scm xml) (scm toml) (scm csv) (scm data io) (scm data frame)
-summary: Parsing and writing JSON, walking parsed data, reading XML with a pull parser, TOML configuration files, CSV lines and CSV files as data frames.
+libraries: (scm json simple) (scm xml) (scm toml) (scm yaml) (scm csv) (scm data io) (scm data frame)
+summary: Parsing and writing JSON, walking parsed data, reading XML with a pull parser, TOML configuration files, YAML files such as Docker Compose or CI configuration, CSV lines and CSV files as data frames.
 ---
-# Structured data: JSON, XML, TOML, CSV
+# Structured data: JSON, XML, TOML, YAML, CSV
 
-All four formats map to ordinary Scheme data, so once a document is parsed
+All five formats map to ordinary Scheme data, so once a document is parsed
 you work with alists, vectors, strings and numbers.
 
 ```scheme
 (import (scheme base) (scheme file) (scheme write) (srfi 1)
-        (scm json simple) (scm xml) (scm toml) (scm csv)
+        (scm json simple) (scm xml) (scm toml) (scm yaml) (scm csv)
         (scm fs) (scm data io) (scm data frame))
 ```
 
@@ -145,6 +145,55 @@ pool = 4"))
 Defaults through the optional third argument of `toml-ref` make
 configuration code short: every setting has an obvious fallback.
 
+## YAML
+
+YAML holds the configuration of Docker Compose, Kubernetes, CI pipelines
+and Ansible. `(scm yaml)` maps it like JSON: mappings become alists,
+sequences vectors, `null` the symbol `null`. Anchors (`&name`), aliases
+(`*name`) and the merge key `<<` are resolved while reading:
+
+```scheme
+(define compose
+  (yaml-parse "x-defaults: &defaults
+  restart: always
+services:
+  web:
+    <<: *defaults
+    image: nginx:1.27
+    ports: [\"80:80\", \"443:443\"]
+  db:
+    <<: *defaults
+    image: postgres:16
+"))
+
+(define services (yaml-ref compose "services"))
+(map car services)                          ;; => ("web" "db")
+(yaml-ref (yaml-ref services "db") "restart") ;; => "always"
+(yaml-ref (yaml-ref services "web") "ports") ;; => #("80:80" "443:443")
+```
+
+Values follow YAML 1.2: `true`, `false`, numbers and `null` are typed,
+everything else is a string. Unlike YAML 1.1, `yes`, `no`, `on` and `off`
+stay strings, so the `on:` key of a GitHub Actions workflow is the string
+`"on"`. A file with several documents separated by `---` reads with
+`yaml-parse-all` or `yaml-read-all`:
+
+```scheme
+(map (lambda (d) (yaml-ref d "kind"))
+     (yaml-parse-all "kind: Service\n---\nkind: Deployment\n"))
+;; => ("Service" "Deployment")
+```
+
+`yaml->string` writes block style. Strings that another reader could take
+for a number, a boolean or a date are quoted, and text with line breaks
+becomes a literal block:
+
+```scheme
+(yaml->string '(("name" . "build") ("version" . "1.10")
+                ("run" . "make\nmake test\n")))
+;; => "name: build\nversion: \"1.10\"\nrun: |\n  make\n  make test\n"
+```
+
 ## CSV
 
 For one line, `csv-line->fields` splits at a separator and removes quotes:
@@ -188,4 +237,5 @@ writing to Excel.
 
 - [Command-line programs](techniques-09-command-line.md).
 - `(scm json simple)`, `(scm json)` for streaming, `(scm xml)`, `(scm toml)`,
+  `(scm yaml)`,
   `(scm data io)`.

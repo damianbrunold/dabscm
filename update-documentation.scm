@@ -340,6 +340,9 @@
     ((scm truetype)
      .
      "TrueType font reading — glyph outlines, advances, kerning, OpenType features, text as paths")
+    ((scm yaml)
+     .
+     "YAML 1.2 reading and writing — mappings as alists, anchors, merge keys, documents")
     ((scm uri) . "URI percent-encoding and decoding")
     ((scm xml) . "XML file reading and navigation")
     ((scm zip) . "ZIP archive creation and entry writing")

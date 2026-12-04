@@ -187,4 +187,5 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm truetype)`](libraries/scm-truetype.md) | TrueType font reading — glyph outlines, advances, kerning, OpenType features, text as paths |
 | [`(scm uri)`](libraries/scm-uri.md) | URI percent-encoding and decoding |
 | [`(scm xml)`](libraries/scm-xml.md) | XML file reading and navigation |
+| [`(scm yaml)`](libraries/scm-yaml.md) | YAML 1.2 reading and writing — mappings as alists, anchors, merge keys, documents |
 | [`(scm zip)`](libraries/scm-zip.md) | ZIP archive creation and entry writing |

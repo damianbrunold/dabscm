@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Structured data: JSON, XML, TOML, CSV — Dabscm Tutorials</title>
+<title>Structured data: JSON, XML, TOML, YAML, CSV — Dabscm Tutorials</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -44,10 +44,11 @@
   <a href="tutorial-techniques-05-sorting.html">Sorting and searching</a>
   <a href="tutorial-techniques-06-iteration.html">Iteration patterns</a>
   <a href="tutorial-techniques-07-dates.html">Dates and times</a>
-  <a href="tutorial-techniques-08-structured-data.html" class="active">Structured data: JSON, XML, TOML, CSV</a>
+  <a href="tutorial-techniques-08-structured-data.html" class="active">Structured data: JSON, XML, TOML, YAML, CSV</a>
     <a class="sub" href="#json">JSON</a>
     <a class="sub" href="#xml">XML</a>
     <a class="sub" href="#toml">TOML</a>
+    <a class="sub" href="#yaml">YAML</a>
     <a class="sub" href="#csv">CSV</a>
     <a class="sub" href="#where-next">Where next</a>
   <a href="tutorial-techniques-09-command-line.html">Command-line programs</a>
@@ -130,14 +131,14 @@
   <span class="sep">&rsaquo;</span>
   <a href="tutorials.html#techniques">Techniques</a>
   <span class="sep">&rsaquo;</span>
-  <span class="current">Structured data: JSON, XML, TOML, CSV</span>
+  <span class="current">Structured data: JSON, XML, TOML, YAML, CSV</span>
 </nav>
 
 <div class="lib-preamble tutorial-body">
-<h1 id="structured-data-json-xml-toml-csv">Structured data: JSON, XML, TOML, CSV</h1>
-<p>All four formats map to ordinary Scheme data, so once a document is parsed you work with alists, vectors, strings and numbers.</p>
+<h1 id="structured-data-json-xml-toml-yaml-csv">Structured data: JSON, XML, TOML, YAML, CSV</h1>
+<p>All five formats map to ordinary Scheme data, so once a document is parsed you work with alists, vectors, strings and numbers.</p>
 <pre><code class="language-scheme">(import (scheme base) (scheme file) (scheme write) (srfi 1)
-        (scm json simple) (scm xml) (scm toml) (scm csv)
+        (scm json simple) (scm xml) (scm toml) (scm yaml) (scm csv)
         (scm fs) (scm data io) (scm data frame))</code></pre>
 <h2 id="json">JSON</h2>
 <p><a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a> maps JSON objects to alists with string keys, arrays to vectors, <code>null</code> to the symbol <code>null</code>:</p>
@@ -226,6 +227,33 @@ pool = 4"))
 (toml-&gt;string '(("name" . "demo") ("limits" ("max" . 10))))
 ;; =&gt; "name = \"demo\"\n\n[limits]\nmax = 10\n"</code></pre>
 <p>Defaults through the optional third argument of <a class="xref" href="scm-toml.html#e7"><code>toml-ref</code></a> make configuration code short: every setting has an obvious fallback.</p>
+<h2 id="yaml">YAML</h2>
+<p>YAML holds the configuration of Docker Compose, Kubernetes, CI pipelines and Ansible. <a class="xref" href="scm-yaml.html"><code>(scm yaml)</code></a> maps it like JSON: mappings become alists, sequences vectors, <code>null</code> the symbol <code>null</code>. Anchors (<code>&amp;name</code>), aliases (<code>*name</code>) and the merge key <code>&lt;&lt;</code> are resolved while reading:</p>
+<pre><code class="language-scheme">(define compose
+  (yaml-parse "x-defaults: &amp;defaults
+  restart: always
+services:
+  web:
+    &lt;&lt;: *defaults
+    image: nginx:1.27
+    ports: [\"80:80\", \"443:443\"]
+  db:
+    &lt;&lt;: *defaults
+    image: postgres:16
+"))
+
+(define services (yaml-ref compose "services"))
+(map car services)                          ;; =&gt; ("web" "db")
+(yaml-ref (yaml-ref services "db") "restart") ;; =&gt; "always"
+(yaml-ref (yaml-ref services "web") "ports") ;; =&gt; #("80:80" "443:443")</code></pre>
+<p>Values follow YAML 1.2: <code>true</code>, <code>false</code>, numbers and <code>null</code> are typed, everything else is a string. Unlike YAML 1.1, <code>yes</code>, <code>no</code>, <code>on</code> and <code>off</code> stay strings, so the <code>on:</code> key of a GitHub Actions workflow is the string <code>"on"</code>. A file with several documents separated by <code>---</code> reads with <a class="xref" href="scm-yaml.html#e4"><code>yaml-parse-all</code></a> or <a class="xref" href="scm-yaml.html#e6"><code>yaml-read-all</code></a>:</p>
+<pre><code class="language-scheme">(map (lambda (d) (yaml-ref d "kind"))
+     (yaml-parse-all "kind: Service\n---\nkind: Deployment\n"))
+;; =&gt; ("Service" "Deployment")</code></pre>
+<p><a class="xref" href="scm-yaml.html#e0"><code>yaml-&gt;string</code></a> writes block style. Strings that another reader could take for a number, a boolean or a date are quoted, and text with line breaks becomes a literal block:</p>
+<pre><code class="language-scheme">(yaml-&gt;string '(("name" . "build") ("version" . "1.10")
+                ("run" . "make\nmake test\n")))
+;; =&gt; "name: build\nversion: \"1.10\"\nrun: |\n  make\n  make test\n"</code></pre>
 <h2 id="csv">CSV</h2>
 <p>For one line, <code>csv-line-&gt;fields</code> splits at a separator and removes quotes:</p>
 <pre><code class="language-scheme">(csv-line-&gt;fields "ada,\"Lovelace\",1815" ",") ;; =&gt; #("ada" "Lovelace" "1815")
@@ -253,10 +281,10 @@ pool = 4"))
 <h2 id="where-next">Where next</h2>
 <ul>
 <li><a href="tutorial-techniques-09-command-line.html">Command-line programs</a>.</li>
-<li><a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a>, <a class="xref" href="scm-json.html"><code>(scm json)</code></a> for streaming, <a class="xref" href="scm-xml.html"><code>(scm xml)</code></a>, <a class="xref" href="scm-toml.html"><code>(scm toml)</code></a>, <a class="xref" href="scm-data-io.html"><code>(scm data io)</code></a>.</li>
+<li><a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a>, <a class="xref" href="scm-json.html"><code>(scm json)</code></a> for streaming, <a class="xref" href="scm-xml.html"><code>(scm xml)</code></a>, <a class="xref" href="scm-toml.html"><code>(scm toml)</code></a>, <a class="xref" href="scm-yaml.html"><code>(scm yaml)</code></a>, <a class="xref" href="scm-data-io.html"><code>(scm data io)</code></a>.</li>
 </ul>
 </div>
-<p class="tutorial-libs">Reference: <a href="scm-json-simple.html"><code>(scm json simple)</code></a>, <a href="scm-xml.html"><code>(scm xml)</code></a>, <a href="scm-toml.html"><code>(scm toml)</code></a>, <a href="scm-csv.html"><code>(scm csv)</code></a>, <a href="scm-data-io.html"><code>(scm data io)</code></a>, <a href="scm-data-frame.html"><code>(scm data frame)</code></a></p>
+<p class="tutorial-libs">Reference: <a href="scm-json-simple.html"><code>(scm json simple)</code></a>, <a href="scm-xml.html"><code>(scm xml)</code></a>, <a href="scm-toml.html"><code>(scm toml)</code></a>, <a href="scm-yaml.html"><code>(scm yaml)</code></a>, <a href="scm-csv.html"><code>(scm csv)</code></a>, <a href="scm-data-io.html"><code>(scm data io)</code></a>, <a href="scm-data-frame.html"><code>(scm data frame)</code></a></p>
 <nav class="prev-next">
   <a class="prev" href="tutorial-techniques-07-dates.html">&larr; Dates and times</a>
   <a class="next" href="tutorial-techniques-09-command-line.html">Command-line programs &rarr;</a>
