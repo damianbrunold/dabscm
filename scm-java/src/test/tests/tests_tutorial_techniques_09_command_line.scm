@@ -24,4 +24,6 @@
 (test-equal "techniques-09-command-line.md:139" '22 (string-length (status-line #t "compiled")))
 (define captured (let ((p (open-output-string))) (parameterize ((log-port p)) (log-info "demo" "hello")) (get-output-string p)))
 (test-equal "techniques-09-command-line.md:167" '#t (and (string-contains captured "hello") #t))
+(define detail (let ((p (open-output-string))) (parameterize ((log-port p) (log-level 'debug)) (log-debug "import" "row parsed" '((row . 17) (name . "Ada L")))) (get-output-string p)))
+(test-equal "techniques-09-command-line.md:183" '#t (and (string-contains detail "row=17 name=\"Ada L\"") #t))
 (test-end "tutorial-techniques-09-command-line")

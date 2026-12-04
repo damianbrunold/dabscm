@@ -44,6 +44,7 @@
     <a class="sub" href="#case">Case</a>
     <a class="sub" href="#character-sets">Character sets</a>
     <a class="sub" href="#text-as-bytes">Text as bytes</a>
+    <a class="sub" href="#same-text-different-strings">Same text, different strings</a>
     <a class="sub" href="#example-url-slugs">Example: URL slugs</a>
     <a class="sub" href="#example-a-caesar-cipher">Example: a Caesar cipher</a>
     <a class="sub" href="#where-next">Where next</a>
@@ -140,7 +141,7 @@
 <h1 id="characters-and-unicode">Characters and Unicode</h1>
 <h2 id="characters-and-code-points">Characters and code points</h2>
 <p>A character is written <code>#\a</code>, or by name (<code>#\space</code>, <code>#\newline</code>, <code>#\tab</code>) or by its Unicode code point in hex (<code>#\x41</code>):</p>
-<pre><code class="language-scheme">(import (scheme base) (scheme char) (srfi 13) (srfi 14))
+<pre><code class="language-scheme">(import (scheme base) (scheme char) (srfi 13) (srfi 14) (scm string))
 
 (char-&gt;integer #\A)               ;; =&gt; 65
 (integer-&gt;char 97)                ;; =&gt; #\a
@@ -187,6 +188,16 @@
 (utf8-&gt;string #u8(240 159 152 128))         ;; =&gt; "😀"</code></pre>
 <p>Characters outside the Basic Multilingual Plane, like most emoji, are where the implementations differ: native counts <code>"😀"</code> as one character, the JVM and .NET as two (they store strings as UTF-16). Text in European and most Asian scripts is the same everywhere.</p>
 <p>File ports read and write UTF-8 unless you give another encoding, see <a href="tutorial-techniques-03-files.html">files</a>.</p>
+<h2 id="same-text-different-strings">Same text, different strings</h2>
+<p>"é" can be one character, or "e" followed by a combining accent; both look the same, but they are different strings, and <code>string=?</code> says so. Text typed on different systems, or file names from macOS, mix the two. <em>Normalization</em> makes them equal: <a class="xref" href="scm-string.html#e3"><code>string-normalize-nfc</code></a> composes, as most text is stored, <a class="xref" href="scm-string.html#e4"><code>string-normalize-nfd</code></a> decomposes:</p>
+<pre><code class="language-scheme">(define composed "caf\xe9;")
+(define decomposed "cafe\x301;")
+
+(string=? composed decomposed)                          ;; =&gt; #f
+(string=? composed (string-normalize-nfc decomposed))   ;; =&gt; #t
+(string-length (string-normalize-nfd composed))         ;; =&gt; 5</code></pre>
+<p>Normalize text when it comes in (a form, a file name, an import) and comparisons, searches and keys behave. <a class="xref" href="scm-string.html#e5"><code>string-normalize-nfkc</code></a> goes further and replaces compatibility characters by plain ones, for search keys rather than for storage:</p>
+<pre><code class="language-scheme">(string-normalize-nfkc "\xfb01;nal \xff21;\xb2;")       ;; =&gt; "final A2"</code></pre>
 <h2 id="example-url-slugs">Example: URL slugs</h2>
 <p>Turn a title into a lowercase, hyphen-separated identifier for a URL. Accented letters lose their accents through a small mapping:</p>
 <pre><code class="language-scheme">(define accents
@@ -209,6 +220,13 @@
 (slug "Grüße aus Zürich!")                  ;; =&gt; "gruesse-aus-zuerich"
 (slug "  The 10 Best Crème Brûlée Recipes ") ;; =&gt; "the-10-best-creme-br-lee-recipes"</code></pre>
 <p>The last one shows the limit of a hand-written mapping: "û" is not in the table and not in <code>slug-chars</code>, so it splits the word. Add the characters your data contains. (<a class="xref" href="srfi-14.html#e48"><code>char-set:lower-case</code></a> would not help here: it contains every Unicode lowercase letter, "û" included.)</p>
+<p>Normalization removes every accent without a table: decompose, then drop the combining marks (code points U+0300 to U+036F). Keep the table for the cases where a language writes the accent out ("ü" as "ue"):</p>
+<pre><code class="language-scheme">(define (strip-accents s)
+  (string-filter (lambda (c) (not (&lt;= #x300 (char-&gt;integer c) #x36f)))
+                 (string-normalize-nfd s)))
+
+(slug (strip-accents "  The 10 Best Crème Brûlée Recipes "))
+;; =&gt; "the-10-best-creme-brulee-recipes"</code></pre>
 <h2 id="example-a-caesar-cipher">Example: a Caesar cipher</h2>
 <p>Shift every letter by n places, keeping case and leaving other characters alone:</p>
 <pre><code class="language-scheme">(define (shift-char c n)
@@ -230,7 +248,7 @@
 <li><a href="tutorial-srfi-14.html">SRFI 14</a> for all character-set operations, <a class="xref" href="scheme-char.html"><code>(scheme char)</code></a>.</li>
 </ul>
 </div>
-<p class="tutorial-libs">Reference: <a href="scheme-base.html"><code>(scheme base)</code></a>, <a href="scheme-char.html"><code>(scheme char)</code></a>, <a href="srfi-13.html"><code>(srfi 13)</code></a>, <a href="srfi-14.html"><code>(srfi 14)</code></a></p>
+<p class="tutorial-libs">Reference: <a href="scheme-base.html"><code>(scheme base)</code></a>, <a href="scheme-char.html"><code>(scheme char)</code></a>, <a href="srfi-13.html"><code>(srfi 13)</code></a>, <a href="srfi-14.html"><code>(srfi 14)</code></a>, <a href="scm-string.html"><code>(scm string)</code></a></p>
 <nav class="prev-next">
   <a class="prev" href="tutorial-techniques-01-strings.html">&larr; Strings and text</a>
   <a class="next" href="tutorial-techniques-03-files.html">Files and directories &rarr;</a>

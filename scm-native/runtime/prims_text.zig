@@ -413,3 +413,30 @@ fn makeE() callconv(.c) Word {
 }
 pub const @"%E" = rt.ValuePrim{ .make = &makeE };
 
+
+// --- normalization ---------------------------------------------------------------------
+
+const normalize = @import("normalize.zig");
+
+/// (%string-normalize string form): form 'nfc, 'nfd, 'nfkc or 'nfkd
+fn stringNormalize(t: *Thread) Err!Word {
+    const s0 = try P.stringArg(t, 0);
+    const f = arg(t, 1);
+    const form: normalize.Form = if (f == data.intern("nfc")) .nfc else if (f == data.intern("nfd")) .nfd else if (f == data.intern("nfkc")) .nfkc else if (f == data.intern("nfkd")) .nfkd else return P.argTypeError(t);
+    const len = data.stringLen(s0);
+    const a = std.heap.c_allocator;
+    const cps = a.alloc(u21, len) catch rt.oom();
+    defer a.free(cps);
+    for (0..len) |i| cps[i] = data.stringRef(s0, i);
+    const out = normalize.normalize(a, cps, form) catch rt.oom();
+    defer a.free(out);
+    var wide = false;
+    for (out) |c| if (c > 255) {
+        wide = true;
+    };
+    t.reserve(data.stringWords(out.len, wide));
+    const r = data.makeString(t, out.len, wide);
+    for (out, 0..) |c, i| data.stringSetFits(r, i, c);
+    return r;
+}
+pub const @"%%string-normalize" = WN("%string-normalize", stringNormalize, 2, 2);

@@ -169,6 +169,33 @@ string port in tests:
 
 (`string-contains` is from SRFI 13.)
 
+`log-debug` lines appear only when `log-level` allows them; the level is
+`'info` by default, so debug output can stay in the code. A message can
+carry fields, written as `key=value`:
+
+```scheme
+(define detail
+  (let ((p (open-output-string)))
+    (parameterize ((log-port p) (log-level 'debug))
+      (log-debug "import" "row parsed" '((row . 17) (name . "Ada L"))))
+    (get-output-string p)))
+
+(and (string-contains detail "row=17 name=\"Ada L\"") #t)  ;; => #t
+```
+
+A program run by systemd sets `(log-format 'journald)`: the lines then
+start with the syslog priority (`<4>` for a warning), which journald
+reads, and leave the time to it. `(log-format 'json)` writes one JSON
+object per line for log collectors. For a log file of its own, a program
+opens one that rotates:
+
+```scheme no-test
+(log-port (open-log-file "/var/log/import.log" '((daily . #t) (keep . 14))))
+```
+
+With `(max-size . 10000000)` instead, the file is rotated at 10 MB into
+`import.log.1`, `import.log.2` and so on.
+
 ## Where next
 
 - [Testing your code](techniques-10-testing.md).

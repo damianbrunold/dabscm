@@ -177,17 +177,17 @@ m                                             ;; =&gt; #((20 . 29) (20 . 25) (26
 (string-replace-all-regex "2024-01-31" "([0-9]+)-([0-9]+)-([0-9]+)" "~3.~2.~1")
 ;; =&gt; "31.01.2024"
 (string-replace-all-regex "  too   many  spaces " " +" " ") ;; =&gt; " too many spaces "</code></pre>
-<p><a class="xref" href="scm-string.html#e3"><code>string-replace-all</code></a> replaces literal text; <a class="xref" href="scm-string.html#e4"><code>string-replace-all-regex</code></a> takes a pattern, and <code>~1</code>, <code>~2</code> … in the replacement insert the groups (<code>~0</code> the whole match, <code>~~</code> a tilde).</p>
+<p><a class="xref" href="scm-string.html#e7"><code>string-replace-all</code></a> replaces literal text; <a class="xref" href="scm-string.html#e8"><code>string-replace-all-regex</code></a> takes a pattern, and <code>~1</code>, <code>~2</code> … in the replacement insert the groups (<code>~0</code> the whole match, <code>~~</code> a tilde).</p>
 <p>In a Scheme string a backslash must be doubled, so the regular expression <code>\.</code> (a literal dot) is written <code>"\\."</code>.</p>
 <h2 id="splitting">Splitting</h2>
-<p><a class="xref" href="scm-string.html#e5"><code>string-split</code></a> splits at a regular expression (whitespace by default):</p>
+<p><a class="xref" href="scm-string.html#e9"><code>string-split</code></a> splits at a regular expression (whitespace by default):</p>
 <pre><code class="language-scheme">(string-split "a b  c")                       ;; =&gt; ("a" "b" "c")
 (string-split "a,b;c" "[,;]")                 ;; =&gt; ("a" "b" "c")
 (string-split "1.5.2" "\\.")                  ;; =&gt; ("1" "5" "2")
 (string-split-vector "x y")                   ;; =&gt; #("x" "y")
 (string-split-char "a,,b" #\,)                ;; =&gt; ("a" "" "b")
 (string-split-lines "one\r\ntwo\n")           ;; =&gt; ("one" "two" "")</code></pre>
-<p>Because the separator is a pattern, a dot must be escaped (<code>"\\."</code>); <a class="xref" href="scm-string.html#e6"><code>string-split-char</code></a> splits at a single character literally and keeps empty fields. <a class="xref" href="scm-string.html#e7"><code>string-split-lines</code></a> also removes the carriage return of Windows line endings.</p>
+<p>Because the separator is a pattern, a dot must be escaped (<code>"\\."</code>); <a class="xref" href="scm-string.html#e10"><code>string-split-char</code></a> splits at a single character literally and keeps empty fields. <a class="xref" href="scm-string.html#e11"><code>string-split-lines</code></a> also removes the carriage return of Windows line endings.</p>
 <h2 id="fast-literal-search">Fast literal search</h2>
 <pre><code class="language-scheme">(string-contains-from "abcabc" "bc" 2)        ;; =&gt; 4
 (symbol-starts-with? 'http-get "http")        ;; =&gt; #t</code></pre>

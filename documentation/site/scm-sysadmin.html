@@ -871,7 +871,7 @@ Example:
 </div>
 <div class="entry" id="e61" data-name="log-error">
   <div class="entry-name">log-error</div>
-  <pre class="entry-doc">Syntax: (log-error module msg)
+  <pre class="entry-doc">Syntax: (log-error module msg [fields])
 Library: (scm log)
 Description: Writes a single ERROR-level log line tagged with module.
 Example:
@@ -879,12 +879,12 @@ Example:
 </div>
 <div class="entry" id="e62" data-name="log-info">
   <div class="entry-name">log-info</div>
-  <pre class="entry-doc">Syntax: (log-info module msg)
+  <pre class="entry-doc">Syntax: (log-info module msg [fields])
 Library: (scm log)
 Description: Writes a single INFO-level log line tagged with module to
-  (log-port). module and msg are strings.
+  (log-port). module and msg are strings; fields as for log-message.
 Example:
-  (log-info "auth" "login ok for user 42")</pre>
+  (log-info "auth" "login ok" '((user . 42)))</pre>
 </div>
 <div class="entry" id="e63" data-name="log-port">
   <div class="entry-name">log-port</div>
@@ -892,7 +892,7 @@ Example:
 </div>
 <div class="entry" id="e64" data-name="log-warn">
   <div class="entry-name">log-warn</div>
-  <pre class="entry-doc">Syntax: (log-warn module msg)
+  <pre class="entry-doc">Syntax: (log-warn module msg [fields])
 Library: (scm log)
 Description: Writes a single WARN-level log line tagged with module.
 Example:

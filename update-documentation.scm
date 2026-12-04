@@ -230,7 +230,9 @@
     ((scm list)
      .
      "Extended list operations — higher-order, sorting, accessors")
-    ((scm log) . "Structured single-line logging")
+    ((scm log)
+     .
+     "Structured single-line logging — levels, fields, journald and JSON, rotating files")
     ((scm macro) . "Non-standard macros and meta-programming utilities")
     ((scm markdown)
      .
@@ -330,7 +332,7 @@
     ((scm store) . "Immutable on-disk indexed record store")
     ((scm string)
      .
-     "Extended string operations — search, split, trim, convert")
+     "Extended string operations — search, split, trim, convert, Unicode normalization")
     ((scm svg core)
      .
      "SVG parsing shared by the renderers — XML, CSS cascade, transforms, paths, paints")

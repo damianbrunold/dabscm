@@ -234,7 +234,7 @@
 (length rows)                               ;; =&gt; 5
 (reverse (total-by 0 2 rows))               ;; =&gt; (("north" . 195) ("south" . 140))
 (reverse (total-by 1 2 rows))               ;; =&gt; (("apples" . 230) ("pears" . 105))</code></pre>
-<p><a class="xref" href="scm-string.html#e6"><code>string-split-char</code></a> (from <a class="xref" href="scm-string.html"><code>(scm string)</code></a>) splits at every comma and keeps empty fields. For real CSV with quoted fields, use <a class="xref" href="scm-data-io.html"><code>(scm data io)</code></a>'s <code>read-csv</code>; see the <a href="tutorial-techniques-08-structured-data.html">structured data</a> tutorial.</p>
+<p><a class="xref" href="scm-string.html#e10"><code>string-split-char</code></a> (from <a class="xref" href="scm-string.html"><code>(scm string)</code></a>) splits at every comma and keeps empty fields. For real CSV with quoted fields, use <a class="xref" href="scm-data-io.html"><code>(scm data io)</code></a>'s <code>read-csv</code>; see the <a href="tutorial-techniques-08-structured-data.html">structured data</a> tutorial.</p>
 <h2 id="paths">Paths</h2>
 <p>Path functions are pure string operations; they do not touch the disk:</p>
 <pre><code class="language-scheme">(join-path "reports" "2025" "summary.txt")  ;; =&gt; "reports/2025/summary.txt"

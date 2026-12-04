@@ -245,6 +245,17 @@ $ scmc linecount.scm -o linecount     # a native executable</code></pre>
 
 (and (string-contains captured "hello") #t)  ;; =&gt; #t</code></pre>
 <p>(<a class="xref" href="srfi-13.html#e24"><code>string-contains</code></a> is from SRFI 13.)</p>
+<p><a class="xref" href="scm-log.html#e2"><code>log-debug</code></a> lines appear only when <a class="xref" href="scm-log.html#e6"><code>log-level</code></a> allows them; the level is <code>'info</code> by default, so debug output can stay in the code. A message can carry fields, written as <code>key=value</code>:</p>
+<pre><code class="language-scheme">(define detail
+  (let ((p (open-output-string)))
+    (parameterize ((log-port p) (log-level 'debug))
+      (log-debug "import" "row parsed" '((row . 17) (name . "Ada L"))))
+    (get-output-string p)))
+
+(and (string-contains detail "row=17 name=\"Ada L\"") #t)  ;; =&gt; #t</code></pre>
+<p>A program run by systemd sets <code>(log-format 'journald)</code>: the lines then start with the syslog priority (<code>&lt;4&gt;</code> for a warning), which journald reads, and leave the time to it. <code>(log-format 'json)</code> writes one JSON object per line for log collectors. For a log file of its own, a program opens one that rotates:</p>
+<pre><code class="language-scheme no-test">(log-port (open-log-file "/var/log/import.log" '((daily . #t) (keep . 14))))</code></pre>
+<p>With <code>(max-size . 10000000)</code> instead, the file is rotated at 10 MB into <code>import.log.1</code>, <code>import.log.2</code> and so on.</p>
 <h2 id="where-next">Where next</h2>
 <ul>
 <li><a href="tutorial-techniques-10-testing.html">Testing your code</a>.</li>

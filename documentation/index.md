@@ -120,7 +120,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm json simple)`](libraries/scm-json-simple.md) | High-level JSON codec — parse and serialize JSON as Scheme data |
 | [`(scm json)`](libraries/scm-json.md) | JSON file reading |
 | [`(scm list)`](libraries/scm-list.md) | Extended list operations — higher-order, sorting, accessors |
-| [`(scm log)`](libraries/scm-log.md) | Structured single-line logging |
+| [`(scm log)`](libraries/scm-log.md) | Structured single-line logging — levels, fields, journald and JSON, rotating files |
 | [`(scm macro)`](libraries/scm-macro.md) | Non-standard macros and meta-programming utilities |
 | [`(scm markdown)`](libraries/scm-markdown.md) | Markdown parser and HTML renderer (CommonMark subset with GitHub's extensions) |
 | [`(scm match)`](libraries/scm-match.md) | Pattern matching |
@@ -175,7 +175,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm source lint)`](libraries/scm-source-lint.md) | Static checker behind scm lint — bindings, imports, arity, idioms, conventions |
 | [`(scm source)`](libraries/scm-source.md) | Lossless Scheme source reader (CST with comments), import resolution, tool config |
 | [`(scm store)`](libraries/scm-store.md) | Immutable on-disk indexed record store |
-| [`(scm string)`](libraries/scm-string.md) | Extended string operations — search, split, trim, convert |
+| [`(scm string)`](libraries/scm-string.md) | Extended string operations — search, split, trim, convert, Unicode normalization |
 | [`(scm svg core)`](libraries/scm-svg-core.md) | SVG parsing shared by the renderers — XML, CSS cascade, transforms, paths, paints |
 | [`(scm svg pdf)`](libraries/scm-svg-pdf.md) | SVG drawn on PDF pages as vectors, with embedded fonts |
 | [`(scm svg raster)`](libraries/scm-svg-raster.md) | SVG rendering to a raster canvas or PNG — shapes, paths, CSS, text, patterns |

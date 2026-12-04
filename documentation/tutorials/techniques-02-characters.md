@@ -2,8 +2,8 @@
 title: Characters and Unicode
 part: techniques
 order: 2
-libraries: (scheme base) (scheme char) (srfi 13) (srfi 14)
-summary: Characters and code points, character classes, case conversion and folding, character sets, UTF-8 bytes, a slug generator and a simple Caesar cipher.
+libraries: (scheme base) (scheme char) (srfi 13) (srfi 14) (scm string)
+summary: Characters and code points, character classes, case conversion and folding, character sets, UTF-8 bytes, Unicode normalization, a slug generator and a simple Caesar cipher.
 ---
 # Characters and Unicode
 
@@ -13,7 +13,7 @@ A character is written `#\a`, or by name (`#\space`, `#\newline`, `#\tab`)
 or by its Unicode code point in hex (`#\x41`):
 
 ```scheme
-(import (scheme base) (scheme char) (srfi 13) (srfi 14))
+(import (scheme base) (scheme char) (srfi 13) (srfi 14) (scm string))
 
 (char->integer #\A)               ;; => 65
 (integer->char 97)                ;; => #\a
@@ -100,6 +100,32 @@ Asian scripts is the same everywhere.
 File ports read and write UTF-8 unless you give another encoding, see
 [files](techniques-03-files.md).
 
+## Same text, different strings
+
+"é" can be one character, or "e" followed by a combining accent; both
+look the same, but they are different strings, and `string=?` says so.
+Text typed on different systems, or file names from macOS, mix the two.
+*Normalization* makes them equal: `string-normalize-nfc` composes, as
+most text is stored, `string-normalize-nfd` decomposes:
+
+```scheme
+(define composed "caf\xe9;")
+(define decomposed "cafe\x301;")
+
+(string=? composed decomposed)                          ;; => #f
+(string=? composed (string-normalize-nfc decomposed))   ;; => #t
+(string-length (string-normalize-nfd composed))         ;; => 5
+```
+
+Normalize text when it comes in (a form, a file name, an import) and
+comparisons, searches and keys behave. `string-normalize-nfkc` goes
+further and replaces compatibility characters by plain ones, for search
+keys rather than for storage:
+
+```scheme
+(string-normalize-nfkc "\xfb01;nal \xff21;\xb2;")       ;; => "final A2"
+```
+
 ## Example: URL slugs
 
 Turn a title into a lowercase, hyphen-separated identifier for a URL. Accented
@@ -131,6 +157,19 @@ The last one shows the limit of a hand-written mapping: "û" is not in the
 table and not in `slug-chars`, so it splits the word. Add the characters your
 data contains. (`char-set:lower-case` would not help here: it contains every
 Unicode lowercase letter, "û" included.)
+
+Normalization removes every accent without a table: decompose, then drop
+the combining marks (code points U+0300 to U+036F). Keep the table for the
+cases where a language writes the accent out ("ü" as "ue"):
+
+```scheme
+(define (strip-accents s)
+  (string-filter (lambda (c) (not (<= #x300 (char->integer c) #x36f)))
+                 (string-normalize-nfd s)))
+
+(slug (strip-accents "  The 10 Best Crème Brûlée Recipes "))
+;; => "the-10-best-creme-brulee-recipes"
+```
 
 ## Example: a Caesar cipher
 

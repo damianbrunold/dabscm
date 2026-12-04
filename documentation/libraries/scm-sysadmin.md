@@ -816,7 +816,7 @@ Example:
 ### `log-error`
 
 ```
-Syntax: (log-error module msg)
+Syntax: (log-error module msg [fields])
 Library: (scm log)
 Description: Writes a single ERROR-level log line tagged with module.
 Example:
@@ -826,12 +826,12 @@ Example:
 ### `log-info`
 
 ```
-Syntax: (log-info module msg)
+Syntax: (log-info module msg [fields])
 Library: (scm log)
 Description: Writes a single INFO-level log line tagged with module to
-  (log-port). module and msg are strings.
+  (log-port). module and msg are strings; fields as for log-message.
 Example:
-  (log-info "auth" "login ok for user 42")
+  (log-info "auth" "login ok" '((user . 42)))
 ```
 
 ### `log-port`
@@ -841,7 +841,7 @@ Example:
 ### `log-warn`
 
 ```
-Syntax: (log-warn module msg)
+Syntax: (log-warn module msg [fields])
 Library: (scm log)
 Description: Writes a single WARN-level log line tagged with module.
 Example:

@@ -1,9 +1,13 @@
 (define-library (scm string)
   (import (scheme base)
           (scm core))
-  (export string-contains-from
-          regex-search
+  (export regex-search
+          string-contains-from
           string-matches
+          string-normalize-nfc
+          string-normalize-nfd
+          string-normalize-nfkc
+          string-normalize-nfkd
           string-replace-all
           string-replace-all-regex
           string-split
@@ -12,6 +16,50 @@
           string-split-vector
           symbol-starts-with?)
   (begin
+    (define %string-normalize (%primitive "%string-normalize"))
+
+    (define (string-normalize-nfc s)
+      "Syntax: (string-normalize-nfc string)
+Library: (scm string)
+Description: Returns string in Unicode Normalization Form C (UAX #15):
+  characters composed where Unicode has a precomposed one, so that the
+  same text is the same string however it was typed or copied. The form
+  for storing and comparing text, file names on macOS excepted.
+Example:
+  (string-normalize-nfc \"e\\x301;\")                 => \"\\xe9;\"
+  (string=? (string-normalize-nfc \"Cafe\\x301;\") \"Caf\\xe9;\") => #t"
+      (%string-normalize s 'nfc))
+
+    (define (string-normalize-nfd s)
+      "Syntax: (string-normalize-nfd string)
+Library: (scm string)
+Description: Returns string in Unicode Normalization Form D: characters
+  decomposed into base letters and combining marks (as macOS stores file
+  names); useful to remove accents by dropping the marks.
+Example:
+  (string-length (string-normalize-nfd \"\\xe9;\")) => 2"
+      (%string-normalize s 'nfd))
+
+    (define (string-normalize-nfkc s)
+      "Syntax: (string-normalize-nfkc string)
+Library: (scm string)
+Description: Returns string in Unicode Normalization Form KC: as NFC, with
+  compatibility characters replaced by their plain forms too (ligatures,
+  full-width letters, superscripts, the ohm sign): for search keys and
+  identifiers, not for storing text.
+Example:
+  (string-normalize-nfkc \"\\xfb01;le \\xff21;\\xb2;\") => \"file A2\""
+      (%string-normalize s 'nfkc))
+
+    (define (string-normalize-nfkd s)
+      "Syntax: (string-normalize-nfkd string)
+Library: (scm string)
+Description: Returns string in Unicode Normalization Form KD: compatibility
+  characters replaced by their plain forms, and everything decomposed.
+Example:
+  (string-normalize-nfkd \"\\xfb01;\") => \"fi\""
+      (%string-normalize s 'nfkd))
+
     (define regex-search (%primitive "regex-search"))
     (define string-matches (%primitive "string-matches"))
     (define string-replace-all (%primitive "string-replace-all"))

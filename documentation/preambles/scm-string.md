@@ -1,8 +1,9 @@
 ## Overview
 
 `(scm string)` adds string operations that aren't in the SRFI-13 string library —
-regular-expression matching and splitting, literal replace-all, and convenience
-splitters. For standard, predicate-based string work prefer `(srfi 13)`; reach
+regular-expression matching and splitting, literal replace-all, convenience
+splitters, and Unicode normalization (`string-normalize-nfc`, `-nfd`, `-nfkc`,
+`-nfkd`, as in R6RS). For standard, predicate-based string work prefer `(srfi 13)`; reach
 for this library when you need regex or the line/field helpers.
 
 ## Common uses
@@ -31,3 +32,18 @@ Replace every occurrence of a literal substring:
 ```scheme
 (string-replace-all "a.b.c" "." "/")   ;; => "a/b/c"
 ```
+
+## Unicode normalization
+
+The same text can be different strings: "é" as one character or as "e" and
+a combining accent. Normalizing makes them equal:
+
+```scheme
+(string=? (string-normalize-nfc "Cafe\x301;") "Caf\xe9;")   ;; => #t
+(string-length (string-normalize-nfd "\xe9;"))               ;; => 2
+(string-normalize-nfkc "\xfb01;le")                          ;; => "file"
+```
+
+NFC (composed) is the form for storing and comparing text; NFD decomposes,
+which helps to remove accents; the K forms also replace compatibility
+characters (ligatures, full-width letters, superscripts), for search keys.

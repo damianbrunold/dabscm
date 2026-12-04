@@ -23,11 +23,17 @@
 
 <nav class="toc">
   <h2>Bindings</h2>
-  <a href="#e0" data-name="log-access">log-access</a>
-  <a href="#e1" data-name="log-error">log-error</a>
-  <a href="#e2" data-name="log-info">log-info</a>
-  <a href="#e3" data-name="log-port">log-port</a>
-  <a href="#e4" data-name="log-warn">log-warn</a>
+  <a href="#e0" data-name="close-log-file">close-log-file</a>
+  <a href="#e1" data-name="log-access">log-access</a>
+  <a href="#e2" data-name="log-debug">log-debug</a>
+  <a href="#e3" data-name="log-error">log-error</a>
+  <a href="#e4" data-name="log-format">log-format</a>
+  <a href="#e5" data-name="log-info">log-info</a>
+  <a href="#e6" data-name="log-level">log-level</a>
+  <a href="#e7" data-name="log-message">log-message</a>
+  <a href="#e8" data-name="log-port">log-port</a>
+  <a href="#e9" data-name="log-warn">log-warn</a>
+  <a href="#e10" data-name="open-log-file">open-log-file</a>
 </nav>
 
 <main>
@@ -41,25 +47,42 @@
 </nav>
 
 <div class="lib-title scm">(scm log)</div>
-<p class="lib-sub">Structured single-line logging</p>
+<p class="lib-sub">Structured single-line logging — levels, fields, journald and JSON, rotating files</p>
 <p class="lib-tutorials">Tutorials: <a href="tutorial-techniques-09-command-line.html">Command-line programs</a>, <a href="tutorial-scm-terminal.html">(scm terminal) and (scm log): terminal output and logging</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
-<p><a class="xref" href="scm-log.html"><code>(scm log)</code></a> is structured single-line logging. Each entry is one line of the form <code>YYYY-MM-DD HH:MM:SS LEVEL [module] message</code>, written to the port returned by the <a class="xref" href="#e3"><code>log-port</code></a> parameter (the current error port by default).</p>
+<p><a class="xref" href="scm-log.html"><code>(scm log)</code></a> is structured single-line logging. Each entry is one line of the form <code>YYYY-MM-DD HH:MM:SS LEVEL [module] message key=value ...</code>, written to the port returned by the <a class="xref" href="#e8"><code>log-port</code></a> parameter (the current error port by default), or to a log file that rotates. Lines from several threads do not mix.</p>
 <h2>Common uses</h2>
 <pre><code class="language-scheme">(import (scm log))
 
 (log-info  "auth"  "login ok for user 42")
 (log-warn  "feeds" "fetch timed out, will retry")
 (log-error "db"    "connection refused")</code></pre>
-<p>The first argument is a short module/category tag, the second the message. <a class="xref" href="#e0"><code>log-access</code></a> writes access-log style entries. Redirect output by parameterizing <a class="xref" href="#e3"><code>log-port</code></a> — handy for tests or for sending logs to a file:</p>
+<p>The first argument is a short module/category tag, the second the message. <a class="xref" href="#e1"><code>log-access</code></a> writes access-log style entries. Redirect output by parameterizing <a class="xref" href="#e8"><code>log-port</code></a> — handy for tests or for sending logs to a file:</p>
 <pre><code class="language-scheme">(parameterize ((log-port (current-output-port)))
   (log-info "demo" "hello"))</code></pre>
+<h2>Levels, fields and formats</h2>
+<p><a class="xref" href="#e2"><code>log-debug</code></a>, <a class="xref" href="#e5"><code>log-info</code></a>, <a class="xref" href="#e9"><code>log-warn</code></a> and <a class="xref" href="#e3"><code>log-error</code></a> take an optional alist of fields. Messages below <a class="xref" href="#e6"><code>log-level</code></a> (<code>'info</code> by default) are dropped:</p>
+<pre><code class="language-scheme">(parameterize ((log-level 'debug))
+  (log-debug "cache" "miss" '((key . "user:42") (ms . 3))))
+;; 2026-01-05 10:00:00 DEBUG [cache] miss key=user:42 ms=3</code></pre>
+<p><a class="xref" href="#e4"><code>log-format</code></a> chooses the line: <code>'text</code> (above), <code>'journald</code> for services under systemd (<code>&lt;6&gt;[cache] miss key=user:42</code>, the time left to journald) or <code>'json</code> (one object per line with time, level, module, msg and the fields).</p>
+<h2>Log files</h2>
+<pre><code class="language-scheme">(log-port (open-log-file "/var/log/app.log" '((max-size . 10000000) (keep . 5))))</code></pre>
+<p><code>(max-size . bytes)</code> rotates <code>app.log</code> into <code>app.log.1</code> … <code>app.log.5</code>; <code>(daily . #t)</code> rotates at the first line of a new day into <code>app.log.YYYY-MM-DD</code> and deletes the oldest beyond <code>keep</code>. Each line is flushed.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">5 bindings</p>
+<p class="export-count">11 bindings</p>
 
-<div class="entry" id="e0" data-name="log-access">
+<div class="entry" id="e0" data-name="close-log-file">
+  <div class="entry-name">close-log-file</div>
+  <pre class="entry-doc">Syntax: (close-log-file log-file)
+Library: (scm log)
+Description: Closes a log file of open-log-file.
+Example:
+  (close-log-file (log-port))</pre>
+</div>
+<div class="entry" id="e1" data-name="log-access">
   <div class="entry-name">log-access</div>
   <pre class="entry-doc">Syntax: (log-access method url status duration-ms)
 Library: (scm log)
@@ -69,34 +92,79 @@ Description: Writes a single access log line: an INFO line in the http
 Example:
   (log-access "GET" "/notes/42" 200 14)</pre>
 </div>
-<div class="entry" id="e1" data-name="log-error">
+<div class="entry" id="e2" data-name="log-debug">
+  <div class="entry-name">log-debug</div>
+  <pre class="entry-doc">Syntax: (log-debug module msg [fields])
+Library: (scm log)
+Description: Writes a DEBUG-level log line tagged with module, if
+  (log-level) is 'debug. fields as for log-message.
+Example:
+  (parameterize ((log-level 'debug)) (log-debug "cache" "miss" '((key . "a"))))</pre>
+</div>
+<div class="entry" id="e3" data-name="log-error">
   <div class="entry-name">log-error</div>
-  <pre class="entry-doc">Syntax: (log-error module msg)
+  <pre class="entry-doc">Syntax: (log-error module msg [fields])
 Library: (scm log)
 Description: Writes a single ERROR-level log line tagged with module.
 Example:
   (log-error "db" "connection refused")</pre>
 </div>
-<div class="entry" id="e2" data-name="log-info">
+<div class="entry" id="e4" data-name="log-format">
+  <div class="entry-name">log-format</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e5" data-name="log-info">
   <div class="entry-name">log-info</div>
-  <pre class="entry-doc">Syntax: (log-info module msg)
+  <pre class="entry-doc">Syntax: (log-info module msg [fields])
 Library: (scm log)
 Description: Writes a single INFO-level log line tagged with module to
-  (log-port). module and msg are strings.
+  (log-port). module and msg are strings; fields as for log-message.
 Example:
-  (log-info "auth" "login ok for user 42")</pre>
+  (log-info "auth" "login ok" '((user . 42)))</pre>
 </div>
-<div class="entry" id="e3" data-name="log-port">
+<div class="entry" id="e6" data-name="log-level">
+  <div class="entry-name">log-level</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+<div class="entry" id="e7" data-name="log-message">
+  <div class="entry-name">log-message</div>
+  <pre class="entry-doc">Syntax: (log-message level module msg [fields])
+Library: (scm log)
+Description: Writes one log line of level ('debug, 'info, 'warn or 'error)
+  tagged with module, if level is not below (log-level). fields is an
+  alist of more data, such as ((user . 42) (ms . 17)): key=value at the
+  end of a text line, members of a JSON line. Line breaks in the message
+  are written as \n, so that a line stays one entry.
+Example:
+  (log-message 'warn "db" "slow query" '((ms . 1200) (table . "orders")))</pre>
+</div>
+<div class="entry" id="e8" data-name="log-port">
   <div class="entry-name">log-port</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e4" data-name="log-warn">
+<div class="entry" id="e9" data-name="log-warn">
   <div class="entry-name">log-warn</div>
-  <pre class="entry-doc">Syntax: (log-warn module msg)
+  <pre class="entry-doc">Syntax: (log-warn module msg [fields])
 Library: (scm log)
 Description: Writes a single WARN-level log line tagged with module.
 Example:
   (log-warn "feeds" "fetch timed out, will retry")</pre>
+</div>
+<div class="entry" id="e10" data-name="open-log-file">
+  <div class="entry-name">open-log-file</div>
+  <pre class="entry-doc">Syntax: (open-log-file path [options])
+Library: (scm log)
+Description: Opens path for logging (appending) and returns a log file to
+  put in log-port. options is an alist:
+    (max-size . bytes)  rotate when the file would grow past bytes: path
+                        becomes path.1, path.1 path.2 ..., up to keep files
+    (daily . #t)        rotate when the day changes: path becomes
+                        path.YYYY-MM-DD, the oldest beyond keep are deleted
+    (keep . 7)          how many old files to keep
+  Every line is flushed, so a crash loses nothing written.
+Example:
+  (log-port (open-log-file "/var/log/app.log" '((max-size . 10000000) (keep . 5))))
+  (log-info "app" "started")</pre>
 </div>
 
 </main>

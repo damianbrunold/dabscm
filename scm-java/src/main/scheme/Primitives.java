@@ -464,6 +464,7 @@ public class Primitives {
         bind(new PrimitiveString());
         bind(new PrimitiveStringAppend());
         bind(new PrimitiveStringContains());
+        bind(new PrimitiveStringNormalize());
         bind(new PrimitiveStringCopy());
         bind(new PrimitiveStringDowncase());
         bind(new PrimitiveStringEqP());
