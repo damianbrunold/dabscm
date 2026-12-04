@@ -35,6 +35,10 @@ The XML declaration, a doctype and white space outside the root element give
 no nodes; DTDs are not processed and external entities are never loaded.
 After the root element's end (and trailing comments), `xml-read` returns `#f`.
 
+`xml-attributes` returns all attributes of the current element as an alist
+of `(name . value)` strings, the namespace declarations first.
+To read a whole document into a tree and query it, see `(scm sxml)`.
+
 `xml-name` is the qualified name (`"ns:item"`) of an element or end element,
 `""` otherwise; `xml-read-to` and `xml-attribute` accept the qualified or the
 local name. `xml-value` reads the text of the current element and leaves the
@@ -103,6 +107,19 @@ Description: Returns the value of the attribute with the given qualified or loca
 Example:
   (xml-attribute reader "id") => "42"
   (xml-attribute reader 'class) => #f
+```
+
+### `xml-attributes`
+
+```
+Syntax: (xml-attributes xml-reader)
+Library: (scm xml)
+Description: Returns the attributes of the current element as an alist of
+  (qualified-name . value) strings: the namespace declarations (xmlns,
+  xmlns:p) first, then the other attributes, each in document order. '() if
+  the current node is not an element.
+Example:
+  (xml-attributes reader) => (("id" . "42") ("xml:lang" . "en"))
 ```
 
 ### `xml-name`

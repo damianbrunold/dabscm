@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm sxml) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="sxml-&gt;xml">sxml-&gt;xml</a>
+  <a href="#e1" data-name="sxml-attribute">sxml-attribute</a>
+  <a href="#e2" data-name="sxml-attributes">sxml-attributes</a>
+  <a href="#e3" data-name="sxml-children">sxml-children</a>
+  <a href="#e4" data-name="sxml-find">sxml-find</a>
+  <a href="#e5" data-name="sxml-select">sxml-select</a>
+  <a href="#e6" data-name="sxml-tag">sxml-tag</a>
+  <a href="#e7" data-name="sxml-text">sxml-text</a>
+  <a href="#e8" data-name="write-sxml">write-sxml</a>
+  <a href="#e9" data-name="xml-&gt;sxml">xml-&gt;sxml</a>
+  <a href="#e10" data-name="xml-file-&gt;sxml">xml-file-&gt;sxml</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm sxml)</span>
+</nav>
+
+<div class="lib-title scm">(scm sxml)</div>
+<p class="lib-sub">XML as SXML trees — reading documents, XPath-style queries, writing XML</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-sxml.html"><code>(scm sxml)</code></a> works with whole XML documents as SXML trees: <a class="xref" href="#e9"><code>xml-&gt;sxml</code></a> reads them (over the pull reader of <a class="xref" href="scm-xml.html"><code>(scm xml)</code></a>), <a class="xref" href="#e5"><code>sxml-select</code></a> queries them with a small part of XPath, and <a class="xref" href="#e0"><code>sxml-&gt;xml</code></a> writes XML, escaping text and attribute values. The tree is the one of <a class="xref" href="scm-html-parser.html"><code>(scm html parser)</code></a> and <a class="xref" href="scm-html-builder.html"><code>(scm html builder)</code></a>: <code>(tag (@ (attr "value") ...) child ...)</code>, text as strings, under <code>*TOP*</code> for a document. The accessors <a class="xref" href="#e1"><code>sxml-attribute</code></a>, <a class="xref" href="#e3"><code>sxml-children</code></a>, <a class="xref" href="#e4"><code>sxml-find</code></a>, <a class="xref" href="#e6"><code>sxml-tag</code></a> and <a class="xref" href="#e7"><code>sxml-text</code></a> are those of <a class="xref" href="scm-html-parser.html"><code>(scm html parser)</code></a>, so both libraries can be imported together.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scm sxml))
+
+(define doc (xml-&gt;sxml "&lt;r&gt;&lt;i id='1'&gt;a&lt;/i&gt;&lt;i id='2'&gt;b&lt;/i&gt;&lt;/r&gt;"))
+doc                                   ;; =&gt; (*TOP* (r (i (@ (id "1")) "a") (i (@ (id "2")) "b")))
+(sxml-select doc "//i[@id='2']/text()")   ;; =&gt; ("b")
+(sxml-select doc "r/i/@id")               ;; =&gt; ("1" "2")
+
+(sxml-&gt;xml '(a (@ (href "x?a=1&amp;b=2")) "&lt;tag&gt;"))
+;; =&gt; "&lt;a href=\"x?a=1&amp;amp;b=2\"&gt;&amp;lt;tag&amp;gt;&lt;/a&gt;"</code></pre>
+<p>Paths have steps separated by <code>/</code> (a leading <code>/</code> starts at the document), <code>//</code> for any depth, names (<code>item</code> matches any prefix, <code>dc:title</code> only that one), <code>*</code>, <code>@name</code>, <code>@*</code>, <code>text()</code> and <code>node()</code>, and predicates <code>[2]</code>, <code>[last()]</code>, <code>[@id]</code>, <code>[@id='x']</code>, <code>[name]</code>, <code>[name='text']</code> and <code>[text()='text']</code>.</p>
+<p><a class="xref" href="#e0"><code>sxml-&gt;xml</code></a> takes <code>'((declaration . #t))</code> for the XML declaration and <code>'((indent . 2))</code> for indented output (elements with text keep their content as it is). Names are checked, and characters XML cannot hold are an error rather than broken output. Comments and processing instructions are written from <code>(*COMMENT* "text")</code> and <code>(*PI* target "text")</code>; reading leaves them out.</p>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">11 bindings</p>
+
+<div class="entry" id="e0" data-name="sxml-&gt;xml">
+  <div class="entry-name">sxml-&gt;xml</div>
+  <pre class="entry-doc">Syntax: (sxml-&gt;xml sxml [options])
+Library: (scm sxml)
+Description: Returns sxml as XML text: elements (tag (@ (attr value) ...)
+  child ...), empty ones as &lt;tag/&gt;; strings, numbers and characters as
+  escaped text; (*TOP* node ...), (*COMMENT* text) and (*PI* target text);
+  lists of nodes inside an element are spliced in. Names must be XML names,
+  text must not hold control characters. options is an alist:
+  (declaration . #t) puts &lt;?xml version="1.0" encoding="UTF-8"?&gt; in
+  front, (indent . 2) (or #t) indents elements that hold no text.
+Example:
+  (sxml-&gt;xml '(a (@ (href "x?a=1&amp;b=2")) "&lt;tag&gt;"))
+    =&gt; "&lt;a href=\"x?a=1&amp;amp;b=2\"&gt;&amp;lt;tag&amp;gt;&lt;/a&gt;"</pre>
+</div>
+<div class="entry" id="e1" data-name="sxml-attribute">
+  <div class="entry-name">sxml-attribute</div>
+  <pre class="entry-doc">Syntax: (sxml-attribute node name)
+Library: (scm html parser)
+Description: The value of attribute name (a symbol or string) of the
+  SXML element node, or #f when it has no such attribute.
+Example:
+  (sxml-attribute '(a (@ (href "/x")) "z") 'href) =&gt; "/x"
+  (sxml-attribute '(a "z") "href") =&gt; #f</pre>
+</div>
+<div class="entry" id="e2" data-name="sxml-attributes">
+  <div class="entry-name">sxml-attributes</div>
+  <pre class="entry-doc">Syntax: (sxml-attributes node)
+Library: (scm html parser)
+Description: The attributes of the SXML element node as a list of (name
+  value) lists, () when it has none.
+Example:
+  (sxml-attributes '(a (@ (href "/x") (id "y")) "z"))
+  =&gt; ((href "/x") (id "y"))</pre>
+</div>
+<div class="entry" id="e3" data-name="sxml-children">
+  <div class="entry-name">sxml-children</div>
+  <pre class="entry-doc">Syntax: (sxml-children node)
+Library: (scm html parser)
+Description: The children (elements and strings) of the SXML element
+  node, without its attributes; () for text.
+Example:
+  (sxml-children '(p (@ (class "x")) "a" (b "c"))) =&gt; ("a" (b "c"))</pre>
+</div>
+<div class="entry" id="e4" data-name="sxml-find">
+  <div class="entry-name">sxml-find</div>
+  <pre class="entry-doc">Syntax: (sxml-find node which)
+Library: (scm html parser)
+Description: The elements in node (an element or a list of nodes),
+  node itself included, in document order, that which selects: which is
+  a tag (symbol or string) or a predicate on elements.
+Example:
+  (sxml-find (html-&gt;sxml "&lt;p&gt;a &lt;a href=x&gt;b&lt;/a&gt;&lt;/p&gt;&lt;a href=y&gt;c&lt;/a&gt;") 'a)
+  =&gt; ((a (@ (href "x")) "b") (a (@ (href "y")) "c"))
+  (sxml-find doc (lambda (e) (sxml-attribute e 'id)))</pre>
+</div>
+<div class="entry" id="e5" data-name="sxml-select">
+  <div class="entry-name">sxml-select</div>
+  <pre class="entry-doc">Syntax: (sxml-select node path)
+Library: (scm sxml)
+Description: Returns the nodes of node (an SXML element or document) that
+  path selects, in document order, as a list: elements, strings for text()
+  and for attributes. path is a small part of XPath: steps separated by /,
+  // before a step for all descendants, a leading / for the document's
+  root; a step is a name (ns:item, or item for any prefix), *, @name, @*,
+  text() or node(), with predicates [2], [last()], [@id], [@id='x'],
+  [name], [name='text'] and [text()='text'].
+Example:
+  (sxml-select (xml-&gt;sxml "&lt;r&gt;&lt;i id='1'&gt;a&lt;/i&gt;&lt;i id='2'&gt;b&lt;/i&gt;&lt;/r&gt;")
+               "//i[@id='2']/text()")                 =&gt; ("b")</pre>
+</div>
+<div class="entry" id="e6" data-name="sxml-tag">
+  <div class="entry-name">sxml-tag</div>
+  <pre class="entry-doc">Syntax: (sxml-tag node)
+Library: (scm html parser)
+Description: The tag of the SXML element node as a symbol, or #f when
+  node is text (a string) or not an element.
+Example:
+  (sxml-tag '(p (@ (class "x")) "a")) =&gt; p
+  (sxml-tag "a") =&gt; #f</pre>
+</div>
+<div class="entry" id="e7" data-name="sxml-text">
+  <div class="entry-name">sxml-text</div>
+  <pre class="entry-doc">Syntax: (sxml-text node)
+Library: (scm html parser)
+Description: The text of node: a string itself, an element the text of
+  all its descendants in order (without the contents of script and
+  style), a list of nodes their texts joined. White space is kept as it
+  is.
+Example:
+  (sxml-text '(p "a " (b "b") (script "x()") " c")) =&gt; "a b c"</pre>
+</div>
+<div class="entry" id="e8" data-name="write-sxml">
+  <div class="entry-name">write-sxml</div>
+  <pre class="entry-doc">Syntax: (write-sxml sxml [port] [options])
+Library: (scm sxml)
+Description: Writes sxml as XML to port (default the current output port),
+  as sxml-&gt;xml returns it.
+Example:
+  (write-sxml '(*TOP* (a "x")) (current-output-port) '((declaration . #t)))</pre>
+</div>
+<div class="entry" id="e9" data-name="xml-&gt;sxml">
+  <div class="entry-name">xml-&gt;sxml</div>
+  <pre class="entry-doc">Syntax: (xml-&gt;sxml source [options])
+Library: (scm sxml)
+Description: Reads an XML document, source a string or a bytevector, into
+  SXML: (*TOP* root), an element is (tag (@ (attr "value") ...) child
+  ...) without the (@) when it has no attributes, text is a string, and
+  names are symbols of the qualified names (ns:item, also for xmlns
+  declarations, which come first). Character references and CDATA become
+  text; comments, processing instructions and the doctype are left out.
+  Text of white space only is dropped unless options has (whitespace . #t).
+Example:
+  (xml-&gt;sxml "&lt;a x='1'&gt;&lt;b&gt;hi&lt;/b&gt; &lt;c/&gt;&lt;/a&gt;")
+    =&gt; (*TOP* (a (@ (x "1")) (b "hi") (c)))</pre>
+</div>
+<div class="entry" id="e10" data-name="xml-file-&gt;sxml">
+  <div class="entry-name">xml-file-&gt;sxml</div>
+  <pre class="entry-doc">Syntax: (xml-file-&gt;sxml path [options])
+Library: (scm sxml)
+Description: Reads the XML file at path into SXML, as xml-&gt;sxml does.
+Example:
+  (sxml-select (xml-file-&gt;sxml "feed.xml") "//item/title/text()")</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

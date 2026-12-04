@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>(scm xml) and (scm feed): XML and news feeds — Dabscm Tutorials</title>
+<title>(scm xml), (scm sxml) and (scm feed): XML and news feeds — Dabscm Tutorials</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -82,12 +82,13 @@
   <a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a>
   <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a>
   <a href="tutorial-scm-json.html">(scm json simple) and (scm json): JSON</a>
-  <a href="tutorial-scm-xml.html" class="active">(scm xml) and (scm feed): XML and news feeds</a>
+  <a href="tutorial-scm-xml.html" class="active">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a>
     <a class="sub" href="#nodes">Nodes</a>
     <a class="sub" href="#attributes-and-text">Attributes and text</a>
     <a class="sub" href="#the-basic-loop">The basic loop</a>
     <a class="sub" href="#records-from-a-stream">Records from a stream</a>
     <a class="sub" href="#a-whole-tree">A whole tree</a>
+    <a class="sub" href="#writing-xml">Writing XML</a>
     <a class="sub" href="#namespaces">Namespaces</a>
     <a class="sub" href="#safety">Safety</a>
     <a class="sub" href="#news-feeds-with-scm-feed">News feeds with (scm feed)</a>
@@ -134,16 +135,16 @@
   <span class="sep">&rsaquo;</span>
   <a href="tutorials.html#libraries">Libraries</a>
   <span class="sep">&rsaquo;</span>
-  <span class="current">(scm xml) and (scm feed): XML and news feeds</span>
+  <span class="current">(scm xml), (scm sxml) and (scm feed): XML and news feeds</span>
 </nav>
 
 <div class="lib-preamble tutorial-body">
-<h1 id="scm-xml-and-scm-feed-xml-and-news-feeds">(scm xml) and (scm feed): XML and news feeds</h1>
-<p><a class="xref" href="scm-xml.html"><code>(scm xml)</code></a> is a <em>pull reader</em>: the program asks for one node after the other and decides what to keep. It needs little memory however large the file is. <a class="xref" href="scm-feed.html"><code>(scm feed)</code></a> is built on it and reads Atom and RSS feeds.</p>
+<h1 id="scm-xml-scm-sxml-and-scm-feed-xml-and-news-feeds">(scm xml), (scm sxml) and (scm feed): XML and news feeds</h1>
+<p><a class="xref" href="scm-xml.html"><code>(scm xml)</code></a> is a <em>pull reader</em>: the program asks for one node after the other and decides what to keep. It needs little memory however large the file is. <a class="xref" href="scm-sxml.html"><code>(scm sxml)</code></a> reads a whole document into a tree, queries it and writes XML. <a class="xref" href="scm-feed.html"><code>(scm feed)</code></a> is built on the reader and reads Atom and RSS feeds.</p>
 <pre><code class="language-scheme">(import (scheme base) (scheme cxr) (scheme write) (srfi 1)
-        (scm xml) (scm feed))</code></pre>
+        (scm xml) (scm sxml) (scm feed))</code></pre>
 <h2 id="nodes">Nodes</h2>
-<p><a class="xref" href="scm-xml.html#e7"><code>xml-read</code></a> moves to the next node and returns <code>#f</code> at the end. Each node has a type and, for elements, a name:</p>
+<p><a class="xref" href="scm-xml.html#e8"><code>xml-read</code></a> moves to the next node and returns <code>#f</code> at the end. Each node has a type and, for elements, a name:</p>
 <pre><code class="language-scheme">(define (nodes text)
   (let ((r (open-xml-string text)))
     (let loop ((acc '()))
@@ -160,7 +161,7 @@
 </ul>
 <p>The XML declaration and white space outside the root element give no nodes.</p>
 <h2 id="attributes-and-text">Attributes and text</h2>
-<p>On an element, <a class="xref" href="scm-xml.html#e4"><code>xml-attribute</code></a> reads an attribute (<code>#f</code> if it is missing) and <a class="xref" href="scm-xml.html#e9"><code>xml-value</code></a> reads the element's text:</p>
+<p>On an element, <a class="xref" href="scm-xml.html#e4"><code>xml-attribute</code></a> reads an attribute (<code>#f</code> if it is missing) and <a class="xref" href="scm-xml.html#e10"><code>xml-value</code></a> reads the element's text:</p>
 <pre><code class="language-scheme">(define r (open-xml-string "&lt;item sku=\"T-1\" qty=\"2\"&gt;Green tea&lt;/item&gt;"))
 (xml-read r)
 (xml-attribute r "sku")                     ;; =&gt; "T-1"
@@ -169,9 +170,9 @@
 (xml-value r)                               ;; =&gt; "Green tea"
 (xml-node-type r)                           ;; =&gt; end-element
 (close-xml r)</code></pre>
-<p><a class="xref" href="scm-xml.html#e9"><code>xml-value</code></a> leaves the reader on the element's end, so the loop goes on with the next sibling. It expects text only: an element with child elements is an error.</p>
+<p><a class="xref" href="scm-xml.html#e10"><code>xml-value</code></a> leaves the reader on the element's end, so the loop goes on with the next sibling. It expects text only: an element with child elements is an error.</p>
 <h2 id="the-basic-loop">The basic loop</h2>
-<p><a class="xref" href="scm-xml.html#e8"><code>xml-read-to</code></a> skips to the next element with a name. Most extraction code is this loop:</p>
+<p><a class="xref" href="scm-xml.html#e9"><code>xml-read-to</code></a> skips to the next element with a name. Most extraction code is this loop:</p>
 <pre><code class="language-scheme">(define catalog "&lt;catalog&gt;
   &lt;book isbn=\"978-0441013593\"&gt;&lt;title&gt;Dune&lt;/title&gt;&lt;year&gt;1965&lt;/year&gt;&lt;/book&gt;
   &lt;book isbn=\"978-0441569595\"&gt;&lt;title&gt;Neuromancer&lt;/title&gt;&lt;year&gt;1984&lt;/year&gt;&lt;/book&gt;
@@ -219,31 +220,37 @@
 ;; =&gt; ("Neuromancer" "Hyperion")</code></pre>
 <p>Only one book is in memory at a time, so the same code handles a catalogue of millions: read from <a class="xref" href="scm-xml.html#e2"><code>open-xml-file</code></a> instead of a string, and process each record as it is completed instead of collecting them.</p>
 <h2 id="a-whole-tree">A whole tree</h2>
-<p>For small documents a tree is handier. This builds SXML, the <code>(tag (@ (attr "value") ...) child ...)</code> form that <a class="xref" href="scm-html-builder.html"><code>(scm html builder)</code></a> writes and <a class="xref" href="scm-html-parser.html"><code>(scm html parser)</code></a> reads. The attributes have to be read while the reader is on the element; this version reads <code>id</code> and <code>class</code> and leaves text out:</p>
-<pre><code class="language-scheme">(define (xml-&gt;tree text)
-  (let ((r (open-xml-string text)))
-    (define (element)
-      (let* ((name (string-&gt;symbol (xml-name r)))
-             (attrs (filter-map (lambda (a)
-                                  (let ((v (xml-attribute r a)))
-                                    (and v (list (string-&gt;symbol a) v))))
-                                '("id" "class"))))
-        (let loop ((kids '()))
-          (xml-read r)
-          (case (xml-node-type r)
-            ((end-element) (append (list name)
-                                   (if (null? attrs) '() (list (cons '@ attrs)))
-                                   (reverse kids)))
-            ((element) (loop (cons (element) kids)))
-            (else (loop kids))))))
-    (let ((tree (and (xml-read r) (element))))
-      (close-xml r)
-      tree)))
+<p>For documents that fit in memory a tree is handier. <a class="xref" href="scm-sxml.html#e9"><code>xml-&gt;sxml</code></a> reads one into SXML, the <code>(tag (@ (attr "value") ...) child ...)</code> form that <a class="xref" href="scm-html-builder.html"><code>(scm html builder)</code></a> writes and <a class="xref" href="scm-html-parser.html"><code>(scm html parser)</code></a> reads, under a <code>*TOP*</code> for the document:</p>
+<pre><code class="language-scheme">(define menu
+  (xml-&gt;sxml "&lt;menu id=\"m\"&gt;&lt;entry class=\"hot\"&gt;Tea&lt;/entry&gt; &lt;entry&gt;Cake&lt;/entry&gt;&lt;/menu&gt;"))
+menu
+;; =&gt; (*TOP* (menu (@ (id "m")) (entry (@ (class "hot")) "Tea") (entry "Cake")))</code></pre>
+<p>Text of white space only (the indentation of a file) is left out, unless the options say <code>'((whitespace . #t))</code>; <a class="xref" href="scm-sxml.html#e10"><code>xml-file-&gt;sxml</code></a> reads a file.</p>
+<p><a class="xref" href="scm-sxml.html#e5"><code>sxml-select</code></a> finds nodes with a path, a small part of XPath: steps separated by <code>/</code>, <code>//</code> for any depth, <code>@name</code> for attributes, <code>text()</code>, and conditions in brackets:</p>
+<pre><code class="language-scheme">(sxml-select menu "menu/entry/text()")                ;; =&gt; ("Tea" "Cake")
+(sxml-select menu "//entry[@class='hot']/text()")      ;; =&gt; ("Tea")
+(sxml-select menu "//entry[2]")                        ;; =&gt; ((entry "Cake"))
+(sxml-select menu "/menu/@id")                         ;; =&gt; ("m")</code></pre>
+<p><code>sxml-attribute</code>, <code>sxml-children</code> and <code>sxml-text</code> read an element found that way.</p>
+<h2 id="writing-xml">Writing XML</h2>
+<p><a class="xref" href="scm-sxml.html#e0"><code>sxml-&gt;xml</code></a> turns SXML into XML text, escaping text and attribute values, so that any string is safe to put in:</p>
+<pre><code class="language-scheme">(sxml-&gt;xml '(order (@ (id 7)) (item "Fish &amp; Chips") (note)))
+;; =&gt; "&lt;order id=\"7\"&gt;&lt;item&gt;Fish &amp;amp; Chips&lt;/item&gt;&lt;note/&gt;&lt;/order&gt;"
 
-(xml-&gt;tree "&lt;menu id=\"m\"&gt;&lt;entry class=\"hot\"/&gt;&lt;entry/&gt;&lt;/menu&gt;")
-;; =&gt; (menu (@ (id "m")) (entry (@ (class "hot"))) (entry))</code></pre>
+(define config-xml
+  (sxml-&gt;xml '(*TOP* (config (db (host "localhost") (port 5432))))
+             '((declaration . #t) (indent . 2))))</code></pre>
+<p><code>config-xml</code> is:</p>
+<pre><code class="language-xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;config&gt;
+  &lt;db&gt;
+    &lt;host&gt;localhost&lt;/host&gt;
+    &lt;port&gt;5432&lt;/port&gt;
+  &lt;/db&gt;
+&lt;/config&gt;</code></pre>
+<p>Lists inside an element are spliced in, so quasiquote builds documents from data: <code>`(items ,@(map (lambda (x) `(item ,x)) xs))</code>. <a class="xref" href="scm-sxml.html#e8"><code>write-sxml</code></a> writes to a port; <code>(*COMMENT* "text")</code> and <code>(*PI* target "text")</code> give comments and processing instructions.</p>
 <h2 id="namespaces">Namespaces</h2>
-<p><a class="xref" href="scm-xml.html#e5"><code>xml-name</code></a> gives the qualified name with its prefix; <a class="xref" href="scm-xml.html#e8"><code>xml-read-to</code></a> and <a class="xref" href="scm-xml.html#e4"><code>xml-attribute</code></a> accept the qualified or the local name:</p>
+<p><a class="xref" href="scm-xml.html#e6"><code>xml-name</code></a> gives the qualified name with its prefix; <a class="xref" href="scm-xml.html#e9"><code>xml-read-to</code></a> and <a class="xref" href="scm-xml.html#e4"><code>xml-attribute</code></a> accept the qualified or the local name:</p>
 <pre><code class="language-scheme">(define sitemap "&lt;urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"
                          xmlns:img=\"http://www.google.com/schemas/sitemap-image/1.1\"&gt;
   &lt;url&gt;&lt;loc&gt;https://example.org/&lt;/loc&gt;&lt;img:image&gt;&lt;img:loc&gt;https://example.org/a.png&lt;/img:loc&gt;&lt;/img:image&gt;&lt;/url&gt;
@@ -285,10 +292,10 @@
 <h2 id="where-next">Where next</h2>
 <ul>
 <li><a href="tutorial-scm-html.html"><a class="xref" href="scm-html.html"><code>(scm html)</code></a></a> for HTML, which is not XML; <a href="tutorial-techniques-08-structured-data.html">structured data</a>.</li>
-<li>Reference: <a class="xref" href="scm-xml.html"><code>(scm xml)</code></a>, <a class="xref" href="scm-feed.html"><code>(scm feed)</code></a>.</li>
+<li>Reference: <a class="xref" href="scm-xml.html"><code>(scm xml)</code></a>, <a class="xref" href="scm-sxml.html"><code>(scm sxml)</code></a>, <a class="xref" href="scm-feed.html"><code>(scm feed)</code></a>.</li>
 </ul>
 </div>
-<p class="tutorial-libs">Reference: <a href="scm-xml.html"><code>(scm xml)</code></a>, <a href="scm-feed.html"><code>(scm feed)</code></a></p>
+<p class="tutorial-libs">Reference: <a href="scm-xml.html"><code>(scm xml)</code></a>, <a href="scm-sxml.html"><code>(scm sxml)</code></a>, <a href="scm-feed.html"><code>(scm feed)</code></a></p>
 <nav class="prev-next">
   <a class="prev" href="tutorial-scm-json.html">&larr; (scm json simple) and (scm json): JSON</a>
   <a class="next" href="tutorial-scm-toml.html">(scm toml): configuration files &rarr;</a>

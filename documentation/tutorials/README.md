@@ -144,7 +144,7 @@ Guided tours of the individual libraries, each with worked examples.
 | tutorial | covers |
 |---|---|
 | [`(scm json simple)` and `(scm json)`](scm-json.md) | JSON mapping, lookups, writing, API responses, streaming large files |
-| [`(scm xml)` and `(scm feed)`](scm-xml.md) | the XML pull reader, records from streams, namespaces, Atom and RSS feeds |
+| [`(scm xml)`, `(scm sxml)` and `(scm feed)`](scm-xml.md) | the XML pull reader, records from streams, SXML trees, path queries, writing XML, namespaces, Atom and RSS feeds |
 | [`(scm toml)`](scm-toml.md) | configuration files, defaults, validation, layered settings |
 | `(scm csv)` | see [structured data](techniques-08-structured-data.md#csv) |
 | `(scm yaml)` | see [structured data](techniques-08-structured-data.md#yaml) |

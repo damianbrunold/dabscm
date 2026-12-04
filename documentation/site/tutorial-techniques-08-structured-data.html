@@ -88,7 +88,7 @@
   <a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a>
   <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a>
   <a href="tutorial-scm-json.html">(scm json simple) and (scm json): JSON</a>
-  <a href="tutorial-scm-xml.html">(scm xml) and (scm feed): XML and news feeds</a>
+  <a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a>
   <a href="tutorial-scm-toml.html">(scm toml): configuration files</a>
   <a href="tutorial-scm-markdown.html">(scm markdown): Markdown to HTML and beyond</a>
   <a href="tutorial-scm-html.html">(scm html), builder and parser: writing and reading HTML</a>
@@ -138,7 +138,7 @@
 <h1 id="structured-data-json-xml-toml-yaml-csv">Structured data: JSON, XML, TOML, YAML, CSV</h1>
 <p>All five formats map to ordinary Scheme data, so once a document is parsed you work with alists, vectors, strings and numbers.</p>
 <pre><code class="language-scheme">(import (scheme base) (scheme file) (scheme write) (srfi 1)
-        (scm json simple) (scm xml) (scm toml) (scm yaml) (scm csv)
+        (scm json simple) (scm xml) (scm sxml) (scm toml) (scm yaml) (scm csv)
         (scm fs) (scm data io) (scm data frame))</code></pre>
 <h2 id="json">JSON</h2>
 <p><a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a> maps JSON objects to alists with string keys, arrays to vectors, <code>null</code> to the symbol <code>null</code>:</p>
@@ -178,7 +178,7 @@ doc
 ;; =&gt; "{\"ada\":40.0,\"alan\":12}"</code></pre>
 <p>The result alist is itself valid JSON data, so <a class="xref" href="scm-json-simple.html#e1"><code>json-&gt;string</code></a> writes it directly.</p>
 <h2 id="xml">XML</h2>
-<p><a class="xref" href="scm-xml.html"><code>(scm xml)</code></a> is a <em>pull parser</em>: you call <a class="xref" href="scm-xml.html#e7"><code>xml-read</code></a> to advance to the next node and ask about the current node. It handles large files without loading them completely:</p>
+<p><a class="xref" href="scm-xml.html"><code>(scm xml)</code></a> is a <em>pull parser</em>: you call <a class="xref" href="scm-xml.html#e8"><code>xml-read</code></a> to advance to the next node and ask about the current node. It handles large files without loading them completely:</p>
 <pre><code class="language-scheme">(define feed "&lt;catalog&gt;
   &lt;book id=\"b1\" year=\"1965\"&gt;&lt;title&gt;Dune&lt;/title&gt;&lt;/book&gt;
   &lt;book id=\"b2\" year=\"1984\"&gt;&lt;title&gt;Neuromancer&lt;/title&gt;&lt;/book&gt;
@@ -192,7 +192,7 @@ doc
           (begin (close-xml r) (reverse acc))))))
 
 (book-titles feed)                          ;; =&gt; ("Dune" "Neuromancer")</code></pre>
-<p><a class="xref" href="scm-xml.html#e8"><code>xml-read-to</code></a> skips ahead to the next element with the given name, and <a class="xref" href="scm-xml.html#e9"><code>xml-value</code></a> reads its text. When you need several kinds of nodes, walk all of them with <a class="xref" href="scm-xml.html#e7"><code>xml-read</code></a> and look at each one:</p>
+<p><a class="xref" href="scm-xml.html#e9"><code>xml-read-to</code></a> skips ahead to the next element with the given name, and <a class="xref" href="scm-xml.html#e10"><code>xml-value</code></a> reads its text. When you need several kinds of nodes, walk all of them with <a class="xref" href="scm-xml.html#e8"><code>xml-read</code></a> and look at each one:</p>
 <pre><code class="language-scheme">
 (define (book-years xml)
   (let ((r (open-xml-string xml)))
@@ -206,7 +206,12 @@ doc
           (begin (close-xml r) (reverse acc))))))
 
 (book-years feed)                           ;; =&gt; (("b1" . 1965) ("b2" . 1984))</code></pre>
-<p>For HTML, <a class="xref" href="scm-html-parser.html"><code>(scm html parser)</code></a> builds a tree (SXML) instead, and <a class="xref" href="scm-html-builder.html"><code>(scm html builder)</code></a> writes HTML from such trees.</p>
+<p>For documents that fit in memory, <a class="xref" href="scm-sxml.html"><code>(scm sxml)</code></a> reads the whole tree and finds nodes with paths, and writes XML from such trees:</p>
+<pre><code class="language-scheme">(sxml-select (xml-&gt;sxml feed) "//book[@year='1984']/title/text()")
+;; =&gt; ("Neuromancer")
+(sxml-&gt;xml '(book (@ (id "b3")) (title "Snow Crash")))
+;; =&gt; "&lt;book id=\"b3\"&gt;&lt;title&gt;Snow Crash&lt;/title&gt;&lt;/book&gt;"</code></pre>
+<p>For HTML, <a class="xref" href="scm-html-parser.html"><code>(scm html parser)</code></a> builds the same kind of tree, and <a class="xref" href="scm-html-builder.html"><code>(scm html builder)</code></a> writes HTML from it.</p>
 <h2 id="toml">TOML</h2>
 <p>TOML is a good format for configuration files. Tables become alists, arrays vectors:</p>
 <pre><code class="language-scheme">(define config

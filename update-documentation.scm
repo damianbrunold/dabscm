@@ -363,6 +363,9 @@
      .
      "URIs (RFC 3986) — parsing, building, resolving, query strings, percent-encoding")
     ((scm xml) . "XML file reading and navigation")
+    ((scm sxml)
+     .
+     "XML as SXML trees — reading documents, XPath-style queries, writing XML")
     ((scm zip) . "ZIP archive creation and entry writing")
     ((srfi 1)
      .

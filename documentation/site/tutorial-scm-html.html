@@ -82,7 +82,7 @@
   <a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a>
   <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a>
   <a href="tutorial-scm-json.html">(scm json simple) and (scm json): JSON</a>
-  <a href="tutorial-scm-xml.html">(scm xml) and (scm feed): XML and news feeds</a>
+  <a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a>
   <a href="tutorial-scm-toml.html">(scm toml): configuration files</a>
   <a href="tutorial-scm-markdown.html">(scm markdown): Markdown to HTML and beyond</a>
   <a href="tutorial-scm-html.html" class="active">(scm html), builder and parser: writing and reading HTML</a>
@@ -218,7 +218,7 @@
 (sxml-tag main)                             ;; =&gt; div
 (sxml-text (car (sxml-find main 'h1)))      ;; =&gt; "Our teas"
 (sxml-attributes (last (sxml-find page 'a))) ;; =&gt; ((href "https://tea.example") (rel "nofollow"))</code></pre>
-<p><a class="xref" href="scm-html-parser.html#e7"><code>sxml-find</code></a> searches the whole tree by tag or by predicate. <a class="xref" href="scm-html-parser.html#e9"><code>sxml-text</code></a> gives the text a reader sees, without the contents of <code>script</code> and <code>style</code>.</p>
+<p><code>sxml-find</code> searches the whole tree by tag or by predicate. <code>sxml-text</code> gives the text a reader sees, without the contents of <code>script</code> and <code>style</code>.</p>
 <h2 id="example-scraping-a-table">Example: scraping a table</h2>
 <pre><code class="language-scheme">(define (table-rows tree)
   (map (lambda (tr) (map sxml-text (sxml-find tr 'td)))

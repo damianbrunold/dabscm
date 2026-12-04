@@ -137,5 +137,25 @@ public sealed class XmlPull
         return found;
     }
 
+    // The attributes of the current element: namespace declarations first,
+    // then the others, each in document order (as the JVM's StAX gives them)
+    public System.Collections.Generic.List<(string, string)> Attributes()
+    {
+        var ns = new System.Collections.Generic.List<(string, string)>();
+        var other = new System.Collections.Generic.List<(string, string)>();
+        if (Current != Kind.Element) return ns;
+        if (reader.MoveToFirstAttribute())
+        {
+            do
+            {
+                bool decl = reader.Name == "xmlns" || reader.Name.StartsWith("xmlns:");
+                (decl ? ns : other).Add((reader.Name, reader.Value));
+            } while (reader.MoveToNextAttribute());
+            reader.MoveToElement();
+        }
+        ns.AddRange(other);
+        return ns;
+    }
+
     public void Close() { reader.Close(); reader.Dispose(); }
 }

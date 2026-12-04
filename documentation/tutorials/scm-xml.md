@@ -1,19 +1,21 @@
 ---
-title: (scm xml) and (scm feed): XML and news feeds
+title: (scm xml), (scm sxml) and (scm feed): XML and news feeds
 part: libraries
 order: 1016
-libraries: (scm xml) (scm feed)
-summary: The pull reader's nodes, reading attributes and text, a reusable loop, building a tree from a stream, namespaces, large files, safety; parsing Atom and RSS feeds.
+libraries: (scm xml) (scm sxml) (scm feed)
+summary: The pull reader's nodes, reading attributes and text, a reusable loop, records from a stream; whole documents as SXML, queries with paths, writing XML; namespaces, safety; parsing Atom and RSS feeds.
 ---
-# (scm xml) and (scm feed): XML and news feeds
+# (scm xml), (scm sxml) and (scm feed): XML and news feeds
 
 `(scm xml)` is a *pull reader*: the program asks for one node after the
 other and decides what to keep. It needs little memory however large the
-file is. `(scm feed)` is built on it and reads Atom and RSS feeds.
+file is. `(scm sxml)` reads a whole document into a tree, queries it and
+writes XML. `(scm feed)` is built on the reader and reads Atom and RSS
+feeds.
 
 ```scheme
 (import (scheme base) (scheme cxr) (scheme write) (srfi 1)
-        (scm xml) (scm feed))
+        (scm xml) (scm sxml) (scm feed))
 ```
 
 ## Nodes
@@ -125,36 +127,65 @@ each record as it is completed instead of collecting them.
 
 ## A whole tree
 
-For small documents a tree is handier. This builds SXML, the
-`(tag (@ (attr "value") ...) child ...)` form that `(scm html builder)`
-writes and `(scm html parser)` reads. The attributes have to be read
-while the reader is on the element; this version reads `id` and `class`
-and leaves text out:
+For documents that fit in memory a tree is handier. `xml->sxml` reads one
+into SXML, the `(tag (@ (attr "value") ...) child ...)` form that
+`(scm html builder)` writes and `(scm html parser)` reads, under a
+`*TOP*` for the document:
 
 ```scheme
-(define (xml->tree text)
-  (let ((r (open-xml-string text)))
-    (define (element)
-      (let* ((name (string->symbol (xml-name r)))
-             (attrs (filter-map (lambda (a)
-                                  (let ((v (xml-attribute r a)))
-                                    (and v (list (string->symbol a) v))))
-                                '("id" "class"))))
-        (let loop ((kids '()))
-          (xml-read r)
-          (case (xml-node-type r)
-            ((end-element) (append (list name)
-                                   (if (null? attrs) '() (list (cons '@ attrs)))
-                                   (reverse kids)))
-            ((element) (loop (cons (element) kids)))
-            (else (loop kids))))))
-    (let ((tree (and (xml-read r) (element))))
-      (close-xml r)
-      tree)))
-
-(xml->tree "<menu id=\"m\"><entry class=\"hot\"/><entry/></menu>")
-;; => (menu (@ (id "m")) (entry (@ (class "hot"))) (entry))
+(define menu
+  (xml->sxml "<menu id=\"m\"><entry class=\"hot\">Tea</entry> <entry>Cake</entry></menu>"))
+menu
+;; => (*TOP* (menu (@ (id "m")) (entry (@ (class "hot")) "Tea") (entry "Cake")))
 ```
+
+Text of white space only (the indentation of a file) is left out, unless
+the options say `'((whitespace . #t))`; `xml-file->sxml` reads a file.
+
+`sxml-select` finds nodes with a path, a small part of XPath: steps
+separated by `/`, `//` for any depth, `@name` for attributes, `text()`,
+and conditions in brackets:
+
+```scheme
+(sxml-select menu "menu/entry/text()")                ;; => ("Tea" "Cake")
+(sxml-select menu "//entry[@class='hot']/text()")      ;; => ("Tea")
+(sxml-select menu "//entry[2]")                        ;; => ((entry "Cake"))
+(sxml-select menu "/menu/@id")                         ;; => ("m")
+```
+
+`sxml-attribute`, `sxml-children` and `sxml-text` read an element found
+that way.
+
+## Writing XML
+
+`sxml->xml` turns SXML into XML text, escaping text and attribute values,
+so that any string is safe to put in:
+
+```scheme
+(sxml->xml '(order (@ (id 7)) (item "Fish & Chips") (note)))
+;; => "<order id=\"7\"><item>Fish &amp; Chips</item><note/></order>"
+
+(define config-xml
+  (sxml->xml '(*TOP* (config (db (host "localhost") (port 5432))))
+             '((declaration . #t) (indent . 2))))
+```
+
+`config-xml` is:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+  <db>
+    <host>localhost</host>
+    <port>5432</port>
+  </db>
+</config>
+```
+
+Lists inside an element are spliced in, so quasiquote builds documents from
+data: `` `(items ,@(map (lambda (x) `(item ,x)) xs)) ``. `write-sxml`
+writes to a port; `(*COMMENT* "text")` and `(*PI* target "text")` give
+comments and processing instructions.
 
 ## Namespaces
 
@@ -229,4 +260,4 @@ filtering (see the [feed example there](scm-datetime.md)).
 
 - [`(scm html)`](scm-html.md) for HTML, which is not XML;
   [structured data](techniques-08-structured-data.md).
-- Reference: `(scm xml)`, `(scm feed)`.
+- Reference: `(scm xml)`, `(scm sxml)`, `(scm feed)`.

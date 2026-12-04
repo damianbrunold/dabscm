@@ -510,6 +510,33 @@ fn xmlAttribute(t: *Thread) Err!Word {
 }
 pub const @"%xml-attribute" = WN("xml-attribute", xmlAttribute, 2, 2);
 
+fn isNamespaceDecl(name: []const u8) bool {
+    return std.mem.eql(u8, name, "xmlns") or std.mem.startsWith(u8, name, "xmlns:");
+}
+
+/// (xml-attributes reader): ((name . value) ...), the namespace declarations
+/// first, then the others, each in document order (as the JVM's StAX)
+fn xmlAttributes(t: *Thread) Err!Word {
+    const r = try readerArg(t);
+    if (r.event != .element) return rt.NIL;
+    var total: usize = 0;
+    for (r.attrs.items) |a| total += data.stringWords(a.name.len, true) + data.stringWords(a.value.len, true) + 6;
+    t.reserve(total);
+    var l = rt.NIL;
+    // built from the end: the others, then the declarations in front
+    inline for (.{ false, true }) |decls| {
+        var i = r.attrs.items.len;
+        while (i > 0) {
+            i -= 1;
+            const a = r.attrs.items[i];
+            if (isNamespaceDecl(a.name) == decls)
+                l = t.cons(t.cons(data.heapStringUtf8(t, a.name), data.heapStringUtf8(t, a.value)), l);
+        }
+    }
+    return l;
+}
+pub const @"%xml-attributes" = WN("xml-attributes", xmlAttributes, 1, 1);
+
 fn closeXml(t: *Thread) Err!Word {
     _ = try readerArg(t);
     return rt.UNSPEC;

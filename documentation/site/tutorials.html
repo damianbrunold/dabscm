@@ -82,7 +82,7 @@
   <a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a>
   <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a>
   <a href="tutorial-scm-json.html">(scm json simple) and (scm json): JSON</a>
-  <a href="tutorial-scm-xml.html">(scm xml) and (scm feed): XML and news feeds</a>
+  <a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a>
   <a href="tutorial-scm-toml.html">(scm toml): configuration files</a>
   <a href="tutorial-scm-markdown.html">(scm markdown): Markdown to HTML and beyond</a>
   <a href="tutorial-scm-html.html">(scm html), builder and parser: writing and reading HTML</a>
@@ -267,7 +267,7 @@
 </thead>
 <tbody>
 <tr><td><a href="tutorial-scm-json.html"><a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a> and <a class="xref" href="scm-json.html"><code>(scm json)</code></a></a></td><td>JSON mapping, lookups, writing, API responses, streaming large files</td></tr>
-<tr><td><a href="tutorial-scm-xml.html"><a class="xref" href="scm-xml.html"><code>(scm xml)</code></a> and <a class="xref" href="scm-feed.html"><code>(scm feed)</code></a></a></td><td>the XML pull reader, records from streams, namespaces, Atom and RSS feeds</td></tr>
+<tr><td><a href="tutorial-scm-xml.html"><a class="xref" href="scm-xml.html"><code>(scm xml)</code></a>, <a class="xref" href="scm-sxml.html"><code>(scm sxml)</code></a> and <a class="xref" href="scm-feed.html"><code>(scm feed)</code></a></a></td><td>the XML pull reader, records from streams, SXML trees, path queries, writing XML, namespaces, Atom and RSS feeds</td></tr>
 <tr><td><a href="tutorial-scm-toml.html"><a class="xref" href="scm-toml.html"><code>(scm toml)</code></a></a></td><td>configuration files, defaults, validation, layered settings</td></tr>
 <tr><td><a class="xref" href="scm-csv.html"><code>(scm csv)</code></a></td><td>see <a href="tutorial-techniques-08-structured-data.html#csv">structured data</a></td></tr>
 <tr><td><a class="xref" href="scm-yaml.html"><code>(scm yaml)</code></a></td><td>see <a href="tutorial-techniques-08-structured-data.html#yaml">structured data</a></td></tr>
@@ -387,7 +387,7 @@
 <tr><td><a href="scm-dict.html"><code>(scm dict)</code></a></td><td><a href="tutorial-techniques-04-hash-tables.html">Hash tables and dictionaries</a></td></tr>
 <tr><td><a href="scm-doc.html"><code>(scm doc)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
 <tr><td><a href="scm-duration.html"><code>(scm duration)</code></a></td><td><a href="tutorial-techniques-07-dates.html">Dates and times</a>, <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a></td></tr>
-<tr><td><a href="scm-feed.html"><code>(scm feed)</code></a></td><td><a href="tutorial-scm-xml.html">(scm xml) and (scm feed): XML and news feeds</a></td></tr>
+<tr><td><a href="scm-feed.html"><code>(scm feed)</code></a></td><td><a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a></td></tr>
 <tr><td><a href="scm-fonts-dejavu.html"><code>(scm fonts dejavu)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
 <tr><td><a href="scm-fonts-inter.html"><code>(scm fonts inter)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
 <tr><td><a href="scm-fonts-roboto-slab.html"><code>(scm fonts roboto-slab)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
@@ -460,6 +460,7 @@
 <tr><td><a href="scm-svg-core.html"><code>(scm svg core)</code></a></td><td><a href="tutorial-scm-images.html">(scm image), (scm png), (scm qr), (scm svg raster): images</a></td></tr>
 <tr><td><a href="scm-svg-pdf.html"><code>(scm svg pdf)</code></a></td><td><a href="tutorial-scm-pdf.html">(scm pdf) and (scm svg pdf): PDF documents</a></td></tr>
 <tr><td><a href="scm-svg-raster.html"><code>(scm svg raster)</code></a></td><td><a href="tutorial-scm-images.html">(scm image), (scm png), (scm qr), (scm svg raster): images</a></td></tr>
+<tr><td><a href="scm-sxml.html"><code>(scm sxml)</code></a></td><td><a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a></td></tr>
 <tr><td><a href="scm-sysadmin.html"><code>(scm sysadmin)</code></a></td><td><a href="tutorial-scm-system.html">(scm system) and (scm sysadmin): processes and the system</a></td></tr>
 <tr><td><a href="scm-system.html"><code>(scm system)</code></a></td><td><a href="tutorial-techniques-11-concurrency.html">Concurrency</a>, <a href="tutorial-techniques-12-system.html">The system: programs, environment, platform</a>, <a href="tutorial-scm-system.html">(scm system) and (scm sysadmin): processes and the system</a></td></tr>
 <tr><td><a href="scm-templating.html"><code>(scm templating)</code></a></td><td><a href="tutorial-techniques-01-strings.html">Strings and text</a>, <a href="tutorial-scm-templating.html">(scm templating) and (scm uri): templates and URLs</a></td></tr>
@@ -471,7 +472,7 @@
 <tr><td><a href="scm-toml.html"><code>(scm toml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, CSV</a>, <a href="tutorial-scm-toml.html">(scm toml): configuration files</a></td></tr>
 <tr><td><a href="scm-truetype.html"><code>(scm truetype)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
 <tr><td><a href="scm-uri.html"><code>(scm uri)</code></a></td><td><a href="tutorial-scm-templating.html">(scm templating) and (scm uri): templates and URLs</a></td></tr>
-<tr><td><a href="scm-xml.html"><code>(scm xml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, CSV</a>, <a href="tutorial-scm-xml.html">(scm xml) and (scm feed): XML and news feeds</a></td></tr>
+<tr><td><a href="scm-xml.html"><code>(scm xml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, CSV</a>, <a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a></td></tr>
 <tr><td><a href="scm-yaml.html"><code>(scm yaml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, CSV</a></td></tr>
 <tr><td><a href="scm-zip.html"><code>(scm zip)</code></a></td><td><a href="tutorial-scm-archive.html">(scm archive), (scm zip), (scm compression): archives</a></td></tr>
 <tr><td><a href="srfi-1.html"><code>(srfi 1)</code></a></td><td><a href="tutorial-basics-04-lists.html">Pairs and lists</a>, <a href="tutorial-basics-07-higher-order.html">Higher-order programming</a>, <a href="tutorial-basics-08-records.html">Records</a>, <a href="tutorial-techniques-05-sorting.html">Sorting and searching</a>, <a href="tutorial-techniques-06-iteration.html">Iteration patterns</a>, <a href="tutorial-srfi-1.html">SRFI 1: lists</a></td></tr>

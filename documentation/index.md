@@ -178,6 +178,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm svg core)`](libraries/scm-svg-core.md) | SVG parsing shared by the renderers — XML, CSS cascade, transforms, paths, paints |
 | [`(scm svg pdf)`](libraries/scm-svg-pdf.md) | SVG drawn on PDF pages as vectors, with embedded fonts |
 | [`(scm svg raster)`](libraries/scm-svg-raster.md) | SVG rendering to a raster canvas or PNG — shapes, paths, CSS, text, patterns |
+| [`(scm sxml)`](libraries/scm-sxml.md) | XML as SXML trees — reading documents, XPath-style queries, writing XML |
 | [`(scm sysadmin)`](libraries/scm-sysadmin.md) | System administration toolkit aggregating fs, archive, remote, logging, and more |
 | [`(scm system)`](libraries/scm-system.md) | System info, environment variables, processes, pipes, signals |
 | [`(scm templating)`](libraries/scm-templating.md) | Text templating with variable substitution |

@@ -31,6 +31,10 @@ The XML declaration, a doctype and white space outside the root element give
 no nodes; DTDs are not processed and external entities are never loaded.
 After the root element's end (and trailing comments), `xml-read` returns `#f`.
 
+`xml-attributes` returns all attributes of the current element as an alist
+of `(name . value)` strings, the namespace declarations first.
+To read a whole document into a tree and query it, see `(scm sxml)`.
+
 `xml-name` is the qualified name (`"ns:item"`) of an element or end element,
 `""` otherwise; `xml-read-to` and `xml-attribute` accept the qualified or the
 local name. `xml-value` reads the text of the current element and leaves the

@@ -562,6 +562,7 @@ public class Primitives
         Bind(new PrimitiveWsReceive());
         Bind(new PrimitiveWsSend());
         Bind(new PrimitiveXmlAttribute());
+        Bind(new PrimitiveXmlAttributes());
         Bind(new PrimitiveXmlName());
         Bind(new PrimitiveXmlNodeType());
         Bind(new PrimitiveXmlRead());

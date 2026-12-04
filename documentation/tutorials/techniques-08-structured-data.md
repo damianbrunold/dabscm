@@ -3,7 +3,7 @@ title: Structured data: JSON, XML, TOML, YAML, CSV
 part: techniques
 order: 8
 libraries: (scm json simple) (scm xml) (scm toml) (scm yaml) (scm csv) (scm data io) (scm data frame)
-summary: Parsing and writing JSON, walking parsed data, reading XML with a pull parser, TOML configuration files, YAML files such as Docker Compose or CI configuration, CSV lines and CSV files as data frames.
+summary: Parsing and writing JSON, walking parsed data, reading XML with a pull parser or as a tree, writing XML, TOML configuration files, YAML files such as Docker Compose or CI configuration, CSV lines and CSV files as data frames.
 ---
 # Structured data: JSON, XML, TOML, YAML, CSV
 
@@ -12,7 +12,7 @@ you work with alists, vectors, strings and numbers.
 
 ```scheme
 (import (scheme base) (scheme file) (scheme write) (srfi 1)
-        (scm json simple) (scm xml) (scm toml) (scm yaml) (scm csv)
+        (scm json simple) (scm xml) (scm sxml) (scm toml) (scm yaml) (scm csv)
         (scm fs) (scm data io) (scm data frame))
 ```
 
@@ -114,8 +114,18 @@ of them with `xml-read` and look at each one:
 (book-years feed)                           ;; => (("b1" . 1965) ("b2" . 1984))
 ```
 
-For HTML, `(scm html parser)` builds a tree (SXML) instead, and
-`(scm html builder)` writes HTML from such trees.
+For documents that fit in memory, `(scm sxml)` reads the whole tree and
+finds nodes with paths, and writes XML from such trees:
+
+```scheme
+(sxml-select (xml->sxml feed) "//book[@year='1984']/title/text()")
+;; => ("Neuromancer")
+(sxml->xml '(book (@ (id "b3")) (title "Snow Crash")))
+;; => "<book id=\"b3\"><title>Snow Crash</title></book>"
+```
+
+For HTML, `(scm html parser)` builds the same kind of tree, and
+`(scm html builder)` writes HTML from it.
 
 ## TOML
 
