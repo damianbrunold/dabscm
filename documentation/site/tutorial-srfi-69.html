@@ -186,7 +186,7 @@
 (hash-table-ref settings 'size)                       ;; =&gt; 12
 (hash-table-ref settings 'color)                      ;; =&gt; "blue"
 (hash-table-ref defaults 'size)                       ;; =&gt; 10</code></pre>
-<p><a class="xref" href="srfi-69.html#e11"><code>hash-table-merge!</code></a> copies the entries of the second table into the first, overwriting equal keys, and returns the first; merging into a copy leaves the defaults untouched.</p>
+<p><code>hash-table-merge!</code> copies the entries of the second table into the first, overwriting equal keys, and returns the first; merging into a copy leaves the defaults untouched.</p>
 <h2 id="hash-functions">Hash functions</h2>
 <pre><code class="language-scheme">(= (hash '(1 "a")) (hash (list 1 "a")))               ;; =&gt; #t
 (= (string-ci-hash "Hello") (string-ci-hash "HELLO")) ;; =&gt; #t

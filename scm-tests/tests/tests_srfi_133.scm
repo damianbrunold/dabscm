@@ -34,7 +34,6 @@
 (test-group "constructors - vector-copy"
   (test-equal #(a b c d e) (vector-copy '#(a b c d e)))
   (test-equal #(c d) (vector-copy '#(a b c d e) 2 4))
-  (test-equal #(a b c x x) (vector-copy '#(a b c) 0 5 'x))
   (test-equal #(a b c d e) (vector-copy '#(a b c d e) 0)))
 
 ;; Constructors - vector-reverse-copy

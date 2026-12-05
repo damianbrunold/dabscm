@@ -1079,22 +1079,25 @@ public class Tokenizer
         return lower >= 'a' && lower < (char)('a' + radix - 10);
     }
 
+    // The digits as a number (with an optional sign). Not Convert.ToInt64:
+    // in radix 2, 8 and 16 it reads 64 digits' worth of bits as a two's
+    // complement pattern (#xffffffffffffffff was -1).
     private static object ParseIntegerInRadix(string s, int radix)
     {
-        try { return Convert.ToInt64(s, radix); }
-        catch (OverflowException)
+        bool negative = s.Length > 0 && s[0] == '-';
+        int start = s.Length > 0 && (s[0] == '-' || s[0] == '+') ? 1 : 0;
+        if (start == s.Length) throw new FormatException();
+        System.Numerics.BigInteger val = System.Numerics.BigInteger.Zero;
+        for (int i = start; i < s.Length; i++)
         {
-            System.Numerics.BigInteger val = System.Numerics.BigInteger.Zero;
-            foreach (char c in s)
-            {
-                int d = c >= '0' && c <= '9' ? c - '0' :
-                        c >= 'a' && c <= 'f' ? c - 'a' + 10 :
-                        c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
-                if (d < 0) throw new FormatException();
-                val = val * radix + d;
-            }
-            return IntegerMath.Normalize(val);
+            char c = s[i];
+            int d = c >= '0' && c <= '9' ? c - '0' :
+                    c >= 'a' && c <= 'z' ? c - 'a' + 10 :
+                    c >= 'A' && c <= 'Z' ? c - 'A' + 10 : -1;
+            if (d < 0 || d >= radix) throw new FormatException();
+            val = val * radix + d;
         }
+        return IntegerMath.Normalize(negative ? -val : val);
     }
 
     /// <summary>The exact value of a decimal (with an optional exponent): #e1.2 is 6/5.</summary>

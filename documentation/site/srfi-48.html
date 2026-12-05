@@ -58,20 +58,28 @@
   <pre class="entry-doc">Syntax: (format fmt obj ...)
 Syntax: (format dest fmt obj ...)
 Library: (srfi 48)
-Description: Formats a string (SRFI-48 intermediate format strings).
-  When dest is omitted or #f, returns the formatted string.
-  When dest is #t, writes to the current output port.
-  When dest is an output port, writes to that port.
-  Directives: ~a (display), ~s (write), ~w (write-shared),
-  ~d (decimal), ~x (hex), ~o (octal), ~b (binary), ~c (char),
-  ~y (pretty-print), ~f (fixed float with ~W,Df),
-  ~? or ~k (recursive format), ~% (newline), ~n (newline),
-  ~&amp; (freshline), ~t (tab), ~_ (space), ~~ (tilde), ~h (help).
-  Width/alignment: ~10a (right-align in 10), ~-10a (left-align).
+Description: Formats objects as SRFI 48 says (intermediate format strings),
+  as its reference implementation does. When dest is omitted or #f, returns the
+  formatted string; when dest is #t, writes to the current output port; when
+  dest is an output port, writes to that port.
+  Directives (case does not matter): ~a (display), ~s (write), ~w (write, with
+  datum labels for shared structure), ~d ~x ~o ~b (the number in radix 10, 16,
+  8, 2), ~c (a character), ~y (pretty-print), ~? and ~k (the next two
+  arguments are a format string and its arguments), ~% (newline), ~&amp; (newline
+  unless the output so far ends with one), ~_ (space), ~t (tab), ~~ (tilde),
+  ~h (a help text), and ~F, ~wF, ~w,dF: a number or string, padded on the left
+  to width w; with d, the number with d digits after the decimal point (an
+  exponent is kept, as number-&gt;string writes it). Without d, a number is
+  written as number-&gt;string writes it.
+  An unknown directive, a missing argument and an unused argument are errors.
+  (scm io)'s format, which is the same procedure in dabscm otherwise, has
+  printf-like ~F and widths for ~a and ~s.
 Example:
   (format "~a is ~d" "answer" 42) =&gt; "answer is 42"
-  (format #t "~a~%" "hello")  ; prints hello and newline
-  (format "~x" 255) =&gt; "ff"</pre>
+  (format "~8,3F" 12.3456) =&gt; "  12.346"
+  (format "~1,0F" 123) =&gt; "123."
+  (format "~F" 1/2) =&gt; "1/2"
+  (format "~8F" 32e45) =&gt; "  3.2e46"</pre>
 </div>
 
 </main>

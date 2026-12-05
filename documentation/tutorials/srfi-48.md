@@ -60,11 +60,14 @@ string.
 (format #f "~o" 8)                        ;; => "10"
 (format #f "~b" 10)                       ;; => "1010"
 (format #f "~8,3f" 3.14159)               ;; => "   3.142"
-(format #f "~,2f" 2.5)                    ;; => "2.50"
+(format #f "~4,2f" 2.5)                   ;; => "2.50"
+(format #f "~f" 1/3)                      ;; => "1/3"
 ```
 
 `~w,df` formats a number with `d` decimals in a field `w` wide, which is
-what reports need.
+what reports need; `~wf` and `~f` write the number as `number->string`
+does. The width is required, and only `~f` has one: `(scm io)`'s `format`
+also accepts `~,2f` and widths such as `~10a`.
 
 ## Example: a receipt
 

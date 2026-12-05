@@ -33,31 +33,32 @@
   <a href="#e7" data-name="char-hash">char-hash</a>
   <a href="#e8" data-name="comparator-check-type">comparator-check-type</a>
   <a href="#e9" data-name="comparator-equality-predicate">comparator-equality-predicate</a>
-  <a href="#e10" data-name="comparator-hash-function">comparator-hash-function</a>
-  <a href="#e11" data-name="comparator-hashable?">comparator-hashable?</a>
-  <a href="#e12" data-name="comparator-if&lt;=&gt;">comparator-if&lt;=&gt;</a>
-  <a href="#e13" data-name="comparator-ordered?">comparator-ordered?</a>
-  <a href="#e14" data-name="comparator-ordering-predicate">comparator-ordering-predicate</a>
-  <a href="#e15" data-name="comparator-register-default!">comparator-register-default!</a>
-  <a href="#e16" data-name="comparator-test-type">comparator-test-type</a>
-  <a href="#e17" data-name="comparator-type-test-predicate">comparator-type-test-predicate</a>
-  <a href="#e18" data-name="comparator?">comparator?</a>
-  <a href="#e19" data-name="default-comparator">default-comparator</a>
-  <a href="#e20" data-name="default-hash">default-hash</a>
-  <a href="#e21" data-name="hash-bound">hash-bound</a>
-  <a href="#e22" data-name="hash-salt">hash-salt</a>
-  <a href="#e23" data-name="make-comparator">make-comparator</a>
-  <a href="#e24" data-name="make-default-comparator">make-default-comparator</a>
-  <a href="#e25" data-name="make-eq-comparator">make-eq-comparator</a>
-  <a href="#e26" data-name="make-equal-comparator">make-equal-comparator</a>
-  <a href="#e27" data-name="make-eqv-comparator">make-eqv-comparator</a>
-  <a href="#e28" data-name="make-list-comparator">make-list-comparator</a>
-  <a href="#e29" data-name="make-pair-comparator">make-pair-comparator</a>
-  <a href="#e30" data-name="make-vector-comparator">make-vector-comparator</a>
-  <a href="#e31" data-name="number-hash">number-hash</a>
-  <a href="#e32" data-name="string-ci-hash">string-ci-hash</a>
-  <a href="#e33" data-name="string-hash">string-hash</a>
-  <a href="#e34" data-name="symbol-hash">symbol-hash</a>
+  <a href="#e10" data-name="comparator-hash">comparator-hash</a>
+  <a href="#e11" data-name="comparator-hash-function">comparator-hash-function</a>
+  <a href="#e12" data-name="comparator-hashable?">comparator-hashable?</a>
+  <a href="#e13" data-name="comparator-if&lt;=&gt;">comparator-if&lt;=&gt;</a>
+  <a href="#e14" data-name="comparator-ordered?">comparator-ordered?</a>
+  <a href="#e15" data-name="comparator-ordering-predicate">comparator-ordering-predicate</a>
+  <a href="#e16" data-name="comparator-register-default!">comparator-register-default!</a>
+  <a href="#e17" data-name="comparator-test-type">comparator-test-type</a>
+  <a href="#e18" data-name="comparator-type-test-predicate">comparator-type-test-predicate</a>
+  <a href="#e19" data-name="comparator?">comparator?</a>
+  <a href="#e20" data-name="default-comparator">default-comparator</a>
+  <a href="#e21" data-name="default-hash">default-hash</a>
+  <a href="#e22" data-name="hash-bound">hash-bound</a>
+  <a href="#e23" data-name="hash-salt">hash-salt</a>
+  <a href="#e24" data-name="make-comparator">make-comparator</a>
+  <a href="#e25" data-name="make-default-comparator">make-default-comparator</a>
+  <a href="#e26" data-name="make-eq-comparator">make-eq-comparator</a>
+  <a href="#e27" data-name="make-equal-comparator">make-equal-comparator</a>
+  <a href="#e28" data-name="make-eqv-comparator">make-eqv-comparator</a>
+  <a href="#e29" data-name="make-list-comparator">make-list-comparator</a>
+  <a href="#e30" data-name="make-pair-comparator">make-pair-comparator</a>
+  <a href="#e31" data-name="make-vector-comparator">make-vector-comparator</a>
+  <a href="#e32" data-name="number-hash">number-hash</a>
+  <a href="#e33" data-name="string-ci-hash">string-ci-hash</a>
+  <a href="#e34" data-name="string-hash">string-hash</a>
+  <a href="#e35" data-name="symbol-hash">symbol-hash</a>
 </nav>
 
 <main>
@@ -83,10 +84,10 @@
 (comparator? c)                                ;; =&gt; #t
 (=? c 3 3)                                      ;; =&gt; #t
 (&lt;? c 1 2)                                      ;; =&gt; #t</code></pre>
-<p><a class="xref" href="#e24"><code>make-default-comparator</code></a> returns a general-purpose comparator, and there are predefined comparators and combinators for building comparators over compound data.</p>
+<p><a class="xref" href="#e25"><code>make-default-comparator</code></a> returns a general-purpose comparator, and there are predefined comparators and combinators for building comparators over compound data.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">35 bindings</p>
+<p class="export-count">36 bindings</p>
 
 <div class="entry" id="e0" data-name="&lt;=?">
   <div class="entry-name">&lt;=?</div>
@@ -168,27 +169,36 @@ Example:
   <div class="entry-name">comparator-equality-predicate</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e10" data-name="comparator-hash-function">
+<div class="entry" id="e10" data-name="comparator-hash">
+  <div class="entry-name">comparator-hash</div>
+  <pre class="entry-doc">Syntax: (comparator-hash comparator obj)
+Library: (srfi 128)
+Description: Applies the hash function of comparator to obj and returns the
+  result.
+Example:
+  (= (comparator-hash (make-default-comparator) 'a) (default-hash 'a)) =&gt; #t</pre>
+</div>
+<div class="entry" id="e11" data-name="comparator-hash-function">
   <div class="entry-name">comparator-hash-function</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e11" data-name="comparator-hashable?">
+<div class="entry" id="e12" data-name="comparator-hashable?">
   <div class="entry-name">comparator-hashable?</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e12" data-name="comparator-if&lt;=&gt;">
+<div class="entry" id="e13" data-name="comparator-if&lt;=&gt;">
   <div class="entry-name">comparator-if&lt;=&gt;</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e13" data-name="comparator-ordered?">
+<div class="entry" id="e14" data-name="comparator-ordered?">
   <div class="entry-name">comparator-ordered?</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e14" data-name="comparator-ordering-predicate">
+<div class="entry" id="e15" data-name="comparator-ordering-predicate">
   <div class="entry-name">comparator-ordering-predicate</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e15" data-name="comparator-register-default!">
+<div class="entry" id="e16" data-name="comparator-register-default!">
   <div class="entry-name">comparator-register-default!</div>
   <pre class="entry-doc">Syntax: (comparator-register-default! comparator)
 Library: (srfi 128)
@@ -198,7 +208,7 @@ Example:
   (comparator-register-default!
     (make-comparator string? string=? string&lt;? string-hash))</pre>
 </div>
-<div class="entry" id="e16" data-name="comparator-test-type">
+<div class="entry" id="e17" data-name="comparator-test-type">
   <div class="entry-name">comparator-test-type</div>
   <pre class="entry-doc">Syntax: (comparator-test-type comparator obj)
 Library: (srfi 128)
@@ -206,19 +216,19 @@ Description: Returns #t if obj satisfies the type test of the comparator.
 Example:
   (comparator-test-type (make-default-comparator) 42) =&gt; #t</pre>
 </div>
-<div class="entry" id="e17" data-name="comparator-type-test-predicate">
+<div class="entry" id="e18" data-name="comparator-type-test-predicate">
   <div class="entry-name">comparator-type-test-predicate</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e18" data-name="comparator?">
+<div class="entry" id="e19" data-name="comparator?">
   <div class="entry-name">comparator?</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e19" data-name="default-comparator">
+<div class="entry" id="e20" data-name="default-comparator">
   <div class="entry-name">default-comparator</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e20" data-name="default-hash">
+<div class="entry" id="e21" data-name="default-hash">
   <div class="entry-name">default-hash</div>
   <pre class="entry-doc">Syntax: (default-hash obj)
 Library: (srfi 128)
@@ -227,7 +237,7 @@ Example:
   (integer? (default-hash 42)) =&gt; #t
   (integer? (default-hash "hello")) =&gt; #t</pre>
 </div>
-<div class="entry" id="e21" data-name="hash-bound">
+<div class="entry" id="e22" data-name="hash-bound">
   <div class="entry-name">hash-bound</div>
   <pre class="entry-doc">Syntax: (hash-bound)
 Library: (srfi 128)
@@ -235,7 +245,7 @@ Description: Returns the upper exclusive bound for hash values. Implementation-d
 Example:
   (&gt; (hash-bound) 0) =&gt; #t</pre>
 </div>
-<div class="entry" id="e22" data-name="hash-salt">
+<div class="entry" id="e23" data-name="hash-salt">
   <div class="entry-name">hash-salt</div>
   <pre class="entry-doc">Syntax: (hash-salt)
 Library: (srfi 128)
@@ -243,7 +253,7 @@ Description: Returns a salt value for hash functions. Returns 0 in this implemen
 Example:
   (integer? (hash-salt)) =&gt; #t</pre>
 </div>
-<div class="entry" id="e23" data-name="make-comparator">
+<div class="entry" id="e24" data-name="make-comparator">
   <div class="entry-name">make-comparator</div>
   <pre class="entry-doc">Syntax: (make-comparator type-test equality ordering hash)
 Library: (srfi 128)
@@ -256,19 +266,21 @@ Example:
   (comparator? c) =&gt; #t
   (comparator-ordered? c) =&gt; #t</pre>
 </div>
-<div class="entry" id="e24" data-name="make-default-comparator">
+<div class="entry" id="e25" data-name="make-default-comparator">
   <div class="entry-name">make-default-comparator</div>
   <pre class="entry-doc">Syntax: (make-default-comparator)
 Library: (srfi 128)
 Description: Returns a comparator that handles booleans, characters, strings, symbols,
-numbers, null, pairs, and vectors, with ordering and hashing support.
+numbers, null, pairs, vectors and bytevectors (and types registered with
+comparator-register-default!), with ordering and hashing support. Vectors and
+bytevectors are ordered by length first, then element by element.
 Example:
   (define c (make-default-comparator))
   (=? c 1 1) =&gt; #t
   (&lt;? c 1 2) =&gt; #t
   (&lt;? c "a" "b") =&gt; #t</pre>
 </div>
-<div class="entry" id="e25" data-name="make-eq-comparator">
+<div class="entry" id="e26" data-name="make-eq-comparator">
   <div class="entry-name">make-eq-comparator</div>
   <pre class="entry-doc">Syntax: (make-eq-comparator)
 Library: (srfi 128)
@@ -277,7 +289,7 @@ Example:
   (define c (make-eq-comparator))
   (comparator? c) =&gt; #t</pre>
 </div>
-<div class="entry" id="e26" data-name="make-equal-comparator">
+<div class="entry" id="e27" data-name="make-equal-comparator">
   <div class="entry-name">make-equal-comparator</div>
   <pre class="entry-doc">Syntax: (make-equal-comparator)
 Library: (srfi 128)
@@ -287,7 +299,7 @@ Example:
   (comparator? c) =&gt; #t
   (comparator-hashable? c) =&gt; #t</pre>
 </div>
-<div class="entry" id="e27" data-name="make-eqv-comparator">
+<div class="entry" id="e28" data-name="make-eqv-comparator">
   <div class="entry-name">make-eqv-comparator</div>
   <pre class="entry-doc">Syntax: (make-eqv-comparator)
 Library: (srfi 128)
@@ -296,37 +308,40 @@ Example:
   (define c (make-eqv-comparator))
   (comparator? c) =&gt; #t</pre>
 </div>
-<div class="entry" id="e28" data-name="make-list-comparator">
+<div class="entry" id="e29" data-name="make-list-comparator">
   <div class="entry-name">make-list-comparator</div>
   <pre class="entry-doc">Syntax: (make-list-comparator element-comparator type-test empty? head tail)
 Library: (srfi 128)
 Description: Returns a comparator for list-like sequences using the given element
-comparator and sequence access procedures.
+comparator and sequence access procedures, ordered lexicographically. Its type
+test also checks the elements.
 Example:
   (define c (make-list-comparator (make-default-comparator) list? null? car cdr))
   (=? c '(1 2 3) '(1 2 3)) =&gt; #t</pre>
 </div>
-<div class="entry" id="e29" data-name="make-pair-comparator">
+<div class="entry" id="e30" data-name="make-pair-comparator">
   <div class="entry-name">make-pair-comparator</div>
   <pre class="entry-doc">Syntax: (make-pair-comparator car-comparator cdr-comparator)
 Library: (srfi 128)
 Description: Returns a comparator for pairs that compares car and cdr using
-the given comparators.
+the given comparators. Its type test also checks the car and the cdr.
 Example:
   (define c (make-pair-comparator (make-default-comparator) (make-default-comparator)))
   (=? c '(1 . 2) '(1 . 2)) =&gt; #t</pre>
 </div>
-<div class="entry" id="e30" data-name="make-vector-comparator">
+<div class="entry" id="e31" data-name="make-vector-comparator">
   <div class="entry-name">make-vector-comparator</div>
   <pre class="entry-doc">Syntax: (make-vector-comparator element-comparator type-test length ref)
 Library: (srfi 128)
 Description: Returns a comparator for vector-like sequences using the given element
-comparator and vector access procedures.
+comparator and vector access procedures. Shorter vectors come first; vectors of
+the same length are ordered element by element. Its type test also checks the
+elements.
 Example:
   (define c (make-vector-comparator (make-default-comparator) vector? vector-length vector-ref))
   (=? c #(1 2 3) #(1 2 3)) =&gt; #t</pre>
 </div>
-<div class="entry" id="e31" data-name="number-hash">
+<div class="entry" id="e32" data-name="number-hash">
   <div class="entry-name">number-hash</div>
   <pre class="entry-doc">Syntax: (number-hash obj)
 Library: (srfi 128)
@@ -335,24 +350,24 @@ Example:
   (integer? (number-hash 42)) =&gt; #t
   (= (number-hash 3.14) (number-hash 3.14)) =&gt; #t</pre>
 </div>
-<div class="entry" id="e32" data-name="string-ci-hash">
+<div class="entry" id="e33" data-name="string-ci-hash">
   <div class="entry-name">string-ci-hash</div>
-  <pre class="entry-doc">Syntax: (string-ci-hash obj)
+  <pre class="entry-doc">Syntax: (string-ci-hash obj [arg])
 Library: (srfi 128)
 Description: Returns a case-insensitive hash value for a string.
 Example:
   (= (string-ci-hash "Hello") (string-ci-hash "hello")) =&gt; #t</pre>
 </div>
-<div class="entry" id="e33" data-name="string-hash">
+<div class="entry" id="e34" data-name="string-hash">
   <div class="entry-name">string-hash</div>
-  <pre class="entry-doc">Syntax: (string-hash obj)
+  <pre class="entry-doc">Syntax: (string-hash obj [arg])
 Library: (srfi 128)
 Description: Returns a hash value for a string.
 Example:
   (integer? (string-hash "hello")) =&gt; #t
   (= (string-hash "abc") (string-hash "abc")) =&gt; #t</pre>
 </div>
-<div class="entry" id="e34" data-name="symbol-hash">
+<div class="entry" id="e35" data-name="symbol-hash">
   <div class="entry-name">symbol-hash</div>
   <pre class="entry-doc">Syntax: (symbol-hash obj)
 Library: (srfi 128)

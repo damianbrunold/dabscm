@@ -8,8 +8,9 @@ summary: Constructing, copying and appending vectors, iterating and folding, sea
 # SRFI 133: vectors
 
 SRFI 133 is the vector counterpart of SRFI 1. Many of its names
-(`vector-map`, `vector-fill!`, `vector-copy`, …) are also in `(scheme
-base)`, so import only what you need from it to keep imports unambiguous.
+(`vector-map`, `vector-fill!`, `vector-copy`, …) are the procedures of
+`(scheme base)`, so importing both libraries is fine; importing only what
+you need keeps it clear where a name comes from.
 
 ```scheme
 (import (scheme base)

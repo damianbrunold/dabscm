@@ -269,4 +269,16 @@
 (test-group "complex exp with a zero imaginary part"
   (test-equal "+inf.0+0.0i" (w (exp (make-rectangular +inf.0 0.0)))))
 
+(test-group "integers of 64 bits and more in radix 2, 8 and 16"
+  ;; .NET read #xffffffffffffffff as -1 (a 64-bit pattern)
+  (test-equal 18446744073709551615 #xffffffffffffffff)
+  (test-equal 9223372036854775808 #x8000000000000000)
+  (test-equal 18446744073709551615 #o1777777777777777777777)
+  (test-equal 18446744073709551615
+              #b1111111111111111111111111111111111111111111111111111111111111111)
+  (test-equal -18446744073709551615 #x-ffffffffffffffff)
+  (test-equal 18446744073709551615 (string->number "ffffffffffffffff" 16))
+  (test-equal 1/18446744073709551615 (string->number "#x1/ffffffffffffffff"))
+  (test-equal -18446744073709551616 (- -1 #xffffffffffffffff)))
+
 (test-end "r7rs-conformance")

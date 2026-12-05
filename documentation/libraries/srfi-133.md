@@ -192,17 +192,16 @@ Example:
 ### `vector-copy`
 
 ```
-Syntax: (vector-copy vec)
-       (vector-copy vec start)
-       (vector-copy vec start end)
-       (vector-copy vec start end fill)
-Library: (srfi 133)
-Description: Returns a newly allocated copy of the elements of vec between
-  start and end. If end is greater than the length of vec, the additional
-  elements are set to fill.
+Syntax: (vector-copy vector)
+       (vector-copy vector start)
+       (vector-copy vector start end)
+Library: (scheme base)
+Description: Returns a newly allocated copy of the elements of the given
+  vector between start and end. start defaults to 0 and end defaults to the
+  length of the vector.
 Example:
-  (vector-copy '#(a b c d e) 1 3) => #(b c)
-  (vector-copy '#(a b c) 0 5 'x) => #(a b c x x)
+  (vector-copy '#(a b c d e) 2 4) => #(c d)
+  (vector-copy '#(a b c))         => #(a b c)
 ```
 
 ### `vector-copy!`
@@ -274,16 +273,19 @@ Example:
 ### `vector-fill!`
 
 ```
-Syntax: (vector-fill! vec fill)
-       (vector-fill! vec fill start)
-       (vector-fill! vec fill start end)
-Library: (srfi 133)
-Description: Stores fill in every element of vec between start (inclusive,
-  default 0) and end (exclusive, default length).
+Syntax: (vector-fill! vector fill)
+       (vector-fill! vector fill start)
+       (vector-fill! vector fill start end)
+Library: (scheme base)
+Description: Stores fill in every element of vector between start and end.
+  start defaults to 0 and end defaults to the length of the vector.
 Example:
+  (let ((v (make-vector 3 0)))
+    (vector-fill! v 5)
+    v) => #(5 5 5)
   (let ((v (vector 1 2 3 4 5)))
-    (vector-fill! v 0 1 4)
-    v) => #(1 0 0 0 5)
+    (vector-fill! v 0 1 3)
+    v) => #(1 0 0 4 5)
 ```
 
 ### `vector-fold`

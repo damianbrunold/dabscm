@@ -42,6 +42,28 @@ Example:
   (hash-table-ref ht 'a) => 1
 ```
 
+### `hash`
+
+```
+Syntax: (hash obj [arg])
+Library: (srfi 125)
+Description: Deprecated: SRFI 128's default-hash, accepting and ignoring a
+second argument (SRFI 69's bound).
+Example:
+  (= (hash '(1 2)) (hash (list 1 2))) => #t
+```
+
+### `hash-by-identity`
+
+```
+Syntax: (hash-by-identity obj [arg])
+Library: (srfi 125)
+Description: Deprecated: SRFI 128's default-hash, accepting and ignoring a
+second argument.
+Example:
+  (exact-integer? (hash-by-identity 'a)) => #t
+```
+
 ### `hash-table`
 
 ```
@@ -198,6 +220,16 @@ Example:
   (procedure? (hash-table-equivalence-function ht)) => #t
 ```
 
+### `hash-table-exists?`
+
+```
+Syntax: (hash-table-exists? ht key)
+Library: (srfi 125)
+Description: The deprecated SRFI 69 name of hash-table-contains?.
+Example:
+  (hash-table-exists? (hash-table (make-default-comparator) 'a 1) 'a) => #t
+```
+
 ### `hash-table-find`
 
 ```
@@ -214,9 +246,10 @@ Example:
 
 ```
 Syntax: (hash-table-fold proc init ht)
+       (hash-table-fold ht proc init)
 Library: (srfi 125)
 Description: Folds proc over all key-value associations in ht, starting from init.
-Note: SRFI-125 argument order is (proc init ht), unlike SRFI-69's (ht proc init).
+The second form, SRFI 69's argument order, is deprecated.
 Example:
   (define ht (hash-table (make-default-comparator) 'a 1 'b 2))
   (hash-table-fold (lambda (k v acc) (+ v acc)) 0 ht) => 3
@@ -321,6 +354,16 @@ Example:
   (sort (hash-table-map->list (lambda (k v) v) ht) <) => (1 2)
 ```
 
+### `hash-table-merge!`
+
+```
+Syntax: (hash-table-merge! ht1 ht2)
+Library: (srfi 125)
+Description: The deprecated SRFI 69 name of hash-table-union!.
+Example:
+  (hash-table-merge! ht1 ht2)
+```
+
 ### `hash-table-mutable?`
 
 ```
@@ -413,10 +456,11 @@ Example:
 ### `hash-table-unfold`
 
 ```
-Syntax: (hash-table-unfold stop? mapper successor seed comparator)
+Syntax: (hash-table-unfold stop? mapper successor seed comparator arg ...)
 Library: (srfi 125)
 Description: Creates a hash table by repeatedly applying mapper to the seed
 to get key-value pairs, and successor to advance the seed, until stop? returns #t.
+The args are passed to make-hash-table with comparator.
 Example:
   (define ht (hash-table-unfold (lambda (s) (> s 3))
                                 (lambda (s) (values s (* s 10)))
@@ -480,6 +524,17 @@ Example:
   (list-sort < (hash-table-values ht)) => (1 2)
 ```
 
+### `hash-table-walk`
+
+```
+Syntax: (hash-table-walk ht proc)
+Library: (srfi 125)
+Description: The deprecated SRFI 69 form of hash-table-for-each, with the
+arguments in the other order.
+Example:
+  (hash-table-walk ht (lambda (k v) (display k)))
+```
+
 ### `hash-table-xor!`
 
 ```
@@ -531,5 +586,26 @@ Example:
   (define ht (make-hash-table (make-default-comparator)))
   (hash-table-set! ht 'a 1)
   (hash-table-ref ht 'a) => 1
+```
+
+### `string-ci-hash`
+
+```
+Syntax: (string-ci-hash obj [arg])
+Library: (srfi 128)
+Description: Returns a case-insensitive hash value for a string.
+Example:
+  (= (string-ci-hash "Hello") (string-ci-hash "hello")) => #t
+```
+
+### `string-hash`
+
+```
+Syntax: (string-hash obj [arg])
+Library: (srfi 128)
+Description: Returns a hash value for a string.
+Example:
+  (integer? (string-hash "hello")) => #t
+  (= (string-hash "abc") (string-hash "abc")) => #t
 ```
 

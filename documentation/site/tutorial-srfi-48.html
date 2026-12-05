@@ -173,8 +173,9 @@
 (format #f "~o" 8)                        ;; =&gt; "10"
 (format #f "~b" 10)                       ;; =&gt; "1010"
 (format #f "~8,3f" 3.14159)               ;; =&gt; "   3.142"
-(format #f "~,2f" 2.5)                    ;; =&gt; "2.50"</code></pre>
-<p><code>~w,df</code> formats a number with <code>d</code> decimals in a field <code>w</code> wide, which is what reports need.</p>
+(format #f "~4,2f" 2.5)                   ;; =&gt; "2.50"
+(format #f "~f" 1/3)                      ;; =&gt; "1/3"</code></pre>
+<p><code>~w,df</code> formats a number with <code>d</code> decimals in a field <code>w</code> wide, which is what reports need; <code>~wf</code> and <code>~f</code> write the number as <code>number-&gt;string</code> does. The width is required, and only <code>~f</code> has one: <a class="xref" href="scm-io.html"><code>(scm io)</code></a>'s <code>format</code> also accepts <code>~,2f</code> and widths such as <code>~10a</code>.</p>
 <h2 id="example-a-receipt">Example: a receipt</h2>
 <pre><code class="language-scheme">(define items '(("Coffee" 2 4.5) ("Croissant" 1 3.2) ("Orange juice" 1 5.8)))
 

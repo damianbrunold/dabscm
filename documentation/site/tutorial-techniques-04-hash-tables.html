@@ -221,7 +221,7 @@
 
 (hash-table-walk stock (lambda (k v) (when (= v 0) (hash-table-delete! stock k))))
 (hash-table-size stock)                      ;; =&gt; 2</code></pre>
-<p><a class="xref" href="srfi-69.html#e19"><code>hash-table-walk</code></a> calls a procedure for every entry; deleting the entry being visited is safe.</p>
+<p><code>hash-table-walk</code> calls a procedure for every entry; deleting the entry being visited is safe.</p>
 <h2 id="from-and-to-alists">From and to alists</h2>
 <pre><code class="language-scheme">(define colours (alist-&gt;hash-table '((red . "#f00") (green . "#0f0")) eq?))
 (hash-table-ref colours 'green)              ;; =&gt; "#0f0"

@@ -137,7 +137,7 @@
 
 <div class="lib-preamble tutorial-body">
 <h1 id="srfi-133-vectors">SRFI 133: vectors</h1>
-<p>SRFI 133 is the vector counterpart of SRFI 1. Many of its names (<code>vector-map</code>, <code>vector-fill!</code>, <code>vector-copy</code>, …) are also in <a class="xref" href="scheme-base.html"><code>(scheme base)</code></a>, so import only what you need from it to keep imports unambiguous.</p>
+<p>SRFI 133 is the vector counterpart of SRFI 1. Many of its names (<code>vector-map</code>, <code>vector-fill!</code>, <code>vector-copy</code>, …) are the procedures of <a class="xref" href="scheme-base.html"><code>(scheme base)</code></a>, so importing both libraries is fine; importing only what you need keeps it clear where a name comes from.</p>
 <pre><code class="language-scheme">(import (scheme base)
         (only (srfi 133)
               vector-unfold vector-concatenate vector-append-subvectors

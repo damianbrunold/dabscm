@@ -1,4 +1,5 @@
 (import (scheme base)
+        (scheme inexact)
         (scheme write)
         (srfi 48)
         (scm test))
@@ -70,14 +71,22 @@
   (test-equal "A" (format "~c" #\A))
   (test-equal " " (format "~c" #\space)))
 
-;; ~f fixed-point float
+;; ~F, ~wF, ~w,dF: as number->string writes the number, padded to width w;
+;; with d, d digits after the decimal point
 (test-group "float"
-  (test-equal "3.141590" (format "~f" 3.14159))
-  (test-equal "3.14" (format "~,2f" 3.14159))
-  (test-equal "4" (format "~,0f" 3.7))
-  (test-equal "42.0" (format "~,1f" 42))
+  (test-equal "3.14159" (format "~f" 3.14159))
+  (test-equal "1/3" (format "~F" 1/3))
+  (test-equal "3.14" (format "~1,2f" 3.14159))
+  (test-equal "4." (format "~1,0f" 3.7))
+  (test-equal "42.0" (format "~1,1f" 42))
   (test-equal "   32.00" (format "~8,2f" 32))
-  (test-equal "32.00   " (format "~-8,2f" 32)))
+  (test-equal "  -0.5" (format "~6,1F" -0.5))
+  (test-equal "  +inf.0" (format "~8,2F" +inf.0))
+  (test-equal "     foo" (format "~8,2F" "foo"))
+  (test-equal "0.000+1.949i" (format "~8,3F" (sqrt -3.8)))
+  ;; the width is required (dabscm's (scm io) format accepts ~,2f)
+  (test-error (format "~,2f" 3.14159))
+  (test-error (format "~-8,2f" 32)))
 
 ;; ~y pretty-print
 (test-group "pretty-print"
@@ -99,10 +108,16 @@
   (test-equal "\n" (format "~%"))
   (test-equal "a\nb" (format "a~%b")))
 
-;; ~n newline alias
-(test-group "newline-alias"
-  (test-equal "\n" (format "~n"))
-  (test-equal "a\nb" (format "a~nb")))
+;; directives SRFI 48 does not have are errors (dabscm's (scm io) format
+;; has ~n)
+(test-group "unknown directive"
+  (test-error (format "~n"))
+  (test-error (format "a~qb" 1)))
+
+;; arguments left over are an error, as missing ones
+(test-group "arguments"
+  (test-error (format "~a" 1 2))
+  (test-error (format "~a ~a" 1)))
 
 ;; ~& freshline
 (test-group "freshline"
@@ -132,14 +147,13 @@
   (test-assert (string? (format "~h")))
   (test-assert (> (string-length (format "~h")) 0)))
 
-;; Width and alignment
+;; Widths: only ~wF has one (for numbers and strings); dabscm's (scm io)
+;; format has widths for the other directives
 (test-group "width"
-  (test-equal "   42" (format "~5d" 42))
-  (test-equal "42   " (format "~-5d" 42))
-  (test-equal "  ff" (format "~4x" 255))
-  (test-equal "1010    " (format "~-8b" 10))
-  (test-equal "        hi" (format "~10a" "hi"))
-  (test-equal "hi        " (format "~-10a" "hi")))
+  (test-equal "        hi" (format "~10F" "hi"))
+  (test-equal "   42" (format "~5F" 42))
+  (test-error (format "~5d" 42))
+  (test-error (format "~10a" "hi")))
 
 ;; Mixed directives
 (test-group "mixed"

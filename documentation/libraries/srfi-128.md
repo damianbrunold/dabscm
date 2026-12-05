@@ -124,6 +124,17 @@ Example:
 
 *(no documentation)*
 
+### `comparator-hash`
+
+```
+Syntax: (comparator-hash comparator obj)
+Library: (srfi 128)
+Description: Applies the hash function of comparator to obj and returns the
+  result.
+Example:
+  (= (comparator-hash (make-default-comparator) 'a) (default-hash 'a)) => #t
+```
+
 ### `comparator-hash-function`
 
 *(no documentation)*
@@ -230,7 +241,9 @@ Example:
 Syntax: (make-default-comparator)
 Library: (srfi 128)
 Description: Returns a comparator that handles booleans, characters, strings, symbols,
-numbers, null, pairs, and vectors, with ordering and hashing support.
+numbers, null, pairs, vectors and bytevectors (and types registered with
+comparator-register-default!), with ordering and hashing support. Vectors and
+bytevectors are ordered by length first, then element by element.
 Example:
   (define c (make-default-comparator))
   (=? c 1 1) => #t
@@ -278,7 +291,8 @@ Example:
 Syntax: (make-list-comparator element-comparator type-test empty? head tail)
 Library: (srfi 128)
 Description: Returns a comparator for list-like sequences using the given element
-comparator and sequence access procedures.
+comparator and sequence access procedures, ordered lexicographically. Its type
+test also checks the elements.
 Example:
   (define c (make-list-comparator (make-default-comparator) list? null? car cdr))
   (=? c '(1 2 3) '(1 2 3)) => #t
@@ -290,7 +304,7 @@ Example:
 Syntax: (make-pair-comparator car-comparator cdr-comparator)
 Library: (srfi 128)
 Description: Returns a comparator for pairs that compares car and cdr using
-the given comparators.
+the given comparators. Its type test also checks the car and the cdr.
 Example:
   (define c (make-pair-comparator (make-default-comparator) (make-default-comparator)))
   (=? c '(1 . 2) '(1 . 2)) => #t
@@ -302,7 +316,9 @@ Example:
 Syntax: (make-vector-comparator element-comparator type-test length ref)
 Library: (srfi 128)
 Description: Returns a comparator for vector-like sequences using the given element
-comparator and vector access procedures.
+comparator and vector access procedures. Shorter vectors come first; vectors of
+the same length are ordered element by element. Its type test also checks the
+elements.
 Example:
   (define c (make-vector-comparator (make-default-comparator) vector? vector-length vector-ref))
   (=? c #(1 2 3) #(1 2 3)) => #t
@@ -322,7 +338,7 @@ Example:
 ### `string-ci-hash`
 
 ```
-Syntax: (string-ci-hash obj)
+Syntax: (string-ci-hash obj [arg])
 Library: (srfi 128)
 Description: Returns a case-insensitive hash value for a string.
 Example:
@@ -332,7 +348,7 @@ Example:
 ### `string-hash`
 
 ```
-Syntax: (string-hash obj)
+Syntax: (string-hash obj [arg])
 Library: (srfi 128)
 Description: Returns a hash value for a string.
 Example:

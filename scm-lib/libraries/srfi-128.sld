@@ -13,6 +13,7 @@
           char-hash
           comparator-check-type
           comparator-equality-predicate
+          comparator-hash
           comparator-hash-function
           comparator-hashable?
           comparator-if<=>
@@ -51,6 +52,15 @@
       (hash comparator-hash-function)
       (ordered? comparator-ordered?)
       (hashable? comparator-hashable?))
+
+    (define (comparator-hash comparator obj)
+      "Syntax: (comparator-hash comparator obj)
+Library: (srfi 128)
+Description: Applies the hash function of comparator to obj and returns the
+  result.
+Example:
+  (= (comparator-hash (make-default-comparator) 'a) (default-hash 'a)) => #t"
+      ((comparator-hash-function comparator) obj))
 
     ;; --- Constructor ---
 
@@ -155,8 +165,8 @@ Example:
   (= (number-hash 3.14) (number-hash 3.14)) => #t"
       (exact (floor (abs (real-part obj)))))
 
-    (define (string-hash obj)
-      "Syntax: (string-hash obj)
+    (define (string-hash obj . ignored)
+      "Syntax: (string-hash obj [arg])
 Library: (srfi 128)
 Description: Returns a hash value for a string.
 Example:
@@ -167,8 +177,8 @@ Example:
             (modulo h (hash-bound))
             (loop (+ i 1) (+ (* h 31) (char->integer (string-ref obj i)))))))
 
-    (define (string-ci-hash obj)
-      "Syntax: (string-ci-hash obj)
+    (define (string-ci-hash obj . ignored)
+      "Syntax: (string-ci-hash obj [arg])
 Library: (srfi 128)
 Description: Returns a case-insensitive hash value for a string.
 Example:
@@ -208,7 +218,19 @@ Example:
                      (modulo h (hash-bound))
                      (loop (+ i 1)
                            (+ (* h 31) (default-hash (vector-ref obj i))))))))
-            (else 0)))
+            ((bytevector? obj)
+             (let loop ((i 0) (h 0))
+               (if (= i (bytevector-length obj))
+                   (modulo h (hash-bound))
+                   (loop (+ i 1) (+ (* h 31) (bytevector-u8-ref obj i))))))
+            ;; a type registered with comparator-register-default!: its
+            ;; comparator's hash function
+            (else (let loop ((regs *default-comparator-registry*))
+                    (cond ((null? regs) 0)
+                          ((and (comparator-test-type (car regs) obj)
+                                (comparator-hashable? (car regs)))
+                           ((comparator-hash-function (car regs)) obj))
+                          (else (loop (cdr regs))))))))
 
     ;; --- Standard comparators ---
 
@@ -264,6 +286,7 @@ Example:
           (null? obj)
           (pair? obj)
           (vector? obj)
+          (bytevector? obj)
           (let loop ((regs *default-comparator-registry*))
             (if (null? regs)
                 #f
@@ -280,7 +303,8 @@ Example:
             ((symbol? obj) 5)
             ((pair? obj) 6)
             ((vector? obj) 7)
-            (else 8)))
+            ((bytevector? obj) 8)
+            (else 9)))
 
     (define (default-comparator-equality a b)
       (cond ((and (boolean? a) (boolean? b)) (eq? a b))
@@ -315,7 +339,14 @@ Example:
               (else (cond ((null? a) #f)
                           ((boolean? a) (and (not a) b))
                           ((char? a) (char<? a b))
-                          ((number? a) (< a b))
+                          ;; complex numbers: by the real parts, then by
+                          ;; the imaginary parts (SRFI 128)
+                          ((number? a)
+                           (if (and (real? a) (real? b))
+                               (< a b)
+                               (or (< (real-part a) (real-part b))
+                                   (and (= (real-part a) (real-part b))
+                                        (< (imag-part a) (imag-part b))))))
                           ((string? a) (string<? a b))
                           ((symbol? a)
                            (string<? (symbol->string a) (symbol->string b)))
@@ -329,22 +360,14 @@ Example:
                                  (else (default-comparator-ordering
                                         (cdr a)
                                         (cdr b)))))
+                          ;; as make-vector-comparator: shorter first,
+                          ;; then element by element
                           ((vector? a)
-                           (let ((la (vector-length a))
-                                 (lb (vector-length b)))
-                             (let loop ((i 0))
-                               (cond ((and (= i la) (= i lb)) #f)
-                                     ((= i la) #t)
-                                     ((= i lb) #f)
-                                     ((default-comparator-ordering
-                                       (vector-ref a i)
-                                       (vector-ref b i))
-                                      #t)
-                                     ((default-comparator-ordering
-                                       (vector-ref b i)
-                                       (vector-ref a i))
-                                      #f)
-                                     (else (loop (+ i 1)))))))
+                           (sequence<? default-comparator-ordering
+                                       vector-length vector-ref a b))
+                          ((bytevector? a)
+                           (sequence<? < bytevector-length bytevector-u8-ref a
+                                       b))
                           (else (let loop
                                     ((regs *default-comparator-registry*))
                                   (if (null? regs)
@@ -360,11 +383,26 @@ Example:
                                         b)
                                        (loop (cdr regs)))))))))))
 
+    ;; The ordering of make-vector-comparator: by length, then by the first
+    ;; elements that differ
+    (define (sequence<? less? length ref a b)
+      (let ((la (length a))
+            (lb (length b)))
+        (cond ((< la lb) #t)
+              ((> la lb) #f)
+              (else (let loop ((i 0))
+                      (cond ((= i la) #f)
+                            ((less? (ref a i) (ref b i)) #t)
+                            ((less? (ref b i) (ref a i)) #f)
+                            (else (loop (+ i 1)))))))))
+
     (define (make-default-comparator)
       "Syntax: (make-default-comparator)
 Library: (srfi 128)
 Description: Returns a comparator that handles booleans, characters, strings, symbols,
-numbers, null, pairs, and vectors, with ordering and hashing support.
+numbers, null, pairs, vectors and bytevectors (and types registered with
+comparator-register-default!), with ordering and hashing support. Vectors and
+bytevectors are ordered by length first, then element by element.
 Example:
   (define c (make-default-comparator))
   (=? c 1 1) => #t
@@ -382,11 +420,14 @@ Example:
       "Syntax: (make-pair-comparator car-comparator cdr-comparator)
 Library: (srfi 128)
 Description: Returns a comparator for pairs that compares car and cdr using
-the given comparators.
+the given comparators. Its type test also checks the car and the cdr.
 Example:
   (define c (make-pair-comparator (make-default-comparator) (make-default-comparator)))
   (=? c '(1 . 2) '(1 . 2)) => #t"
-      (make-comparator pair?
+      (make-comparator (lambda (x)
+                         (and (pair? x)
+                              (comparator-test-type car-comparator (car x))
+                              (comparator-test-type cdr-comparator (cdr x))))
                        (lambda (a b)
                          (and ((comparator-equality-predicate car-comparator)
                                (car a)
@@ -433,11 +474,19 @@ Example:
       "Syntax: (make-list-comparator element-comparator type-test empty? head tail)
 Library: (srfi 128)
 Description: Returns a comparator for list-like sequences using the given element
-comparator and sequence access procedures.
+comparator and sequence access procedures, ordered lexicographically. Its type
+test also checks the elements.
 Example:
   (define c (make-list-comparator (make-default-comparator) list? null? car cdr))
   (=? c '(1 2 3) '(1 2 3)) => #t"
-      (make-comparator type-test
+      (make-comparator (lambda (x)
+                         (and (type-test x)
+                              (let loop ((x x))
+                                (or (empty? x)
+                                    (and
+                                     (comparator-test-type element-comparator
+                                                           (head x))
+                                     (loop (tail x)))))))
                        (lambda (a b)
                          (let loop ((a a) (b b))
                            (cond ((and (empty? a) (empty? b)) #t)
@@ -483,11 +532,20 @@ Example:
       "Syntax: (make-vector-comparator element-comparator type-test length ref)
 Library: (srfi 128)
 Description: Returns a comparator for vector-like sequences using the given element
-comparator and vector access procedures.
+comparator and vector access procedures. Shorter vectors come first; vectors of
+the same length are ordered element by element. Its type test also checks the
+elements.
 Example:
   (define c (make-vector-comparator (make-default-comparator) vector? vector-length vector-ref))
   (=? c #(1 2 3) #(1 2 3)) => #t"
-      (make-comparator type-test
+      (make-comparator (lambda (x)
+                         (and (type-test x)
+                              (let loop ((i 0))
+                                (or (= i (length x))
+                                    (and
+                                     (comparator-test-type element-comparator
+                                                           (ref x i))
+                                     (loop (+ i 1)))))))
                        (lambda (a b)
                          (and (= (length a) (length b))
                               (let loop ((i 0))
@@ -500,23 +558,13 @@ Example:
                                      (loop (+ i 1)))))))
                        (if (comparator-ordered? element-comparator)
                            (lambda (a b)
-                             (let ((la (length a))
-                                   (lb (length b)))
-                               (let loop ((i 0))
-                                 (cond ((and (= i la) (= i lb)) #f)
-                                       ((= i la) #t)
-                                       ((= i lb) #f)
-                                       (((comparator-ordering-predicate
-                                          element-comparator)
-                                         (ref a i)
-                                         (ref b i))
-                                        #t)
-                                       (((comparator-ordering-predicate
-                                          element-comparator)
-                                         (ref b i)
-                                         (ref a i))
-                                        #f)
-                                       (else (loop (+ i 1)))))))
+                             (sequence<?
+                              (comparator-ordering-predicate
+                               element-comparator)
+                              length
+                              ref
+                              a
+                              b))
                            #f)
                        (if (comparator-hashable? element-comparator)
                            (lambda (x)

@@ -100,30 +100,6 @@ Example:
                   (vector-set! v i value)
                   (loop (- i 1) new-seeds)))))))
 
-    ;; Override vector-copy to support optional fill argument
-    (define (vector-copy v . args)
-      "Syntax: (vector-copy vec)
-       (vector-copy vec start)
-       (vector-copy vec start end)
-       (vector-copy vec start end fill)
-Library: (srfi 133)
-Description: Returns a newly allocated copy of the elements of vec between
-  start and end. If end is greater than the length of vec, the additional
-  elements are set to fill.
-Example:
-  (vector-copy '#(a b c d e) 1 3) => #(b c)
-  (vector-copy '#(a b c) 0 5 'x) => #(a b c x x)"
-      (let* ((start (if (null? args) 0 (car args)))
-             (rest1 (if (null? args) '() (cdr args)))
-             (end (if (null? rest1) (vector-length v) (car rest1)))
-             (rest2 (if (null? rest1) '() (cdr rest1)))
-             (fill (if (null? rest2) #f (car rest2)))
-             (len (- end start))
-             (result (make-vector len fill)))
-        (let ((copy-end (min end (vector-length v))))
-          (do ((i start (+ i 1))) ((= i copy-end) result)
-            (vector-set! result (- i start) (vector-ref v i))))))
-
     (define (vector-reverse-copy v . args)
       "Syntax: (vector-reverse-copy vec)
        (vector-reverse-copy vec start)
@@ -413,22 +389,6 @@ Example:
       (let ((tmp (vector-ref v i)))
         (vector-set! v i (vector-ref v j))
         (vector-set! v j tmp)))
-
-    ;; Override vector-fill! to support optional start/end
-    (define (vector-fill! v x . args)
-      "Syntax: (vector-fill! vec fill)
-       (vector-fill! vec fill start)
-       (vector-fill! vec fill start end)
-Library: (srfi 133)
-Description: Stores fill in every element of vec between start (inclusive,
-  default 0) and end (exclusive, default length).
-Example:
-  (let ((v (vector 1 2 3 4 5)))
-    (vector-fill! v 0 1 4)
-    v) => #(1 0 0 0 5)"
-      (call-with-values (lambda () (%start-end v args))
-        (lambda (start end)
-          (do ((i start (+ i 1))) ((= i end)) (vector-set! v i x)))))
 
     (define (vector-reverse! v . args)
       "Syntax: (vector-reverse! vec)

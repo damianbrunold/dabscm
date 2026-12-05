@@ -388,12 +388,12 @@ Example:
 Syntax: (gstate-filter proc seed gen)
 Library: (srfi 158)
 Description: Returns a generator that filters values from gen using stateful
-  predicate proc. proc takes the current seed and a value, and returns two
-  values: the new seed and a boolean. If the boolean is true, the value is
-  yielded; otherwise it is skipped.
+  predicate proc. proc takes a value and the current state (seed at first),
+  and returns two values: a boolean and the new state. If the boolean is
+  true, the value is yielded; otherwise it is skipped.
 Example:
   (generator->list (gstate-filter
-    (lambda (s v) (values (+ s 1) (even? s)))
+    (lambda (v s) (values (even? s) (+ s 1)))
     0 (generator 'a 'b 'c 'd 'e))) => (a c e)
 ```
 

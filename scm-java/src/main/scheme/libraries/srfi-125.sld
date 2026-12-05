@@ -11,6 +11,7 @@
    ;; Predicates
    hash-table-contains?
    hash-table-empty?
+   hash-table-exists?
    hash-table-mutable?
    hash-table=?
    hash-table?
@@ -39,6 +40,7 @@
    hash-table-map!
    hash-table-map->list
    hash-table-prune!
+   hash-table-walk
    ;; Copying and conversion
    hash-table->alist
    hash-table-copy
@@ -46,12 +48,18 @@
    ;; Hash tables as sets
    hash-table-difference!
    hash-table-intersection!
+   hash-table-merge!
    hash-table-union!
    hash-table-xor!
    ;; Comparator access
    hash-table-comparator
    hash-table-equivalence-function
-   hash-table-hash-function)
+   hash-table-hash-function
+   ;; Hash functions (deprecated, as in SRFI 69)
+   hash
+   hash-by-identity
+   string-ci-hash
+   string-hash)
   (begin
 
     ;; --- Primitives ---
@@ -73,7 +81,7 @@
     (define %get-comparator (%primitive "%hash-table-comparator"))
     (define %primitive-name (%primitive "%primitive-name"))
 
-    (define (hash-table-set! ht key value . more)
+    (define (hash-table-set! ht . args)
       "Syntax: (hash-table-set! ht key value ...)
 Library: (srfi 125)
 Description: Associates each key with the value after it in ht, replacing
@@ -82,11 +90,12 @@ Example:
   (define ht (make-hash-table (make-default-comparator)))
   (hash-table-set! ht 'a 1 'b 2)
   (hash-table-ref ht 'b) => 2"
-      (%hash-table-set! ht key value)
-      (unless (null? more)
-        (if (null? (cdr more))
-            (error "hash-table-set!: a key without a value" (car more))
-            (apply hash-table-set! ht more))))
+      (let loop ((args args))
+        (unless (null? args)
+          (when (null? (cdr args))
+            (error "hash-table-set!: a key without a value" (car args)))
+          (%hash-table-set! ht (car args) (cadr args))
+          (loop (cddr args)))))
 
     (define (hash-table-delete! ht . keys)
       "Syntax: (hash-table-delete! ht key ...)
@@ -142,13 +151,15 @@ Example:
               ((is? equal? 'equal?) 'equal)
               ((is? eqv? 'eqv?) 'eqv)
               ((is? eq? 'eq?) 'eq)
+              ;; symbols are the same exactly when they are eq?
+              ((is? symbol=? 'symbol=?) 'eq)
               ((is? string=? 'string=?) 'equal)
               ((is? string-ci=? 'string-ci=?) 'string-ci)
               ((is? char=? 'char=?) 'eqv)
               ((is? char-ci=? 'char-ci=?) 'char-ci)
               ((is? = '=) 'numeric)
               (else
-               (error "make-hash-table: unsupported comparator equality (use the default comparator or equal?, eqv?, eq?, string=?, string-ci=?, char=?, char-ci=? or =)"
+               (error "make-hash-table: unsupported comparator equality (use the default comparator or equal?, eqv?, eq?, symbol=?, string=?, string-ci=?, char=?, char-ci=? or =)"
                       e)))))
 
     (define (hash-table comparator . args)
@@ -170,11 +181,12 @@ Example:
                 (hash-table-set! ht (car args) (cadr args))
                 (loop (cddr args)))))))
 
-    (define (hash-table-unfold stop? mapper successor seed comparator)
-      "Syntax: (hash-table-unfold stop? mapper successor seed comparator)
+    (define (hash-table-unfold stop? mapper successor seed comparator . args)
+      "Syntax: (hash-table-unfold stop? mapper successor seed comparator arg ...)
 Library: (srfi 125)
 Description: Creates a hash table by repeatedly applying mapper to the seed
 to get key-value pairs, and successor to advance the seed, until stop? returns #t.
+The args are passed to make-hash-table with comparator.
 Example:
   (define ht (hash-table-unfold (lambda (s) (> s 3))
                                 (lambda (s) (values s (* s 10)))
@@ -182,7 +194,7 @@ Example:
                                 1
                                 (make-default-comparator)))
   (hash-table-ref ht 1) => 10"
-      (let ((ht (make-hash-table comparator)))
+      (let ((ht (apply make-hash-table comparator args)))
         (let loop ((seed seed))
           (if (stop? seed)
               ht
@@ -217,6 +229,49 @@ Example:
   (hash-table-contains? ht 'a) => #t
   (hash-table-contains? ht 'b) => #f"
       (%hash-table-exists? ht key))
+
+    (define (hash-table-exists? ht key)
+      "Syntax: (hash-table-exists? ht key)
+Library: (srfi 125)
+Description: The deprecated SRFI 69 name of hash-table-contains?.
+Example:
+  (hash-table-exists? (hash-table (make-default-comparator) 'a 1) 'a) => #t"
+      (%hash-table-exists? ht key))
+
+    (define (hash-table-walk ht proc)
+      "Syntax: (hash-table-walk ht proc)
+Library: (srfi 125)
+Description: The deprecated SRFI 69 form of hash-table-for-each, with the
+arguments in the other order.
+Example:
+  (hash-table-walk ht (lambda (k v) (display k)))"
+      (hash-table-for-each proc ht))
+
+    (define (hash-table-merge! ht1 ht2)
+      "Syntax: (hash-table-merge! ht1 ht2)
+Library: (srfi 125)
+Description: The deprecated SRFI 69 name of hash-table-union!.
+Example:
+  (hash-table-merge! ht1 ht2)"
+      (hash-table-union! ht1 ht2))
+
+    (define (hash obj . ignored)
+      "Syntax: (hash obj [arg])
+Library: (srfi 125)
+Description: Deprecated: SRFI 128's default-hash, accepting and ignoring a
+second argument (SRFI 69's bound).
+Example:
+  (= (hash '(1 2)) (hash (list 1 2))) => #t"
+      (default-hash obj))
+
+    (define (hash-by-identity obj . ignored)
+      "Syntax: (hash-by-identity obj [arg])
+Library: (srfi 125)
+Description: Deprecated: SRFI 128's default-hash, accepting and ignoring a
+second argument.
+Example:
+  (exact-integer? (hash-by-identity 'a)) => #t"
+      (default-hash obj))
 
     (define (hash-table-empty? ht)
       "Syntax: (hash-table-empty? ht)
@@ -443,14 +498,21 @@ Example:
       (map (lambda (pair) (proc (car pair) (cdr pair)))
            (hash-table->alist ht)))
 
-    (define (hash-table-fold proc init ht)
+    (define (hash-table-fold a b c)
       "Syntax: (hash-table-fold proc init ht)
+       (hash-table-fold ht proc init)
 Library: (srfi 125)
 Description: Folds proc over all key-value associations in ht, starting from init.
-Note: SRFI-125 argument order is (proc init ht), unlike SRFI-69's (ht proc init).
+The second form, SRFI 69's argument order, is deprecated.
 Example:
   (define ht (hash-table (make-default-comparator) 'a 1 'b 2))
   (hash-table-fold (lambda (k v acc) (+ v acc)) 0 ht) => 3"
+      (let-values
+          (((proc init ht)
+            (if (hash-table? a) (values b c a) (values a b c))))
+        (fold-associations proc init ht)))
+
+    (define (fold-associations proc init ht)
       (let loop ((alist (hash-table->alist ht))
                  (acc init))
         (if (null? alist)

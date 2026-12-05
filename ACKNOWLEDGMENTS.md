@@ -143,6 +143,32 @@ The SRFI's own test suite for test runners, groups, skips and expected
 failures, run against `(srfi 64)` unchanged except for the imports and test
 8.3.1 (see the file).
 
+### SRFI Reference Test Suites
+
+- **Files:** `scm-tests/tests/tests_srfi_N_reference.scm` for SRFI 14, 19,
+  26, 27, 48, 125, 128, 132, 133, 151, 158 and 194
+- **Source:** the test files of the SRFI repositories,
+  <https://github.com/scheme-requests-for-implementation/srfi-N>
+- **Authors:** Olin Shivers (14, 132), Neodesic Corporation (19), Sebastian
+  Egner (26, 27), Hamayama and Kenneth A Dickey (48), William D Clinger (125,
+  132), John Cowan (128, 133, 151, 158, 194), Taylor Campbell (133), Shiro
+  Kawai and Thomas Gilray (158), Arvydas Silanskas, Linas Vepstas and
+  Bradley J Lucier (194)
+- **License:** MIT (each file reproduces its notice)
+
+Each file says how it was adapted: the original framework replaced by
+SRFI 64, and what was left out or is expected to fail, and why.
+
+### SRFI-48 (Intermediate Format Strings)
+
+- **File:** `scm-lib/libraries/srfi-48.sld`
+- **Authors:** Kenneth A Dickey (reference implementation), Hamayama
+  (corrections of 2017)
+- **License:** MIT
+
+`format` follows the reference implementation, with ~Y passed to dabscm's
+pretty printer.
+
 ### SRFI-1 (List Library)
 
 - **File:** `scm-lib/libraries/srfi-1.sld`
@@ -187,8 +213,8 @@ generators. Some tests are adapted from its test suite.
 
 ## SRFI Implementations
 
-The following 25 SRFIs are implemented: 1, 2, 8, 9, 13, 14, 18, 19, 26, 27,
-28, 39, 64, 69, 95, 98, 111, 125, 128, 132, 133, 151, 158, 194, 271.
+The following 26 SRFIs are implemented: 1, 2, 8, 9, 13, 14, 18, 19, 26, 27,
+28, 39, 48, 64, 69, 95, 98, 111, 125, 128, 132, 133, 151, 158, 194, 271.
 
 Except for SRFI-1, SRFI-9, SRFI-13, SRFI-26, SRFI-27, SRFI-194, and the
 SRFI-11 `let-values` noted above, these are original implementations written for this project, not

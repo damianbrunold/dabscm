@@ -185,7 +185,7 @@
 (test-group "gstate-filter"
   (test-equal '(a c e)
               (generator->list (gstate-filter
-                                (lambda (s v) (values (+ s 1) (even? s)))
+                                (lambda (v s) (values (even? s) (+ s 1)))
                                 0
                                 (generator 'a 'b 'c 'd 'e)))))
 
