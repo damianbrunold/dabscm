@@ -121,11 +121,15 @@ ISO 8601 week number calculations, and date formatting directives.
 ### Chibi-Scheme R7RS Test Suite
 
 - **File:** `scm-tests/tests/tests_chibi_r7rs_tests.scm`
+- **Source:** `tests/r7rs-tests.scm` of <https://github.com/ashinn/chibi-scheme>,
+  in step with upstream commit 0c842ff2d3 (2026-11-17)
 - **Author:** Alex Shinn
-- **License:** BSD
+- **License:** BSD 3-clause (reproduced at the top of the file)
 
 The R7RS conformance test suite is adapted from the Chibi-Scheme project by
-Alex Shinn, which is distributed under a BSD license.
+Alex Shinn: `test` became `test-equal`, floating-point results use
+`test-approximate`. Tests that dabscm answers differently on purpose carry a
+comment.
 
 ### SRFI-1 (List Library)
 

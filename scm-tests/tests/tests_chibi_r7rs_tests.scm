@@ -1,4 +1,32 @@
 ;; -*- coding: utf-8 -*-
+;;
+;; Adapted from tests/r7rs-tests.scm of Chibi-Scheme
+;; (https://github.com/ashinn/chibi-scheme):
+;;
+;; Copyright (c) 2009-2021 Alex Shinn
+;; All rights reserved.
+;;
+;; Redistribution and use in source and binary forms, with or without
+;; modification, are permitted provided that the following conditions
+;; are met:
+;; 1. Redistributions of source code must retain the above copyright
+;;    notice, this list of conditions and the following disclaimer.
+;; 2. Redistributions in binary form must reproduce the above copyright
+;;    notice, this list of conditions and the following disclaimer in the
+;;    documentation and/or other materials provided with the distribution.
+;; 3. The name of the author may not be used to endorse or promote products
+;;    derived from this software without specific prior written permission.
+;;
+;; THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+;; IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+;; OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+;; IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+;; INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+;; NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+;; DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+;; THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+;; (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+;; THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 (import (scheme base)
         (scheme case-lambda)
@@ -557,6 +585,13 @@
          (interaction-environment))))
 |#
 
+(test-equal '(#f #f #t #t)
+      (let-syntax
+          ((m (syntax-rules (b)
+                ((_ b ...) #t)
+                ((_ . r) #f))))
+        (list (m c) (m b (c)) (m b b) (m))))
+
 (test-end)
 
 (test-begin "5 Program structure")
@@ -716,7 +751,12 @@
 
 (test-equal #t (nan? +nan.0))
 (test-equal #f (nan? 32))
-;; (test-equal #t (nan? +nan.0+5.0i))
+(test-equal #t (nan? +nan.0+5.0i))
+(test-equal #t (nan? 1.0+nan.0i))
+(test-equal #t (nan? +nan.0i))
+(test-equal #t (nan? +nan.0+nan.0i))
+(test-equal #t (nan? +nan.0+inf.0i))
+(test-equal #t (nan? +inf.0+nan.0i))
 (test-equal #f (nan? 1+2i))
 
 (test-equal #t (= 1 1.0 1.0+0.0i))
@@ -832,6 +872,12 @@
 (test-equal 4611686018427387904 (quotient -4611686018427387904 -1))
 (test-equal 0 (remainder -4611686018427387904 -1))
 
+(test-equal -620212773/1073741824 (exact -0.5776181565597653))
+(test-equal 1073741824 (denominator (exact -0.5776181565597653)))
+(test-equal -1/4611686018427387904 (exact (/ -1.0 4611686018427387904.0)))
+(test-equal 4611686018427387904
+            (denominator (exact (/ -1.0 4611686018427387904.0))))
+
 (test-equal 7 (abs -7))
 (test-equal 7 (abs 7))
 
@@ -945,6 +991,8 @@
 (test-equal 0 (expt 0 1))
 (test-equal 1.0 (expt 0.0 0))
 (test-equal 0.0 (expt 0 1.0))
+(test-equal 1/1024 (expt 2 -10))
+(test-equal 1/1180591620717411303424 (expt 2 -70))
 
 (test-equal 1+2i (make-rectangular 1 2))
 
@@ -2135,6 +2183,7 @@
 (test-equal '(1 2 3 4 5) (read (open-input-string "(1 . (2 3 4 . (5)))")))
 (test-equal '1 (cadr (read (open-input-string "#0=(1 . #0#)"))))
 (test-equal '(1 2 3) (cadr (read (open-input-string "(#0=(1 2 3) #0#)"))))
+(test-error (read (open-input-string "#7=#23=#200#")))
 
 (test-equal '(quote (1 2)) (read (open-input-string "'(1 2)")))
 (test-equal '(quote (1 (unquote 2))) (read (open-input-string "'(1 ,2)")))
@@ -2470,6 +2519,10 @@
                      (make-rectangular 1.0 1.0)
                      "1.0+1.0i"
                      "1.+1.i")
+;; chibi expects #f here (its reader took "3e1" for a decimal exponent and
+;; now refuses the inexact denominator); in R7RS's radix-16 grammar "e" is
+;; a digit, so the denominator is #x3e1 = 993
+(test-equal 4611686018427387905/993 (string->number "#x4000000000000001/3e1"))
 
 (define-syntax test-precision
   (syntax-rules ()
