@@ -149,4 +149,24 @@
                 (call-with-process-lines '("yes")
                   (lambda (l) (error "enough"))))))
 
+;; threads after processes with pipes: natively, the collection that frees
+;; ended threads (after 8 of them) closed the unreachable pipe ports with a
+;; flush, a blocking call waiting for the stopped world, and the program froze
+(unless windows?
+  (test-equal 12
+              (let loop ((i 0))
+                (if (= i 12)
+                    i
+                    (let* ((h (start-program '("sh" "-c" "echo hi")
+                                             '((stdin pipe) (stdout pipe))))
+                           (th (make-thread
+                                (lambda ()
+                                  (let read ()
+                                    (unless (eof-object? (read-char (process-stdout h)))
+                                      (read)))))))
+                      (thread-start! th)
+                      (thread-join! th)
+                      (process-wait h)
+                      (loop (+ i 1)))))))
+
 (test-end "scm process pipes")

@@ -288,6 +288,7 @@ pub const Port = struct {
 
     fn writeRaw(p: *Port, bytes: []const u8) void {
         const f = p.file orelse return;
+        if (bytes.len == 0) return;
         if (p.pipe) {
             os.blockingBegin();
             defer os.blockingEnd();
@@ -656,7 +657,13 @@ pub fn sweep(major: bool) void {
             p.open = false;
             c.release();
             p.conn = null;
-        } else p.close();
+        } else {
+            // a pipe to a process, likewise: no flush (its write is a
+            // blocking call, which waits for the world this collection
+            // holds: the program froze)
+            if (p.pipe) p.out.clearRetainingCapacity();
+            p.close();
+        }
         if (p.kind == .file_out) {
             file_ports_lock.lockUncancelable(os.io);
             defer file_ports_lock.unlock(os.io);
