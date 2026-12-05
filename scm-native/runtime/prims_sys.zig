@@ -1161,13 +1161,15 @@ fn terminalRaw(t: *Thread) Err!Word {
 }
 pub const @"%terminal-raw!" = WN("terminal-raw!", terminalRaw, 1, 2);
 
-const interrupt_modes = [_][]const u8{ "default", "ignore", "record" };
+const interrupt_modes = [_][]const u8{ "default", "ignore", "record", "raise" };
 
 /// (set-interrupt-handler! mode): what Ctrl+C does: 'default, 'ignore,
-/// 'record (take-interrupt! tells); the mode before
+/// 'record (take-interrupt! tells), 'raise (an error "interrupted" in this
+/// thread); the mode before
 fn setInterruptHandler(t: *Thread) Err!Word {
     const m = arg(t, 0);
     for (interrupt_modes, 0..) |name, i| if (m == data.intern(name)) {
+        rt.setInterruptTarget(if (i == 3) t else null);
         const before = os.setInterruptMode(@intCast(i));
         return data.intern(interrupt_modes[before]);
     };

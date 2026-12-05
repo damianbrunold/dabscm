@@ -114,9 +114,18 @@
             (else
              (let ((e (if (member name '((user main) (user program)))
                           (named-module-environment repl-libraries name)
-                          (environment name))))
+                          (library-environment name))))
                (set! named-environments (cons (cons name e) named-environments))
                e))))
+
+    ;; eval with a library's name: in the library itself, its definitions
+    ;; that it does not export too, as on the JVM (Geiser evaluates the forms
+    ;; of an .sld file there); the environment of the import set when there
+    ;; is no such library
+    (define (library-environment name)
+      (let ((e (environment name)))
+        (cond ((find-module-named name) => make-eval-environment)
+              (else e))))
 
     ;; (module-search-path!) at run time: the directories eval looks in
     ;; first for libraries, as on the JVM (a script that sets it and then

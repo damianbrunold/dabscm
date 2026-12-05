@@ -191,7 +191,7 @@ Description: Returns a vector with one Douglas-Peucker removal threshold per
   last) is first split at the point farthest from its start, which is kept
   like an end, so a ring never collapses to a line.
 Example:
-  (path-dp-thresholds #(0 0 1 1 2 0)) => #(-1 1 -1)
+  (path-dp-thresholds #(0 0 1 1 2 0)) => #(-1 1.0 -1)
 ```
 
 ### `path-simplify`

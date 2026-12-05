@@ -880,8 +880,40 @@ fn nurseryRoom(t: *Thread) usize {
 /// A safepoint at a procedure entry (abi.Thread.attention)
 pub fn attention(t: *Thread) ?Code {
     gc(t, 0);
+    // set-interrupt-handler! 'raise: Ctrl+C raises an error here
+    if (t == @atomicLoad(?*Thread, &interrupt_target, .monotonic) and os.raise_pending.swap(false, .monotonic)) {
+        @atomicStore(u8, &t.terminate_requested, 0, .monotonic);
+        if (stress == null) t.hlimit = nurseryEnd(t.heap[0..t.heap_len]);
+        return fail(t, "interrupted", &.{});
+    }
     if (@atomicLoad(u8, &t.terminate_requested, .monotonic) != 0) return &terminatedCode;
     return null;
+}
+
+/// A collection or a stop reset the thread's requests: a pending interrupt
+/// keeps asking for attention (else an allocation's collection took the
+/// request, and a loop of calls never saw the interrupt)
+fn keepInterrupt(t: *Thread) void {
+    if (t == @atomicLoad(?*Thread, &interrupt_target, .monotonic) and os.raise_pending.load(.monotonic))
+        @atomicStore(u8, &t.gc_requested, 1, .monotonic);
+}
+
+/// The thread that set-interrupt-handler! 'raise interrupts (or null)
+var interrupt_target: ?*Thread = null;
+
+pub fn setInterruptTarget(t: ?*Thread) void {
+    @atomicStore(?*Thread, &interrupt_target, t, .monotonic);
+    os.on_raise = &wakeForInterrupt;
+}
+
+/// From the signal handler: the target stops at its next safepoint, as
+/// thread-terminate! makes it (procedure entries and loop heads), where
+/// attention raises the error
+fn wakeForInterrupt() void {
+    const t = @atomicLoad(?*Thread, &interrupt_target, .monotonic) orelse return;
+    @atomicStore(u8, &t.terminate_requested, 1, .monotonic);
+    @atomicStore(u8, &t.gc_requested, 1, .monotonic);
+    @atomicStore([*]Word, &t.hlimit, t.heap, .monotonic);
 }
 
 /// thread-terminate!: the thread ends here (prims_thread.zig takes it from the
@@ -899,6 +931,7 @@ fn gc(t: *Thread, need: usize) void {
         while (stopping) waitWorld();
         stopped -= 1;
         if (t.gc_requested == 0 and nurseryRoom(t) >= need) {
+            keepInterrupt(t);
             unlockWorld();
             return;
         }
@@ -906,6 +939,7 @@ fn gc(t: *Thread, need: usize) void {
     if (@atomicLoad(u8, &t.terminate_requested, .monotonic) != 0 and need == 0) {
         // the thread is to end: no collection needed
         @atomicStore(u8, &t.gc_requested, 0, .monotonic);
+        keepInterrupt(t);
         unlockWorld();
         return;
     }
@@ -916,6 +950,7 @@ fn gc(t: *Thread, need: usize) void {
     };
     while (stopped < threads.items.len - 1) waitWorld();
     collect(t, need);
+    keepInterrupt(t);
     stopping = false;
     wakeWorld();
     unlockWorld();
@@ -943,6 +978,7 @@ fn collect(t: *Thread, need: usize) void {
         }
         resetNursery(o);
         o.gc_requested = 0;
+        keepInterrupt(o);
         threads.items[kept] = o;
         kept += 1;
     }

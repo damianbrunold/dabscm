@@ -782,6 +782,7 @@ public class VM
                 case Opcode.CALLJ: {
                     if (thread?.terminated == true)
                         throw new SchemeError("thread terminated");
+                    if (PrimitiveInterrupt.raisePending) PrimitiveInterrupt.Check(thread);
                     int argcount = instruction.i1;
                     if (argcount == -1)
                     {
@@ -843,6 +844,7 @@ public class VM
                 case Opcode.CALLS: {
                     if (thread?.terminated == true)
                         throw new SchemeError("thread terminated");
+                    if (PrimitiveInterrupt.raisePending) PrimitiveInterrupt.Check(thread);
                     int argcount = instruction.i1;
                     object f = stack[--sp];
                     if (f is Lambda lam)
@@ -1023,6 +1025,7 @@ public class VM
                 case Opcode.LOOP: {
                     if (thread?.terminated == true)
                         throw new SchemeError("thread terminated");
+                    if (PrimitiveInterrupt.raisePending) PrimitiveInterrupt.Check(thread);
                     object[] parent = (object[])env;
                     for (int i = instruction.i2; i > 0; i--) parent = (object[])parent[0];
                     int n = instruction.i1;

@@ -497,6 +497,7 @@ fn onInterrupt(kind: DWORD) callconv(.winapi) BOOL {
     const m = interrupt_mode.load(.monotonic);
     if (m == 0) return 0; // the next handler: the shutdown handler or the default (exit)
     if (m == 2) interrupted.store(true, .monotonic);
+    if (m == 3) @import("os.zig").raiseFromSignal();
     return 1;
 }
 

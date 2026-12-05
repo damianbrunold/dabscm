@@ -138,6 +138,7 @@ public static class Rt
     public static void CheckTerm(VM vm)
     {
         if (vm.thread?.terminated == true) throw new SchemeError("thread terminated");
+        if (PrimitiveInterrupt.raisePending) PrimitiveInterrupt.Check(vm.thread);
     }
 
     public static object NotAProcedure(object f, Instruction ins)

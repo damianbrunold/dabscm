@@ -1480,20 +1480,34 @@ pub fn shutdownSignal() i64 {
 
 // --- set-interrupt-handler! ----------------------------------------------------------
 
-/// 0 default, 1 ignore, 2 record
+/// 0 default, 1 ignore, 2 record, 3 raise
 var interrupt_mode: std.atomic.Value(u8) = .init(0);
+/// 'raise: an interrupt is pending for the thread that set the mode, which
+/// on_raise (rt.zig) asks to stop at its next safepoint
+pub var raise_pending: std.atomic.Value(bool) = .init(false);
+pub var on_raise: ?*const fn () void = null;
+
+/// The signal handler's part of 'raise (async-signal-safe: atomics only)
+pub fn raiseFromSignal() void {
+    raise_pending.store(true, .monotonic);
+    if (on_raise) |f| f();
+}
 var interrupted: std.atomic.Value(bool) = .init(false);
 var interrupt_saved: ?std.posix.Sigaction = null;
 
 fn onInterrupt(_: std.posix.SIG) callconv(.c) void {
     // a handler, not SIG_IGN: children get the default action back at exec
-    if (interrupt_mode.load(.monotonic) == 2) interrupted.store(true, .monotonic);
+    const m = interrupt_mode.load(.monotonic);
+    if (m == 2) interrupted.store(true, .monotonic);
+    if (m == 3) raiseFromSignal();
 }
 
 /// What SIGINT (Ctrl+C, Ctrl+Break on Windows) does: 0 the default (the
 /// program ends, or the handler installed before, such as the shutdown
-/// signal's), 1 nothing, 2 it is recorded for takeInterrupt; the mode before
+/// signal's), 1 nothing, 2 it is recorded for takeInterrupt, 3 an error is
+/// raised (on_raise); the mode before
 pub fn setInterruptMode(mode: u8) u8 {
+    raise_pending.store(false, .monotonic);
     const before = interrupt_mode.swap(mode, .monotonic);
     if (is_windows) {
         w32.interrupt_mode.store(mode, .monotonic);

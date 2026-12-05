@@ -9,7 +9,12 @@ namespace scheme;
 // Child processes are not affected.
 public class PrimitiveInterrupt : Primitive
 {
-    private static readonly string[] Modes = { "default", "ignore", "record" };
+    private static readonly string[] Modes = { "default", "ignore", "record", "raise" };
+    // 'raise: an interrupt raises an error in this thread (the one that set
+    // the mode) at its next call or loop iteration (Check)
+    // the SRFI 18 thread that set 'raise (null: the program's own thread)
+    private static volatile SchemeThread? raiseTarget;
+    public static volatile bool raisePending = false;
     private static volatile int mode = 0;
     private static int interrupted = 0;
     private static bool installed = false;
@@ -39,7 +44,9 @@ public class PrimitiveInterrupt : Primitive
             "Library: (scm system)\n" +
             "Description: Sets what an interrupt (Ctrl+C, SIGINT; Ctrl+Break on Windows) does:\n" +
             "  'default ends the program (as at the start), 'ignore does nothing, 'record\n" +
-            "  records it for take-interrupt!. Child processes are not affected: a program\n" +
+            "  records it for take-interrupt!, 'raise raises an error \"interrupted\" in the\n" +
+            "  thread that set it (at its next procedure call or loop iteration; a blocking\n" +
+            "  call first returns). Child processes are not affected: a program\n" +
             "  run in the foreground still gets Ctrl+C. Returns the mode before.\n" +
             "Example:\n" +
             "  (set-interrupt-handler! 'ignore) => default\n" +
@@ -57,8 +64,10 @@ public class PrimitiveInterrupt : Primitive
         CheckArgs(pos, arguments, 1, 1);
         int m = Value.IsSymbol(arguments[0]) ? Array.IndexOf(Modes, Value.AsSymbol(arguments[0])) : -1;
         if (m < 0)
-            throw new SchemeError(pos, "set-interrupt-handler!: expected 'default, 'ignore or 'record");
+            throw new SchemeError(pos, "set-interrupt-handler!: expected 'default, 'ignore, 'record or 'raise");
         int before = mode;
+        raisePending = false;
+        raiseTarget = m == 3 ? SchemeThread.CurrentThread : null;
         mode = m;
         lock (installLock)
         {
@@ -69,6 +78,7 @@ public class PrimitiveInterrupt : Primitive
                     int cur = mode;
                     if (cur == 0) return;
                     if (cur == 2) Interlocked.Exchange(ref interrupted, 1);
+                    if (cur == 3) raisePending = true;
                     // Ctrl+Break may not be cancelable
                     try { e.Cancel = true; } catch (InvalidOperationException) { }
                 };
@@ -76,5 +86,16 @@ public class PrimitiveInterrupt : Primitive
             }
         }
         return Value.Intern(Modes[before]);
+    }
+
+    // At a call or loop iteration: the pending interrupt of 'raise, if this
+    // thread is the one to get it.
+    public static void Check(SchemeThread? current)
+    {
+        if (raisePending && current == raiseTarget)
+        {
+            raisePending = false;
+            throw new SchemeError("interrupted");
+        }
     }
 }

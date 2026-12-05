@@ -1475,9 +1475,11 @@ Example:
 Syntax: (max x ...)
 Library: (scheme base)
 Description: Returns the largest of the given real numbers. Requires at least one argument.
+  If any argument is inexact, so is the result.
 Example:
   (max 3 1 4 1 5) => 5
   (max -1 -2 -3) => -1
+  (max 1 2.0) => 2.0
 ```
 
 ### `member`
@@ -1525,9 +1527,11 @@ Example:
 Syntax: (min x ...)
 Library: (scheme base)
 Description: Returns the smallest of the given real numbers. Requires at least one argument.
+  If any argument is inexact, so is the result.
 Example:
   (min 3 1 4 1 5) => 1
   (min 0.5 1/2) => 0.5
+  (min 1 2.0) => 1.0
 ```
 
 ### `modulo`

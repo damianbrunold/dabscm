@@ -43,8 +43,9 @@ Description: Geiser protocol entry point. Evaluates form in the namespace of
 module (a library-name list, or #f for the REPL namespace) while capturing
 default output, and returns an association list of the form
 ((result <printed-value>) (output . <captured-output>)) that the Geiser Emacs
-frontend reads back. Evaluation errors are reported in the result instead of
-being raised.
+frontend reads back. An evaluation error is not raised: the retort is then
+((result) (output . <captured-output>) (error (key . error) (msg . <message>))).
+The parameters of the procedures form defines are noted for geiser:autodoc.
 Example:
   (geiser:eval #f '(+ 1 2)) => ((result "3") (output . ""))
 ```
@@ -56,7 +57,8 @@ Syntax: (geiser:load-file path)
 Library: (scm geiser)
 Description: Geiser protocol entry point used when loading a file from Emacs.
 Loads path while capturing output and returns the same retort alist as
-geiser:eval.
+geiser:eval. The parameters and locations of the file's definitions are noted
+for geiser:autodoc and geiser:symbol-location.
 Example:
   (geiser:load-file "foo.scm")
 ```
@@ -119,13 +121,28 @@ Description: Geiser protocol entry point representing the absence of a value.
 Returns an unspecified value.
 ```
 
+### `geiser:note-form`
+
+```
+Syntax: (geiser:note-form form)
+Library: (scm geiser)
+Description: Notes the procedures form defines (their parameters), for
+geiser:autodoc. The REPL of scm --geiser calls it for the forms typed in it,
+which reach it without geiser:eval.
+Example:
+  (geiser:note-form '(define (sq x) (* x x)))
+```
+
 ### `geiser:symbol-location`
 
 ```
 Syntax: (geiser:symbol-location symbol)
 Library: (scm geiser)
-Description: Geiser protocol entry point for jumping to a definition. Per-symbol
-source locations are not tracked in this implementation, so this always returns
-the empty list (Geiser then reports no location).
+Description: Geiser protocol entry point for jumping to a definition. For a
+definition in a file loaded with geiser:load-file, returns its location as
+(("file" . path) ("line" . line) ("column" . 0)); else the empty list
+(Geiser then reports no location).
+Example:
+  (geiser:symbol-location 'sq) => (("file" . "/src/m.scm") ("line" . 3) ("column" . 0))
 ```
 

@@ -418,7 +418,9 @@ Syntax: (set-interrupt-handler! mode)
 Library: (scm system)
 Description: Sets what an interrupt (Ctrl+C, SIGINT; Ctrl+Break on Windows) does:
   'default ends the program (as at the start), 'ignore does nothing, 'record
-  records it for take-interrupt!. Child processes are not affected: a program
+  records it for take-interrupt!, 'raise raises an error "interrupted" in the
+  thread that set it (at its next procedure call or loop iteration; a blocking
+  call first returns). Child processes are not affected: a program
   run in the foreground still gets Ctrl+C. Returns the mode before.
 Example:
   (set-interrupt-handler! 'ignore) => default

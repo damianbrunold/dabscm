@@ -56,6 +56,10 @@ static class InteractiveRepl
     public static void RunGeiser(Scheme scheme)
     {
         var stdin = new TextStream(Console.In, "{stdin}");
+        // Ctrl+C (SIGINT) interrupts an evaluation (an error "interrupted"),
+        // and is ignored while the REPL waits for input
+        var interrupt = new PrimitiveInterrupt("set-interrupt-handler!");
+        interrupt.Apply(null, new object[] { Value.Intern("ignore") });
         Console.Write("> "); Console.Out.Flush();
         while (true)
         {
@@ -63,7 +67,23 @@ static class InteractiveRepl
             {
                 var expr = scheme.Read(stdin);
                 if (expr.Equals(Value.EOF)) break;
-                var v = scheme.Eval(expr);
+                object v;
+                interrupt.Apply(null, new object[] { Value.Intern("raise") });
+                try
+                {
+                    v = scheme.Eval(expr);
+                }
+                finally
+                {
+                    interrupt.Apply(null, new object[] { Value.Intern("ignore") });
+                }
+                // the procedures a typed form defines, for geiser:autodoc
+                try
+                {
+                    scheme.Eval(new Pair(Value.Intern("geiser:note-form"),
+                        new Pair(new Pair(Value.Intern("quote"), new Pair(expr, Value.NIL)), Value.NIL)));
+                }
+                catch (SchemeError) { }
                 Console.WriteLine(Value.PrintRep(v));
             }
             catch (SchemeError e) { e.PrintStackTrace(); }

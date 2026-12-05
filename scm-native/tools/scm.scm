@@ -267,6 +267,9 @@
 ;; in the REPL's environment with (scm geiser), whose procedures Emacs calls
 (define (repl-geiser)
   (eval '(import (scm geiser)) env)
+  ;; Ctrl+C (SIGINT) interrupts an evaluation (an error "interrupted"), and
+  ;; is ignored while the REPL waits for input
+  (set-interrupt-handler! 'ignore)
   (let loop ()
     (write-string "> ")
     (flush-output-port)
@@ -274,7 +277,12 @@
       (unless (eof-object? x)
         (when x
           (guard (e (#t (report-error e)))
-            (let ((v (eval x env)))
+            (let ((v (dynamic-wind
+                      (lambda () (set-interrupt-handler! 'raise))
+                      (lambda () (eval x env))
+                      (lambda () (set-interrupt-handler! 'ignore)))))
+              ;; the procedures a typed form defines, for geiser:autodoc
+              (guard (e (#t #f)) (eval `(geiser:note-form ',x) env))
               (flush-output-port)
               (write v)
               (newline))))

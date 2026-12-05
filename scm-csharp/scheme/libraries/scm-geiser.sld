@@ -1,11 +1,15 @@
 (define-library (scm geiser)
   (import (scheme base)
+          (scheme char)
+          (scheme cxr)
           (scheme eval)
+          (scheme file)
           (scheme load)
           (scheme read)
           (scheme write)
           (only (scm core) set-current-output-port)
           (scm doc)
+          (only (scm fs) current-directory)
           (scm macro)
           (scm module)
           (scm repl))
@@ -20,6 +24,7 @@
           geiser:module-location
           geiser:newline
           geiser:no-values
+          geiser:note-form
           geiser:symbol-location)
   (begin
 
@@ -82,14 +87,116 @@
                                    #f))
                            (thunk)))
                        (lambda () (set-current-output-port saved)))))
+          ;; an error: Geiser's error entry, and no result (so that output
+          ;; that ends like a message is no error)
           (if failed
-              (list (list 'result message)
-                    (cons 'output
-                          (string-append (get-output-string out)
-                                         message
-                                         (string #\newline))))
+              (list (list 'result)
+                    (cons 'output (get-output-string out))
+                    (list 'error (cons 'key 'error) (cons 'msg message)))
               (list (list 'result (write-to-string value))
                     (cons 'output (get-output-string out)))))))
+
+    ;; ---------- the definitions seen (autodoc, symbol locations) ----------
+
+    ;; name -> (params file line): the parameter list of a procedure
+    ;; definition evaluated or loaded through Geiser (#f if it is no
+    ;; procedure), and where it is (file and line, or #f)
+    (define definitions '())
+
+    (define (note-definition! name params file line)
+      (set! definitions
+            (cons (list name params file line)
+                  (let loop ((ds definitions))
+                    (cond ((null? ds) '())
+                          ((eq? (caar ds) name) (cdr ds))
+                          (else (cons (car ds) (loop (cdr ds)))))))))
+
+    (define (definition-of name) (assq name definitions))
+
+    ;; the definitions in form (in begin, define-library and its begin too),
+    ;; each as (name params)
+    (define (form-definitions form)
+      (cond ((not (pair? form)) '())
+            ((and (eq? (car form) 'define) (pair? (cdr form)))
+             (let ((target (cadr form)))
+               (cond ((and (pair? target) (symbol? (car target)))
+                      (list (list (car target) (cdr target))))
+                     ((and (pair? target) (pair? (car target)))
+                      ;; curried: (define ((f a) b) ...)
+                      (form-definitions (list 'define (car target))))
+                     ((and (symbol? target) (pair? (cddr form))
+                           (pair? (caddr form)) (eq? (car (caddr form)) 'lambda)
+                           (pair? (cdr (caddr form))))
+                      (list (list target (cadr (caddr form)))))
+                     ((symbol? target) (list (list target #f)))
+                     (else '()))))
+            ((memq (car form) '(begin define-library))
+             (let loop ((fs (cdr form)) (acc '()))
+               (if (pair? fs)
+                   (loop (cdr fs) (append acc (form-definitions (car fs))))
+                   acc)))
+            (else '())))
+
+    (define (note-form! form file text)
+      (for-each (lambda (d)
+                  (note-definition! (car d) (cadr d) file
+                                    (and text (definition-line text (car d)))))
+                (form-definitions form)))
+
+    ;; the line (from 1) of the definition of name in text: "(define (name"
+    ;; or "(define name" followed by a delimiter, or #f
+    (define (definition-line text name)
+      (let ((n (symbol->string name))
+            (len (string-length text)))
+        (define (delimiter? i)
+          (or (>= i len)
+              (let ((c (string-ref text i)))
+                (or (char-whitespace? c) (memv c '(#\( #\) #\;))))))
+        (define (match-at? i s)
+          (let ((m (string-length s)))
+            (and (<= (+ i m) len) (string=? s (substring text i (+ i m))))))
+        (let loop ((i 0) (line 1))
+          (cond ((>= i len) #f)
+                ((char=? (string-ref text i) #\newline) (loop (+ i 1) (+ line 1)))
+                ((and (match-at? i "(define")
+                      (let skip ((j (+ i 7)))
+                        (cond ((and (< j len) (char-whitespace? (string-ref text j)))
+                               (skip (+ j 1)))
+                              ((and (< j len) (char=? (string-ref text j) #\())
+                               (let ((k (+ j 1)))
+                                 (and (match-at? k n) (delimiter? (+ k (string-length n))))))
+                              (else (and (> j (+ i 7)) (match-at? j n)
+                                         (delimiter? (+ j (string-length n))))))))
+                 line)
+                (else (loop (+ i 1) line))))))
+
+    ;; the absolute form of path (for an editor's jump to a definition)
+    (define (absolute path)
+      (if (and (> (string-length path) 0)
+               (or (char=? (string-ref path 0) #\/)
+                   (and (> (string-length path) 2) (char=? (string-ref path 1) #\:))))
+          path
+          (let ((dir (current-directory)))
+            (if (and (> (string-length dir) 0)
+                     (memv (string-ref dir (- (string-length dir) 1)) '(#\/ #\\)))
+                (string-append dir path)
+                (string-append dir "/" path)))))
+
+    (define (file->string path)
+      (call-with-input-file path
+        (lambda (p)
+          (let loop ((acc '()))
+            (let ((s (read-string 65536 p)))
+              (if (eof-object? s)
+                  (apply string-append (reverse acc))
+                  (loop (cons s acc))))))))
+
+    (define (file-forms path)
+      (call-with-input-file path
+        (lambda (p)
+          (let loop ((acc '()))
+            (let ((x (read p)))
+              (if (eof-object? x) (reverse acc) (loop (cons x acc))))))))
 
     ;; ---------- evaluation ----------
 
@@ -100,21 +207,33 @@ Description: Geiser protocol entry point. Evaluates form in the namespace of
 module (a library-name list, or #f for the REPL namespace) while capturing
 default output, and returns an association list of the form
 ((result <printed-value>) (output . <captured-output>)) that the Geiser Emacs
-frontend reads back. Evaluation errors are reported in the result instead of
-being raised.
+frontend reads back. An evaluation error is not raised: the retort is then
+((result) (output . <captured-output>) (error (key . error) (msg . <message>))).
+The parameters of the procedures form defines are noted for geiser:autodoc.
 Example:
   (geiser:eval #f '(+ 1 2)) => ((result \"3\") (output . \"\"))"
-      (run-capturing (lambda () (eval form (geiser-environment module)))))
+      (run-capturing (lambda ()
+                       (let ((value (eval form (geiser-environment module))))
+                         (note-form! form #f #f)
+                         value))))
 
     (define (geiser:load-file path . rest)
       "Syntax: (geiser:load-file path)
 Library: (scm geiser)
 Description: Geiser protocol entry point used when loading a file from Emacs.
 Loads path while capturing output and returns the same retort alist as
-geiser:eval.
+geiser:eval. The parameters and locations of the file's definitions are noted
+for geiser:autodoc and geiser:symbol-location.
 Example:
   (geiser:load-file \"foo.scm\")"
-      (run-capturing (lambda () (load path))))
+      (run-capturing (lambda ()
+                       (let ((value (load path)))
+                         ;; where the file's definitions are
+                         (guard (e (#t #f))
+                           (let ((text (file->string path)))
+                             (for-each (lambda (f) (note-form! f (absolute path) text))
+                                       (file-forms path))))
+                         value))))
 
     ;; ---------- completion ----------
 
@@ -178,12 +297,17 @@ Example:
 
     (define (operator-arglist id)
       (let ((info (repl-syntax-info id)))
-        (if (or (not info) (not (pair? info)))
-            (list id '())
-            (let ((sig (cadr info)))
-              (if (= 0 (string-length sig))
-                  (list id '())
-                  (parse-arglist id sig))))))
+        (if (or (not info) (not (pair? info)) (= 0 (string-length (cadr info))))
+            (defined-arglist id)
+            (parse-arglist id (cadr info)))))
+
+    ;; a procedure defined through Geiser (no documented signature): its
+    ;; parameters
+    (define (defined-arglist id)
+      (let ((d (definition-of id)))
+        (if (and d (cadr d))
+            (parse-arglist id (write-to-string (cons id (cadr d))))
+            (list id '()))))
 
     (define (geiser:autodoc ids . rest)
       "Syntax: (geiser:autodoc ids)
@@ -203,10 +327,16 @@ Example:
     (define (geiser:symbol-location symbol . rest)
       "Syntax: (geiser:symbol-location symbol)
 Library: (scm geiser)
-Description: Geiser protocol entry point for jumping to a definition. Per-symbol
-source locations are not tracked in this implementation, so this always returns
-the empty list (Geiser then reports no location)."
-      '())
+Description: Geiser protocol entry point for jumping to a definition. For a
+definition in a file loaded with geiser:load-file, returns its location as
+((\"file\" . path) (\"line\" . line) (\"column\" . 0)); else the empty list
+(Geiser then reports no location).
+Example:
+  (geiser:symbol-location 'sq) => ((\"file\" . \"/src/m.scm\") (\"line\" . 3) (\"column\" . 0))"
+      (let ((d (and (symbol? symbol) (definition-of symbol))))
+        (if (and d (caddr d) (cadddr d))
+            (list (cons "file" (caddr d)) (cons "line" (cadddr d)) (cons "column" 0))
+            '())))
 
     (define (geiser:module-location module . rest)
       "Syntax: (geiser:module-location module)
@@ -251,6 +381,16 @@ Library: (scm geiser)
 Description: Geiser protocol entry point representing the absence of a value.
 Returns an unspecified value."
       (if #f #f))
+
+    (define (geiser:note-form form)
+      "Syntax: (geiser:note-form form)
+Library: (scm geiser)
+Description: Notes the procedures form defines (their parameters), for
+geiser:autodoc. The REPL of scm --geiser calls it for the forms typed in it,
+which reach it without geiser:eval.
+Example:
+  (geiser:note-form '(define (sq x) (* x x)))"
+      (note-form! form #f #f))
 
     (define (geiser:newline . rest)
       "Syntax: (geiser:newline)

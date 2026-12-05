@@ -296,11 +296,28 @@ public class Scheme implements IEvaluator {
         System.out.print("> ");
         System.out.flush();
         TextStream in = new TextStream(new PushbackReader(new InputStreamReader(System.in)), "{stdin}");
+        // Ctrl+C (SIGINT) interrupts an evaluation (an error "interrupted"),
+        // and is ignored while the REPL waits for input
+        var interrupt = new scheme.primitives.PrimitiveInterrupt("set-interrupt-handler!");
+        interrupt.apply(null, new Object[] { Value.intern("ignore") });
         while (true) {
             try {
                 Object expr = read(in);
                 if (expr == Value.EOF) break;
-                Object value = eval(expr);
+                Object value;
+                interrupt.apply(null, new Object[] { Value.intern("raise") });
+                try {
+                    value = eval(expr);
+                } finally {
+                    interrupt.apply(null, new Object[] { Value.intern("ignore") });
+                }
+                // the procedures a typed form defines, for geiser:autodoc
+                try {
+                    eval(new Pair(Value.intern("geiser:note-form"),
+                                  new Pair(new Pair(Value.intern("quote"), new Pair(expr, Value.NIL)),
+                                           Value.NIL)));
+                } catch (SchemeError ignored) {
+                }
                 flushOutputPorts();
                 System.out.println(Value.printRep(value));
             } catch (SchemeError e) {

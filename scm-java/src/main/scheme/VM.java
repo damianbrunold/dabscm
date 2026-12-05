@@ -714,6 +714,8 @@ public class VM {
                     SchemeThread ct = thread;
                     if (ct != null && ct.terminated)
                         throw new SchemeError("thread terminated");
+                    if (scheme.primitives.PrimitiveInterrupt.raisePending)
+                        scheme.primitives.PrimitiveInterrupt.check(ct);
                     int argcount = instruction.i1;
                     if (argcount == -1) {
                         argcount = flattened;
@@ -769,6 +771,8 @@ public class VM {
                     SchemeThread ct = thread;
                     if (ct != null && ct.terminated)
                         throw new SchemeError("thread terminated");
+                    if (scheme.primitives.PrimitiveInterrupt.raisePending)
+                        scheme.primitives.PrimitiveInterrupt.check(ct);
                     int argcount = instruction.i1;
                     Object f = stack[--sp];
                     if (f instanceof Lambda) {
@@ -934,6 +938,8 @@ public class VM {
                     SchemeThread ct = thread;
                     if (ct != null && ct.terminated)
                         throw new SchemeError("thread terminated");
+                    if (scheme.primitives.PrimitiveInterrupt.raisePending)
+                        scheme.primitives.PrimitiveInterrupt.check(ct);
                     env = loopFrame(env, instruction.i2, stack, sp, instruction.i1);
                     sp -= instruction.i1;
                     ip = instruction.i3;

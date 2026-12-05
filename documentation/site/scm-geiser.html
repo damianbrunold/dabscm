@@ -34,7 +34,8 @@
   <a href="#e8" data-name="geiser:module-location">geiser:module-location</a>
   <a href="#e9" data-name="geiser:newline">geiser:newline</a>
   <a href="#e10" data-name="geiser:no-values">geiser:no-values</a>
-  <a href="#e11" data-name="geiser:symbol-location">geiser:symbol-location</a>
+  <a href="#e11" data-name="geiser:note-form">geiser:note-form</a>
+  <a href="#e12" data-name="geiser:symbol-location">geiser:symbol-location</a>
 </nav>
 
 <main>
@@ -50,7 +51,7 @@
 <div class="lib-title scm">(scm geiser)</div>
 <p class="lib-tutorials">Tutorials: <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></p>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">12 bindings</p>
+<p class="export-count">13 bindings</p>
 
 <div class="entry" id="e0" data-name="geiser:add-to-load-path">
   <div class="entry-name">geiser:add-to-load-path</div>
@@ -86,8 +87,9 @@ Description: Geiser protocol entry point. Evaluates form in the namespace of
 module (a library-name list, or #f for the REPL namespace) while capturing
 default output, and returns an association list of the form
 ((result &lt;printed-value&gt;) (output . &lt;captured-output&gt;)) that the Geiser Emacs
-frontend reads back. Evaluation errors are reported in the result instead of
-being raised.
+frontend reads back. An evaluation error is not raised: the retort is then
+((result) (output . &lt;captured-output&gt;) (error (key . error) (msg . &lt;message&gt;))).
+The parameters of the procedures form defines are noted for geiser:autodoc.
 Example:
   (geiser:eval #f '(+ 1 2)) =&gt; ((result "3") (output . ""))</pre>
 </div>
@@ -97,7 +99,8 @@ Example:
 Library: (scm geiser)
 Description: Geiser protocol entry point used when loading a file from Emacs.
 Loads path while capturing output and returns the same retort alist as
-geiser:eval.
+geiser:eval. The parameters and locations of the file's definitions are noted
+for geiser:autodoc and geiser:symbol-location.
 Example:
   (geiser:load-file "foo.scm")</pre>
 </div>
@@ -147,13 +150,26 @@ Library: (scm geiser)
 Description: Geiser protocol entry point representing the absence of a value.
 Returns an unspecified value.</pre>
 </div>
-<div class="entry" id="e11" data-name="geiser:symbol-location">
+<div class="entry" id="e11" data-name="geiser:note-form">
+  <div class="entry-name">geiser:note-form</div>
+  <pre class="entry-doc">Syntax: (geiser:note-form form)
+Library: (scm geiser)
+Description: Notes the procedures form defines (their parameters), for
+geiser:autodoc. The REPL of scm --geiser calls it for the forms typed in it,
+which reach it without geiser:eval.
+Example:
+  (geiser:note-form '(define (sq x) (* x x)))</pre>
+</div>
+<div class="entry" id="e12" data-name="geiser:symbol-location">
   <div class="entry-name">geiser:symbol-location</div>
   <pre class="entry-doc">Syntax: (geiser:symbol-location symbol)
 Library: (scm geiser)
-Description: Geiser protocol entry point for jumping to a definition. Per-symbol
-source locations are not tracked in this implementation, so this always returns
-the empty list (Geiser then reports no location).</pre>
+Description: Geiser protocol entry point for jumping to a definition. For a
+definition in a file loaded with geiser:load-file, returns its location as
+(("file" . path) ("line" . line) ("column" . 0)); else the empty list
+(Geiser then reports no location).
+Example:
+  (geiser:symbol-location 'sq) =&gt; (("file" . "/src/m.scm") ("line" . 3) ("column" . 0))</pre>
 </div>
 
 </main>

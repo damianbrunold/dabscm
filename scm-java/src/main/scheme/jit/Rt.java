@@ -165,6 +165,8 @@ public final class Rt {
     public static void checkTerm(VM vm) {
         SchemeThread t = vm.thread;
         if (t != null && t.terminated) throw new SchemeError("thread terminated");
+        if (scheme.primitives.PrimitiveInterrupt.raisePending)
+            scheme.primitives.PrimitiveInterrupt.check(t);
     }
 
     // ---- variables ----

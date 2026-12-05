@@ -171,4 +171,14 @@
     (test-equal "second" (read-line (process-stdout (car c))))
     (test-equal 0 (finish-child c))))
 
+;; set-interrupt-handler! 'raise: Ctrl+C (SIGINT) raises an error
+;; "interrupted" in the program's thread, at its next call or loop
+(unless windows?
+  (test-equal 'default (set-interrupt-handler! 'raise))
+  (test-equal "interrupted"
+              (guard (e ((error-object? e) (error-object-message e)))
+                (kill (current-pid) 'int)
+                (let loop ((i 0)) (loop (+ i 1)))))
+  (test-equal 'raise (set-interrupt-handler! 'default)))
+
 (test-end "scm signals")

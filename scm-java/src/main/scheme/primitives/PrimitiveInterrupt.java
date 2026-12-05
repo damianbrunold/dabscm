@@ -14,7 +14,12 @@ import scheme.*;
  * back the JVM's own handler (which runs the shutdown hooks and exits).
  */
 public class PrimitiveInterrupt extends Primitive {
-    private static final String[] MODES = { "default", "ignore", "record" };
+    private static final String[] MODES = { "default", "ignore", "record", "raise" };
+    // 'raise: an interrupt raises an error in this thread (the one that set
+    // the mode) at its next call or loop iteration (check)
+    // the SRFI 18 thread that set 'raise (null: the program's own thread)
+    private static volatile SchemeThread raiseTarget;
+    public static volatile boolean raisePending = false;
     private static volatile int mode = 0;
     private static final AtomicBoolean interrupted = new AtomicBoolean(false);
     private static Object signal;
@@ -43,7 +48,9 @@ public class PrimitiveInterrupt extends Primitive {
                "Library: (scm system)\n" +
                "Description: Sets what an interrupt (Ctrl+C, SIGINT; Ctrl+Break on Windows) does:\n" +
                "  'default ends the program (as at the start), 'ignore does nothing, 'record\n" +
-               "  records it for take-interrupt!. Child processes are not affected: a program\n" +
+               "  records it for take-interrupt!, 'raise raises an error \"interrupted\" in the\n" +
+               "  thread that set it (at its next procedure call or loop iteration; a blocking\n" +
+               "  call first returns). Child processes are not affected: a program\n" +
                "  run in the foreground still gets Ctrl+C. Returns the mode before.\n" +
                "Example:\n" +
                "  (set-interrupt-handler! 'ignore) => default\n" +
@@ -64,8 +71,10 @@ public class PrimitiveInterrupt extends Primitive {
             for (int i = 0; i < MODES.length; i++) if (MODES[i].equals(s)) m = i;
         }
         if (m < 0)
-            throw new SchemeError(pos, "set-interrupt-handler!: expected 'default, 'ignore or 'record");
+            throw new SchemeError(pos, "set-interrupt-handler!: expected 'default, 'ignore, 'record or 'raise");
         int before = mode;
+        raisePending = false;
+        raiseTarget = m == 3 ? SchemeThread.currentThread.get() : null;
         mode = m;
         try {
             install(m != 0);
@@ -86,6 +95,7 @@ public class PrimitiveInterrupt extends Primitive {
                 switch (method.getName()) {
                     case "handle":
                         if (mode == 2) interrupted.set(true);
+                        if (mode == 3) raisePending = true;
                         return null;
                     case "hashCode": return System.identityHashCode(proxy);
                     case "equals": return proxy == args[0];
@@ -101,5 +111,14 @@ public class PrimitiveInterrupt extends Primitive {
             original = null;
         }
         installed = on;
+    }
+
+    /** At a call or loop iteration: the pending interrupt of 'raise, if this
+     *  thread is the one to get it. */
+    public static void check(SchemeThread current) {
+        if (raisePending && current == raiseTarget) {
+            raisePending = false;
+            throw new SchemeError("interrupted");
+        }
     }
 }
