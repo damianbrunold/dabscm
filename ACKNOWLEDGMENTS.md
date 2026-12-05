@@ -169,6 +169,15 @@ SRFI 64, and what was left out or is expected to fail, and why.
 `format` follows the reference implementation, with ~Y passed to dabscm's
 pretty printer.
 
+### Chibi-Scheme SRFI and Division Tests
+
+- **Files:** `scm-tests/tests/tests_srfi_N_chibi.scm` for SRFI 1, 2, 18, 69
+  and 95, and `scm-tests/tests/tests_division_chibi.scm`
+- **Source:** `lib/srfi/N/test.sld` and `tests/division-tests.scm` of
+  <https://github.com/ashinn/chibi-scheme>
+- **Author:** Alex Shinn
+- **License:** BSD 3-clause (reproduced at the top of each file)
+
 ### SRFI-1 (List Library)
 
 - **File:** `scm-lib/libraries/srfi-1.sld`
