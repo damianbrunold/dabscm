@@ -50,6 +50,8 @@ public class Expander
         bindingTable.RegisterCoreFormBindings(moduleScope);
 
         // Wrap the input as syntax objects with the module scope
+        // literals with shared or circular structure stay as they are
+        form = LiteralDatum.Protect(form);
         object wrapped = SyntaxObject.WrapDatum(form, ScopeSet.Of(moduleScope), pos);
 
         // Expand recursively
@@ -137,7 +139,16 @@ public class Expander
         switch (formName)
         {
             case "quote":
-                return ((Pair)Pair.List(CoreFormId("quote"), SyntaxObject.Strip(FormNth(stx, 1)))).WithPos(pos);
+            {
+                // a literal with shared or circular structure stays wrapped:
+                // the compiler's Strip unwraps it
+                object operand = FormNth(stx, 1);
+                object datum = operand is LiteralDatum ? operand : SyntaxObject.Strip(operand);
+                // one inside a larger literal (a macro quoting its argument)
+                if (datum is not LiteralDatum && LiteralDatum.Shared(datum))
+                    datum = new LiteralDatum(datum);
+                return ((Pair)Pair.List(CoreFormId("quote"), datum)).WithPos(pos);
+            }
 
             case "quasiquote":
                 return ExpandQuasiquote(pos, FormNth(stx, 1));

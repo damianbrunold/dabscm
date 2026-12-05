@@ -72,13 +72,80 @@
 
     ;; Wrap a datum: every symbol becomes an identifier with scopes.
     (define (wrap d scopes)
+      (wrap* (protect-literals d) scopes))
+
+    (define (wrap* d scopes)
       (cond ((symbol? d) (make-ident d scopes))
-            ((pair? d) (cons (wrap (car d) scopes) (wrap (cdr d) scopes)))
-            ((vector? d) (vector-map (lambda (x) (wrap x scopes)) d))
+            ((pair? d) (cons (wrap* (car d) scopes) (wrap* (cdr d) scopes)))
+            ((vector? d) (vector-map (lambda (x) (wrap* x scopes)) d))
             (else d)))
 
+    ;; A literal with shared or circular structure ('#0=(a . #0#)), kept as
+    ;; read: wrap, the scopes and strip pass it through (copying it would
+    ;; lose the sharing and never end on a cycle); strip gives the datum
+    ;; back. R7RS 2.4 allows circular references in literals only.
+    (define-record-type literal-datum
+      (make-literal-datum datum)
+      literal-datum?
+      (datum literal-datum-datum))
+
+    ;; x with its quoted literals (and vector constants) that have shared or
+    ;; circular structure as literal-datum records; an error for a cycle
+    ;; outside a literal
+    (define (protect-literals x)
+      (let ((path (make-hash-table eq?)))
+        (let walk ((x x))
+          (cond ((vector? x) (if (shared-structure? x) (make-literal-datum x) x))
+                ((not (pair? x)) x)
+                ((and (eq? (car x) 'quote) (pair? (cdr x)) (null? (cddr x)))
+                 (if (shared-structure? (cadr x))
+                     (list 'quote (make-literal-datum (cadr x)))
+                     x))
+                (else
+                 ;; the spine in a loop; a pair met again on the path is a
+                 ;; cycle in the code
+                 (let loop ((p x) (pairs '()) (cars '()) (changed #f))
+                   (if (pair? p)
+                       (begin
+                         (when (hash-table-ref/default path p #f)
+                           (for-each (lambda (q) (hash-table-delete! path q)) pairs)
+                           (error "circular structure outside a literal"))
+                         (hash-table-set! path p #t)
+                         (let ((a (walk (car p))))
+                           (loop (cdr p) (cons p pairs) (cons a cars)
+                                 (or changed (not (eq? a (car p)))))))
+                       (let ((tail (walk p)))
+                         (for-each (lambda (q) (hash-table-delete! path q)) pairs)
+                         (if (and (not changed) (eq? tail p))
+                             x
+                             (let rebuild ((cars cars) (result tail))
+                               (if (null? cars)
+                                   result
+                                   (rebuild (cdr cars) (cons (car cars) result)))))))))))))
+
+    ;; a pair or vector reached twice from x (shared or circular)
+    (define (shared-structure? x)
+      (and (or (pair? x) (vector? x))
+           (let ((seen (make-hash-table eq?)))
+             (let loop ((todo (list x)))
+               (if (null? todo)
+                   #f
+                   (let ((o (car todo)))
+                     (cond ((pair? o)
+                            (if (hash-table-ref/default seen o #f)
+                                #t
+                                (begin (hash-table-set! seen o #t)
+                                       (loop (cons (car o) (cons (cdr o) (cdr todo)))))))
+                           ((vector? o)
+                            (if (hash-table-ref/default seen o #f)
+                                #t
+                                (begin (hash-table-set! seen o #t)
+                                       (loop (append (vector->list o) (cdr todo))))))
+                           (else (loop (cdr todo))))))))))
+
     (define (strip x)
-      (cond ((ident? x) (ident-sym x))
+      (cond ((literal-datum? x) (literal-datum-datum x))
+            ((ident? x) (ident-sym x))
             ((pair? x) (cons (strip (car x)) (strip (cdr x))))
             ((vector? x) (vector-map strip x))
             (else x)))

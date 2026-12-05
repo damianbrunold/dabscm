@@ -192,6 +192,7 @@ public class SyntaxObject
 
     public static object Strip(object stx, BindingTable bindingTable)
     {
+        if (stx is LiteralDatum lit) return lit.Datum;
         if (stx is SyntaxObject so)
         {
             if (so.IsIdentifier)
@@ -229,6 +230,7 @@ public class SyntaxObject
     /// </summary>
     public static object Strip(object stx)
     {
+        if (stx is LiteralDatum lit) return lit.Datum;
         if (stx is SyntaxObject so)
         {
             if (so.IsIdentifier)

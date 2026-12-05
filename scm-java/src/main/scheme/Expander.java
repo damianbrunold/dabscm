@@ -44,6 +44,9 @@ public class Expander {
         int moduleScope = modules.getCurrentModuleScope();
         bindingTable.registerCoreFormBindings(moduleScope);
 
+        // Literals with shared or circular structure stay as they are
+        form = LiteralDatum.protect(form);
+
         // Wrap the input as syntax objects with module scope
         Object wrapped = SyntaxObject.wrapDatum(form, ScopeSet.of(moduleScope), pos);
 
@@ -138,8 +141,17 @@ public class Expander {
      */
     private Object expandCoreForm(SourcePos pos, Object stx, String formName, boolean defOk) {
         switch (formName) {
-            case "quote":
-                return ((Pair)Pair.list(coreFormId("quote"), SyntaxObject.strip(formNth(stx, 1)))).withPos(pos);
+            case "quote": {
+                // a literal with shared or circular structure stays wrapped:
+                // the compiler's strip unwraps it (stripping its datum would
+                // never end)
+                Object operand = formNth(stx, 1);
+                Object datum = operand instanceof LiteralDatum ? operand : SyntaxObject.strip(operand);
+                // one inside a larger literal (a macro quoting its argument)
+                if (!(datum instanceof LiteralDatum) && LiteralDatum.shared(datum))
+                    datum = new LiteralDatum(datum);
+                return ((Pair)Pair.list(coreFormId("quote"), datum)).withPos(pos);
+            }
 
             case "quasiquote":
                 return expandQuasiquote(pos, formNth(stx, 1));

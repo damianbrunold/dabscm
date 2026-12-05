@@ -154,6 +154,7 @@ public class SyntaxObject {
      * Identifiers are resolved via the binding table to their resolved names.
      */
     public static Object strip(Object stx, BindingTable bindingTable) {
+        if (stx instanceof LiteralDatum) return ((LiteralDatum) stx).datum;
         if (stx instanceof SyntaxObject) {
             SyntaxObject so = (SyntaxObject) stx;
             if (so.isIdentifier()) {

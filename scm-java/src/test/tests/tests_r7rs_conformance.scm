@@ -402,4 +402,25 @@
               (let-syntax ((r (syntax-rules ::: () ((_ x :::) (list x :::)))))
                 (r 1 2 3))))
 
+;; literals with circular or shared structure (R7RS 2.4: allowed in
+;; literals, an error elsewhere in a program)
+(define-syntax quoting (syntax-rules () ((_ e) 'e)))
+
+(test-group "circular and shared literals"
+  (test-equal '(a b a) (let ((x '#0=(a b . #0#))) (list (car x) (cadr x) (caddr x))))
+  (test-equal #t (equal? '#1=(a b . #1#) '#2=(a b a b . #2#)))
+  (test-assert (let ((v '#3=#(1 #3#))) (eq? v (vector-ref v 1))))
+  (test-assert (let ((x '(#4=(a) #4#))) (eq? (car x) (cadr x))))
+  (test-equal "#0=(1 . #0#)" (w '#5=(1 . #5#)))
+  (test-equal 'a (car (cadr (cadr '(x '#6=(a . #6#))))))
+  (test-equal 'a (car (cadr (cadr (quoting (f '#7=(a . #7#)))))))
+  (test-equal "circular structure outside a literal"
+              (guard (e ((error-object? e) (error-object-message e)))
+                (let ((code (list '+ 1 2)))
+                  (set-cdr! (cddr code) (cdr code))
+                  (eval code (environment '(scheme base))))))
+  (test-equal 1
+              (car (eval (list 'quote (let ((l (list 1 2))) (set-cdr! (cdr l) l) l))
+                         (environment '(scheme base))))))
+
 (test-end "r7rs-conformance")

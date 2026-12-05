@@ -61,6 +61,13 @@
     (define local-ids (make-hash-table eq?))    ; var or lam -> number in the module
     (define constant-symbols (make-hash-table eq?)) ; symbol -> zig-name
     (define constant-numbers '())                   ; (number . zig-name)
+    ;; pairs and vectors of constants -> (zig-name . done?): a literal with
+    ;; shared or circular structure is built as one object graph; a reference
+    ;; to one not yet built (a cycle) is #f at first and set by a patch after
+    ;; the outermost constant
+    (define constant-objects (make-hash-table eq?))
+    (define constant-patches '())
+    (define constant-depth 0)
     (define counter 0)
 
     (define (next!)
@@ -232,6 +239,21 @@
             ;; except those that cannot be mutated
             ((and (symbol? d) (hash-table-ref/default constant-symbols d #f)) => (lambda (n) n))
             ((and (number? d) (assoc d constant-numbers)) => cdr)
+            ((and (or (pair? d) (vector? d)) (hash-table-ref/default constant-objects d #f))
+             => car)
+            ((or (pair? d) (vector? d))
+             (let ((name (cat "c" (next!))))
+               (hash-table-set! constant-objects d (cons name #f))
+               (add-static! (cat "var " name ": Word = undefined;"))
+               (set! constant-depth (+ constant-depth 1))
+               (let ((init (constant-init-in d name)))
+                 (set! constant-depth (- constant-depth 1))
+                 (hash-table-set! constant-objects d (cons name #t))
+                 (add-init! (cat "    " name " = " init ";"))
+                 (when (= constant-depth 0)
+                   (for-each add-init! (reverse constant-patches))
+                   (set! constant-patches '())))
+               name))
             (else
              (let ((name (cat "c" (next!)))
                    (init (constant-init d)))
@@ -240,6 +262,30 @@
                (add-static! (cat "var " name ": Word = undefined;"))
                (add-init! (cat "    " name " = " init ";"))
                name))))
+
+    ;; the element at slot i of the pair or vector named parent: a constant,
+    ;; or #f with a patch when it is a pair or vector still being built
+    (define (constant-element x parent i)
+      (let ((e (and (or (pair? x) (vector? x)) (hash-table-ref/default constant-objects x #f))))
+        (if (and e (not (cdr e)))
+            (begin
+              (set! constant-patches
+                    (cons (cat "    rt.ptr(" parent ")[" (number->string i) "] = " (car e) ";")
+                          constant-patches))
+              "rt.FALSE")
+            (constant x))))
+
+    (define (constant-init-in d name)
+      (if (pair? d)
+          (cat "rt.data.constPair(" (constant-element (car d) name 1) ", "
+               (constant-element (cdr d) name 2) ")")
+          (cat "rt.data.constVector(&.{"
+               (join (let loop ((i 0) (acc '()))
+                       (if (= i (vector-length d))
+                           (reverse acc)
+                           (loop (+ i 1) (cons (constant-element (vector-ref d i) name (+ i 1)) acc))))
+                     ", ")
+               "})")))
 
     ;; A tagged word as a Zig literal (computed here: comptime evaluation of
     ;; rt.fix in large functions exceeds Zig's branch quota)
@@ -889,6 +935,9 @@
       ;; of lambdas, and lists made the emitter quadratic
       (set! constant-symbols (make-hash-table eq?))
       (set! constant-numbers '())
+      (set! constant-objects (make-hash-table eq?))
+      (set! constant-patches '())
+      (set! constant-depth 0)
       (set! statics-made (make-hash-table string=?))
       (set! lambdas-made (make-hash-table string=?))
       (set! primitive-procs '())

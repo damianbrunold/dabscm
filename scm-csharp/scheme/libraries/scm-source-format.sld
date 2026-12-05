@@ -213,18 +213,9 @@ Example:
                      (cst-close node)))
 
     ;; Compares datums without deep recursion on long lists.
-    (define (datum-equal? a b)
-      (let loop ((a a) (b b))
-        (cond ((and (pair? a) (pair? b))
-               (and (datum-equal? (car a) (car b)) (loop (cdr a) (cdr b))))
-              ((and (vector? a) (vector? b))
-               (and (= (vector-length a) (vector-length b))
-                    (let vl ((k 0))
-                      (or (= k (vector-length a))
-                          (and (datum-equal? (vector-ref a k)
-                                             (vector-ref b k))
-                               (vl (+ k 1)))))))
-              (else (equal? a b)))))
+    ;; equal? terminates on the circular data of datum labels and walks
+    ;; long lists in a loop
+    (define (datum-equal? a b) (equal? a b))
 
     ;; ---- indentation rules -----------------------------------------
     ;;
