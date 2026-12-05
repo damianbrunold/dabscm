@@ -148,7 +148,7 @@
 <pre><code class="language-text">STOCK sencha        -&gt; 40
 SET sencha 35       -&gt; OK
 QUIT                -&gt; BYE</code></pre>
-<p>The server keeps the stock in an alist and serves each connection on its own thread. <a class="xref" href="scm-net-sockets.html#e4"><code>socket-input-port</code></a> and <a class="xref" href="scm-net-sockets.html#e5"><code>socket-output-port</code></a> are textual ports over the connection; output has to be flushed to be sent:</p>
+<p>The server keeps the stock in an alist and serves each connection on its own thread. <a class="xref" href="scm-net-sockets.html#e5"><code>socket-input-port</code></a> and <a class="xref" href="scm-net-sockets.html#e6"><code>socket-output-port</code></a> are textual ports over the connection; output has to be flushed to be sent:</p>
 <pre><code class="language-scheme">(define stock (list (cons "sencha" 40) (cons "assam" 12)))
 (define stock-lock (make-mutex))
 
@@ -216,9 +216,9 @@ QUIT                -&gt; BYE</code></pre>
 (socket-close b)
 (socket-close listener)
 (thread-join! acceptor)</code></pre>
-<p><a class="xref" href="scm-net-sockets.html#e14"><code>with-tcp-connection</code></a> closes the socket however the procedure ends, and <a class="xref" href="scm-net-sockets.html#e0"><code>call-with-tcp-server</code></a> does the same for a listener. Two clients at once work because each connection has its own thread.</p>
+<p><a class="xref" href="scm-net-sockets.html#e17"><code>with-tcp-connection</code></a> closes the socket however the procedure ends, and <a class="xref" href="scm-net-sockets.html#e0"><code>call-with-tcp-server</code></a> does the same for a listener. Two clients at once work because each connection has its own thread.</p>
 <h2 id="binary-data-and-tls">Binary data and TLS</h2>
-<p><a class="xref" href="scm-net-sockets.html#e1"><code>socket-binary-input-port</code></a> and <a class="xref" href="scm-net-sockets.html#e2"><code>socket-binary-output-port</code></a> carry bytes, for binary protocols. A common way to send messages over a byte stream is a length prefix:</p>
+<p><a class="xref" href="scm-net-sockets.html#e2"><code>socket-binary-input-port</code></a> and <a class="xref" href="scm-net-sockets.html#e3"><code>socket-binary-output-port</code></a> carry bytes, for binary protocols. A common way to send messages over a byte stream is a length prefix:</p>
 <pre><code class="language-scheme">(define (send-frame out bv)
   (let ((n (bytevector-length bv)))
     (write-bytevector (bytevector (quotient n 256) (remainder n 256)) out)
@@ -244,7 +244,7 @@ QUIT                -&gt; BYE</code></pre>
           (send-frame (socket-binary-output-port s) (make-bytevector 300 7))
           (utf8-&gt;string (receive-frame (socket-binary-input-port s))))))))
 ;; =&gt; "300"</code></pre>
-<p>The server answers with the number of bytes it received, as text in a frame of its own. If the server thread had failed, the client would wait forever for its answer: real protocols put timeouts around such reads. <a class="xref" href="scm-net-sockets.html#e13"><code>tls-connect</code></a> opens an encrypted connection with certificate checks, and <a class="xref" href="scm-net-sockets.html#e7"><code>socket-starttls!</code></a> upgrades a connection that began in plain text, as SMTP does.</p>
+<p>The server answers with the number of bytes it received, as text in a frame of its own. If the server thread had failed, the client would wait forever for its answer: real protocols put timeouts around such reads. <a class="xref" href="scm-net-sockets.html#e14"><code>tls-connect</code></a> opens an encrypted connection with certificate checks, and <a class="xref" href="scm-net-sockets.html#e8"><code>socket-starttls!</code></a> upgrades a connection that began in plain text, as SMTP does.</p>
 <h2 id="websockets">WebSockets</h2>
 <p>A WebSocket starts as an HTTP request that the server <em>upgrades</em>; from then on both sides send messages whenever they like. In the server a route returns <a class="xref" href="scm-net-http-response.html#e16"><code>http-websocket-upgrade</code></a> with a procedure that talks to the client:</p>
 <pre><code class="language-scheme">(define r (make-router))

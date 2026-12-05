@@ -8,13 +8,13 @@ public class SchemeServer
 {
     public CancellationTokenSource cts;
     public Task task;
-    public TcpListener listener;
+    public SocketListener listener;
     public SemaphoreSlim? sem;
     public int maxThreads;
     public int admitted;     // capacity of sem: max-threads + max-queued
     public int gracefulStopMs;
 
-    public SchemeServer(CancellationTokenSource cts, Task task, TcpListener listener)
+    public SchemeServer(CancellationTokenSource cts, Task task, SocketListener listener)
     {
         this.cts = cts;
         this.task = task;

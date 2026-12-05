@@ -1,5 +1,6 @@
 (define-library (scm database postgres)
   (import (scheme base)
+          (scheme char)
           (scheme inexact)
           (scheme process-context)
           (srfi 18)
@@ -422,6 +423,25 @@ Example:
                      (error "pg-connect: the server does not offer SSL" host))
                     (else #f))))))
 
+    ;; A host naming the directory of the server's socket (libpq: an
+    ;; absolute path; on Windows also a drive letter path)
+    (define (pg-socket-directory? host)
+      (and (> (string-length host) 0)
+           (or (char=? (string-ref host 0) #\/)
+               (and (> (string-length host) 2)
+                    (char-alphabetic? (string-ref host 0))
+                    (char=? (string-ref host 1) #\:)
+                    (memv (string-ref host 2) '(#\/ #\\))
+                    #t))))
+
+    (define (pg-socket-path dir port)
+      (string-append dir
+                     (if (memv (string-ref dir (- (string-length dir) 1)) '(#\/ #\\))
+                         ""
+                         "/")
+                     ".s.PGSQL."
+                     (number->string port)))
+
     (define (pg-uri? x)
       (and (string? x)
            (let ((u (guard (e (else #f)) (uri-parse x))))
@@ -449,9 +469,11 @@ Example:
                                        (not (string=? (car segs) "")))
                                   (car segs)
                                   (env "PGDATABASE" user))))
-               (values (if (and (uri-host u) (not (string=? (uri-host u) "")))
-                           (uri-host u)
-                           (env "PGHOST" "localhost"))
+               (values (cond ((assq 'host options)
+                              => cdr)
+                             ((and (uri-host u) (not (string=? (uri-host u) "")))
+                              (percent-decode (uri-host u)))
+                             (else (env "PGHOST" "localhost")))
                        (or (uri-port u) 5432)
                        user
                        (or (uri-password u) (env "PGPASSWORD" ""))
@@ -479,6 +501,12 @@ Description: Opens a connection to a PostgreSQL server and authenticates
   may also be given as a URI, postgres://user:password@host:port/database
   ?sslmode=...; missing parts come from PGHOST, PGUSER, PGPASSWORD and
   PGDATABASE, else localhost, 5432, $USER, \"\" and the user name.
+  A host that starts with / is the directory of the server's Unix domain
+  socket, as with libpq (/run/postgresql on Debian, /tmp elsewhere): the
+  connection goes to its socket .s.PGSQL.<port>, without TLS, and the
+  server may authenticate the operating-system user (peer). In a URI the
+  directory is the host parameter (postgres:///shop?host=/run/postgresql)
+  or the percent-encoded host (postgres://%2Frun%2Fpostgresql/shop).
   options is an alist; (sslmode . mode) chooses TLS, as libpq does:
   disable (none), prefer (TLS if the server offers it, the default; also
   from PGSSLMODE), require (TLS, the server certificate not checked) or
@@ -487,13 +515,19 @@ Description: Opens a connection to a PostgreSQL server and authenticates
 Example:
   (define conn (pg-connect \"localhost\" 5432 \"alice\" \"secret\" \"mydb\"))
   (pg-connect \"db.example.com\" 5432 \"app\" pw \"shop\" '((sslmode . verify-full)))
-  (pg-connect \"postgres://app:pw@db.example.com/shop?sslmode=require\")"
+  (pg-connect \"postgres://app:pw@db.example.com/shop?sslmode=require\")
+  (pg-connect \"/run/postgresql\" 5432 \"app\" \"\" \"shop\")"
       (let-values
           (((host port user password database options)
             (pg-connect-args "pg-connect" args)))
-        (let* ((sock (tcp-connect host port))
-               (ssl? (guard (e (else (socket-close sock) (raise e)))
-                       (pg-start-ssl! sock host (pg-ssl-mode options))))
+        (let* ((unix? (pg-socket-directory? host))
+               (sock (if unix?
+                         (unix-connect (pg-socket-path host port))
+                         (tcp-connect host port)))
+               ;; no TLS over a Unix domain socket (libpq neither)
+               (ssl? (and (not unix?)
+                          (guard (e (else (socket-close sock) (raise e)))
+                            (pg-start-ssl! sock host (pg-ssl-mode options)))))
                ;; the ports after a TLS upgrade are the encrypted ones
                (in (socket-binary-input-port sock))
                (out (socket-binary-output-port sock)))

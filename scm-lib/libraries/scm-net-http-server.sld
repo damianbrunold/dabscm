@@ -34,7 +34,9 @@
       "Syntax: (serve-forever port handler [max-threads [host [read-timeout-ms [max-body-bytes [graceful-stop-ms [spool-threshold-bytes [max-queued]]]]]]]])
 Library: (scm net http server)
 Description: Starts an HTTP server on port with the given handler and blocks
-  indefinitely. handler receives each http-request and must return an http-response.
+  indefinitely; port may also be the path of a Unix domain socket (a string),
+  as with tcp-http-serve. handler receives each http-request and must return
+  an http-response.
   Optional extra arguments forward to tcp-http-serve and configure: maximum
   concurrent worker threads (default 32),
   bind host (default \"0.0.0.0\"), read timeout in ms (default 30000; bounds each
@@ -51,7 +53,8 @@ Description: Starts an HTTP server on port with the given handler and blocks
   Returns only if the server is stopped from another thread via server-stop.
 Example:
   (serve-forever 8080 (lambda (req) (http-ok \"hello\")))
-  (serve-forever 8080 handler 16 \"127.0.0.1\")"
+  (serve-forever 8080 handler 16 \"127.0.0.1\")
+  (serve-forever \"/run/myapp/http.sock\" handler)"
       (server-wait (apply tcp-http-serve port handler rest)))
 
     ;; --- helpers for serve-directory ---

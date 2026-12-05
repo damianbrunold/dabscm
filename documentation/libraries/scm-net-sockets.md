@@ -1,11 +1,12 @@
 # `(scm net sockets)`
 
-TCP socket operations — listen, accept, connect
+TCP and Unix domain sockets — listen, accept, connect
 
 ## Overview
 
-`(scm net sockets)` provides TCP networking: listen for and accept connections,
-connect out, and read/write through ordinary Scheme ports (textual or binary).
+`(scm net sockets)` provides TCP and Unix domain socket networking: listen for
+and accept connections, connect out, and read/write through ordinary Scheme
+ports (textual or binary).
 The `with-…` / `call-with-…` forms manage socket and listener lifetimes for you.
 
 ## Common uses
@@ -33,6 +34,37 @@ Listen and accept:
 Binary ports are available via `socket-binary-input-port` /
 `socket-binary-output-port` for non-text protocols.
 
+## Unix domain sockets
+
+`unix-connect` and `unix-listen` do the same with a Unix domain socket, a file
+such as `/run/postgresql/.s.PGSQL.5432` or `/var/run/docker.sock`, for talking to
+local services without a TCP port. Their sockets and listeners work like TCP
+ones: `tcp-accept`, the ports and `socket-close` take both.
+
+```scheme
+(call-with-unix-server "/run/myapp/control.sock"
+  (lambda (listener)
+    (let ((sock (tcp-accept listener)))
+      (display (socket-read-line sock))
+      (socket-close sock))))
+
+(with-unix-connection "/run/myapp/control.sock"
+  (lambda (sock)
+    (display "status\n" (socket-output-port sock))
+    (flush-output-port (socket-output-port sock))))
+```
+
+Who may connect is decided by file permissions: those of the socket file
+(`set-file-mode!` after `unix-listen`) and of its directory. A directory the
+service owns is the safer choice, for example one from systemd's
+`RuntimeDirectory=`. `unix-listen` replaces a socket file left by a server that
+is gone (after a crash) but refuses to touch a live server's socket or any
+other file, and closing the listener removes the socket file.
+
+Windows 10 (version 1803) and later support Unix domain sockets too, with the
+same procedures. Windows named pipes (`\\.\pipe\...`) are a different
+mechanism and are not supported.
+
 
 ## Exports
 
@@ -45,6 +77,19 @@ Description: Creates a TCP listener on port, calls proc with it, then stops the
   listener even if proc raises an error. Returns the result of proc.
 Example:
   (call-with-tcp-server 8080
+    (lambda (listener) (tcp-accept listener)))
+```
+
+### `call-with-unix-server`
+
+```
+Syntax: (call-with-unix-server path proc)
+Library: (scm net sockets)
+Description: Creates a listener on the Unix domain socket at path, calls proc
+  with it, then stops the listener (removing the socket file) even if proc
+  raises an error. Returns the result of proc.
+Example:
+  (call-with-unix-server "/run/myapp/control.sock"
     (lambda (listener) (tcp-accept listener)))
 ```
 
@@ -73,7 +118,7 @@ Example:
 ```
 Syntax: (socket-close socket-or-listener)
 Library: (scm net sockets)
-Description: Closes a socket or TCP listener.
+Description: Closes a socket or a listener (a Unix domain socket listener also removes its socket file).
 Example:
   (socket-close sock)
 ```
@@ -147,7 +192,7 @@ Example:
 ```
 Syntax: (tcp-accept listener)
 Library: (scm net sockets)
-Description: Accepts an incoming TCP connection on the listener. Blocks until a connection arrives.
+Description: Accepts an incoming connection on the listener (from tcp-listen or unix-listen). Blocks until a connection arrives.
 Example:
   (define sock (tcp-accept listener))
 ```
@@ -177,7 +222,7 @@ Example:
 ```
 Syntax: (tcp-listener? x)
 Library: (scm net sockets)
-Description: Returns #t if x is a TCP listener.
+Description: Returns #t if x is a listener (from tcp-listen or unix-listen).
 Example:
   (tcp-listener? (tcp-listen 8080)) => #t
 ```
@@ -197,6 +242,32 @@ Example:
   (define sock (tls-connect "smtp.example.com" 465))
 ```
 
+### `unix-connect`
+
+```
+Syntax: (unix-connect path)
+Library: (scm net sockets)
+Description: Connects to the server listening on the Unix domain socket at path (a file,
+  as /run/postgresql/.s.PGSQL.5432 or /var/run/docker.sock). Returns a socket, used as
+  one from tcp-connect. On Windows 10 (1803) and later too.
+Example:
+  (define sock (unix-connect "/run/myapp/control.sock"))
+```
+
+### `unix-listen`
+
+```
+Syntax: (unix-listen path)
+Library: (scm net sockets)
+Description: Creates a listener on a Unix domain socket at path and starts listening;
+  tcp-accept accepts its connections. A socket file left at path by a server that is gone
+  is replaced; a live server or another kind of file there is an error. Closing the
+  listener (socket-close) removes the socket file. Who may connect is decided by the
+  permissions of the file (set-file-mode!) and of its directory.
+Example:
+  (define l (unix-listen "/run/myapp/control.sock"))
+```
+
 ### `with-tcp-connection`
 
 ```
@@ -207,5 +278,18 @@ Description: Connects to host:port, calls proc with the socket, then closes the
 Example:
   (with-tcp-connection "localhost" 8080
     (lambda (sock) (display "hi" (socket-output-port sock))))
+```
+
+### `with-unix-connection`
+
+```
+Syntax: (with-unix-connection path proc)
+Library: (scm net sockets)
+Description: Connects to the Unix domain socket at path, calls proc with the
+  socket, then closes the socket even if proc raises an error. Returns the
+  result of proc.
+Example:
+  (with-unix-connection "/run/myapp/control.sock"
+    (lambda (sock) (display "status" (socket-output-port sock))))
 ```
 

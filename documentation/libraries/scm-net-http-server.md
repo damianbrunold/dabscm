@@ -31,6 +31,21 @@ Serve static files from a directory:
 `server-stop`, `server-wait`, and `server-install-shutdown-hook` manage a running
 server's lifecycle.
 
+## Behind a reverse proxy, on a Unix domain socket
+
+Give a path instead of a port and the server listens on a Unix domain socket.
+Only the proxy needs to reach it, file permissions decide who may connect, and
+no port number has to be chosen. Stopping the server removes the socket file.
+
+```scheme
+(serve-forever "/run/myapp/http.sock" handler)
+```
+
+With nginx: `proxy_pass http://unix:/run/myapp/http.sock;`. The socket file
+belongs to the user the server runs as, so make it reachable for the proxy,
+for example with a shared group and `(set-file-mode! path #o660)`, or a
+`RuntimeDirectory=` both can access.
+
 ## Large bodies
 
 Request bodies arrive with `Content-Length` or `Transfer-Encoding: chunked`.
@@ -108,7 +123,9 @@ Example:
 Syntax: (serve-forever port handler [max-threads [host [read-timeout-ms [max-body-bytes [graceful-stop-ms [spool-threshold-bytes [max-queued]]]]]]]])
 Library: (scm net http server)
 Description: Starts an HTTP server on port with the given handler and blocks
-  indefinitely. handler receives each http-request and must return an http-response.
+  indefinitely; port may also be the path of a Unix domain socket (a string),
+  as with tcp-http-serve. handler receives each http-request and must return
+  an http-response.
   Optional extra arguments forward to tcp-http-serve and configure: maximum
   concurrent worker threads (default 32),
   bind host (default "0.0.0.0"), read timeout in ms (default 30000; bounds each
@@ -126,6 +143,7 @@ Description: Starts an HTTP server on port with the given handler and blocks
 Example:
   (serve-forever 8080 (lambda (req) (http-ok "hello")))
   (serve-forever 8080 handler 16 "127.0.0.1")
+  (serve-forever "/run/myapp/http.sock" handler)
 ```
 
 ### `server-install-shutdown-hook`
@@ -166,9 +184,10 @@ Example:
 ```
 Syntax: (tcp-http-serve port handler [max-threads [host [read-timeout-ms [max-body-bytes [graceful-stop-ms [spool-threshold-bytes [max-queued]]]]]]]])
 Library: (scm net http server)
-Description: Starts an HTTP server on the given port. handler is called with each incoming http-request and must return an http-response. Returns a server object. Use server-stop to shut it down. Notes: request bodies come with Content-Length or Transfer-Encoding: chunked; bodies larger than max-body-bytes are rejected with 413, and bodies larger than spool-threshold-bytes are written to a temporary file (http-request-body-file) that is deleted after the response; read-timeout-ms bounds each read and the whole request head, and a body must arrive within read-timeout-ms plus its size at 16 KB/s (slow clients cannot hold a thread);  max-threads bounds concurrency; up to max-queued further connections wait for a worker, and a connection beyond those, or one that waited longer than read-timeout-ms, is answered 503 (a negative max-queued rejects at once when all workers are busy). Responses may be file responses (sent from the file) or streamed (make-http-stream-response). 0 or omitted parameters use defaults: max-threads=32, host="0.0.0.0", read-timeout-ms=30000, max-body-bytes=4194304, graceful-stop-ms=10000, spool-threshold-bytes=1048576, max-queued=4*max-threads.
+Description: Starts an HTTP server on the given port, or on the Unix domain socket at port when it is a string (a path; host is ignored then, and stopping the server removes the socket file). handler is called with each incoming http-request and must return an http-response. Returns a server object. Use server-stop to shut it down. Notes: request bodies come with Content-Length or Transfer-Encoding: chunked; bodies larger than max-body-bytes are rejected with 413, and bodies larger than spool-threshold-bytes are written to a temporary file (http-request-body-file) that is deleted after the response; read-timeout-ms bounds each read and the whole request head, and a body must arrive within read-timeout-ms plus its size at 16 KB/s (slow clients cannot hold a thread);  max-threads bounds concurrency; up to max-queued further connections wait for a worker, and a connection beyond those, or one that waited longer than read-timeout-ms, is answered 503 (a negative max-queued rejects at once when all workers are busy). Responses may be file responses (sent from the file) or streamed (make-http-stream-response). 0 or omitted parameters use defaults: max-threads=32, host="0.0.0.0", read-timeout-ms=30000, max-body-bytes=4194304, graceful-stop-ms=10000, spool-threshold-bytes=1048576, max-queued=4*max-threads.
 Example:
   (define s (tcp-http-serve 8080 (lambda (req) (http-ok "Hello"))))
   (define s (tcp-http-serve 8080 handler 16 "127.0.0.1"))
+  (define s (tcp-http-serve "/run/myapp/http.sock" handler))
 ```
 

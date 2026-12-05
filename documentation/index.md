@@ -144,7 +144,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm net imap)`](libraries/scm-net-imap.md) | IMAP client — mailboxes, search, fetch, flags, move, append; TLS and OAuth 2.0 |
 | [`(scm net-remote)`](libraries/scm-net-remote.md) | Remote operations — curl, wget, ssh, scp, rsync |
 | [`(scm net smtp)`](libraries/scm-net-smtp.md) |  |
-| [`(scm net sockets)`](libraries/scm-net-sockets.md) | TCP socket operations — listen, accept, connect |
+| [`(scm net sockets)`](libraries/scm-net-sockets.md) | TCP and Unix domain sockets — listen, accept, connect |
 | [`(scm net websocket)`](libraries/scm-net-websocket.md) | WebSocket client and server — also in HTTP servers via http-websocket-upgrade |
 | [`(scm odf reader)`](libraries/scm-odf-reader.md) | OpenDocument reading — text, sheets, slides, properties (ODT/ODS/ODP) |
 | [`(scm odf spreadsheet)`](libraries/scm-odf-spreadsheet.md) | ODF spreadsheet creation (ODS format) |

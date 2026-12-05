@@ -1,6 +1,8 @@
 (import (scheme base)
+        (only (scheme file) with-output-to-file)
         (scheme write)
         (srfi 18)
+        (scm fs)
         (scm io)
         (scm net http client)
         (scm net http request)
@@ -575,5 +577,139 @@
                              (make-list 2 "http://127.0.0.1:18085/"))))
                 (server-stop server)
                 codes)))
+
+;;; ---- Unix domain sockets ----
+(define unix-dir (mktempdir))
+(define (unix-path name) (string-append unix-dir "/" name))
+
+(test-group "unix-sockets"
+  (let* ((path (unix-path "echo.sock"))
+         (listener (unix-listen path))
+         (server (make-thread
+                  (lambda ()
+                    (let loop ((k 0))
+                      (when (< k 2)
+                        (let* ((s (tcp-accept listener))
+                               (line (socket-read-line s)))
+                          (write-string (string-append "echo:" line "\n")
+                                        (socket-output-port s))
+                          (flush-output-port (socket-output-port s))
+                          (socket-close s)
+                          (loop (+ k 1)))))))))
+    (thread-start! server)
+    (test-assert (tcp-listener? listener))
+    (test-assert (path-exists? path))
+    (test-equal "echo:hello"
+                (with-unix-connection path
+                  (lambda (s)
+                    (test-assert (socket? s))
+                    (write-string "hello\n" (socket-output-port s))
+                    (flush-output-port (socket-output-port s))
+                    (socket-read-line s))))
+    ;; binary ports, and the end of the stream after the server closes
+    (test-equal '(#u8(101 99 104 111 58 120 10) #t)
+                (with-unix-connection path
+                  (lambda (s)
+                    (write-bytevector (bytevector 120 10) (socket-binary-output-port s))
+                    (flush-output-port (socket-binary-output-port s))
+                    (let* ((in (socket-binary-input-port s))
+                           (b (read-bytevector 7 in)))
+                      (list b (eof-object? (read-u8 in)))))))
+    (thread-join! server)
+    ;; a live server is not replaced
+    (test-error (unix-listen path))
+    (socket-close listener)
+    ;; closing the listener removed the socket file
+    (test-assert (not (path-exists? path)))
+    (test-error (unix-connect path)))
+  ;; a file that is not a socket is not replaced
+  (let ((path (unix-path "plain.txt")))
+    (with-output-to-file path (lambda () (write-string "x")))
+    (test-error (unix-listen path))
+    (test-assert (file-exists? path))
+    (delete-file path))
+  (test-equal 'done
+              (call-with-unix-server (unix-path "c.sock")
+                (lambda (l) (test-assert (tcp-listener? l)) 'done)))
+  (test-assert (not (path-exists? (unix-path "c.sock")))))
+
+(test-group "http over unix sockets"
+  (let* ((path (unix-path "http.sock"))
+         (server
+          (tcp-http-serve
+           path
+           (lambda (req)
+             (cond ((string=? (http-request-url req) "/bin")
+                    (make-http-response
+                     200 '(("Content-Type" . "application/octet-stream"))
+                     (bytevector 1 2 3)))
+                   ((string=? (http-request-url req) "/stream")
+                    (make-http-stream-response
+                     200 '(("Content-Type" . "text/plain"))
+                     (lambda (out)
+                       (write-bytevector (string->utf8 "a") out)
+                       (flush-output-port out)
+                       (write-bytevector (string->utf8 "b") out))))
+                   (else
+                    (text-response
+                     (string-append (http-request-method req) " "
+                                    (http-request-url req) " "
+                                    (or (http-request-body req) "-") " "
+                                    (or (http-request-header req "Host") "?")))))))))
+    (test-assert (path-exists? path))
+    (let ((r (http-send-unix path (make-http-request "GET" "/a?x=1" '() #f))))
+      (test-equal 200 (http-response-status r))
+      (test-equal "GET /a?x=1 - localhost" (http-response-body r)))
+    (test-equal "POST /items h\xe9;llo api.local"
+                (http-response-body
+                 (http-send-unix path (make-http-request
+                                       "POST" "http://api.local/items"
+                                       '(("Content-Type" . "text/plain"))
+                                       "h\xe9;llo"))))
+    (test-equal #u8(1 2 3)
+                (http-response-body
+                 (http-send-unix path (make-http-request "GET" "/bin" '() #f))))
+    (test-equal "ab"
+                (http-response-body
+                 (http-send-unix path (make-http-request "GET" "/stream" '() #f))))
+    (test-equal 200
+                (http-response-status
+                 (http-send-unix path (make-http-request "HEAD" "/" '() #f))))
+    (server-stop server)
+    (test-assert (not (path-exists? path)))))
+
+;; a chunked response, written by hand
+(test-group "http-send-unix chunked"
+  (let* ((path (unix-path "chunked.sock"))
+         (listener (unix-listen path))
+         (server
+          (make-thread
+           (lambda ()
+             (let* ((s (tcp-accept listener))
+                    (in (socket-binary-input-port s))
+                    (out (socket-binary-output-port s)))
+               ;; the request head
+               (let loop ()
+                 (let ((l (socket-read-line s)))
+                   (unless (or (eof-object? l) (member l '("" "\r")))
+                     (loop))))
+               (write-bytevector
+                (string->utf8
+                 (string-append
+                  "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\n"
+                  "Transfer-Encoding: chunked\r\n\r\n"
+                  "3\r\n{\"a\r\n4;x=y\r\n\":1}\r\n0\r\nX-T: 1\r\n\r\n"))
+                out)
+               (flush-output-port out)
+               (socket-close s))))))
+    (thread-start! server)
+    (let ((r (http-send-unix path (make-http-request "GET" "/" '() #f))))
+      (test-equal 201 (http-response-status r))
+      (test-equal "{\"a\":1}" (http-response-body r))
+      (test-equal "application/json" (http-response-header r "content-type")))
+    (thread-join! server)
+    (socket-close listener)))
+
+(delete-directory unix-dir)
 
 (test-end "net")

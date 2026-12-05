@@ -64,7 +64,8 @@ public class PrimitiveTcpHttpServe extends Primitive {
     public String info() {
         return "Syntax: (tcp-http-serve port handler [max-threads [host [read-timeout-ms [max-body-bytes [graceful-stop-ms [spool-threshold-bytes [max-queued]]]]]]]])\n" +
                "Library: (scm net http server)\n" +
-               "Description: Starts an HTTP server on the given port. handler is called with each " +
+               "Description: Starts an HTTP server on the given port, or on the Unix domain socket at port when it is a " +
+               "string (a path; host is ignored then, and stopping the server removes the socket file). handler is called with each " +
                "incoming http-request and must return an http-response. Returns a server object. " +
                "Use server-stop to shut it down. Notes: request bodies come with Content-Length or " +
                "Transfer-Encoding: chunked; bodies larger than max-body-bytes are rejected with 413, and bodies " +
@@ -80,13 +81,16 @@ public class PrimitiveTcpHttpServe extends Primitive {
                "max-queued=4*max-threads.\n" +
                "Example:\n" +
                "  (define s (tcp-http-serve 8080 (lambda (req) (http-ok \"Hello\"))))\n" +
-               "  (define s (tcp-http-serve 8080 handler 16 \"127.0.0.1\"))";
+               "  (define s (tcp-http-serve 8080 handler 16 \"127.0.0.1\"))\n" +
+               "  (define s (tcp-http-serve \"/run/myapp/http.sock\" handler))";
     }
 
     @Override
     public Object apply(SourcePos pos, Object[] arguments) {
         checkArgs(pos, arguments, 2, 9);
-        int port = IntegerMath.toInt(arguments[0]);
+        // a string: the path of a Unix domain socket
+        String unixPath = Value.isString(arguments[0]) ? new String(Value.asString(arguments[0])) : null;
+        int port = unixPath != null ? 0 : IntegerMath.toInt(arguments[0]);
         Lambda handler = Value.asLambda(arguments[1]);
         int maxThreads = arguments.length > 2 ? IntegerMath.toInt(arguments[2]) : 0;
         if (maxThreads <= 0) maxThreads = DEFAULT_MAX_THREADS;
@@ -111,8 +115,13 @@ public class PrimitiveTcpHttpServe extends Primitive {
 
         SchemeServer server;
         try {
-            ServerSocket serverSocket = new ServerSocket();
-            serverSocket.bind(new InetSocketAddress(InetAddress.getByName(host), port));
+            ServerSocket serverSocket;
+            if (unixPath != null) {
+                serverSocket = UnixServerSocket.listen(unixPath);
+            } else {
+                serverSocket = new ServerSocket();
+                serverSocket.bind(new InetSocketAddress(InetAddress.getByName(host), port));
+            }
             server = new SchemeServer(null);
             server.serverSocket = serverSocket;
             server.maxThreads = maxThreadsF;

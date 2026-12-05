@@ -68,3 +68,16 @@ intranet servers; a warning is printed to stderr when it takes effect.
 Setting `SCM_TLS_DEBUG=1` makes the Java implementation print the trust stores
 it loaded and, when a certificate is rejected, the chain sent by the server
 and each trust store's reason to stderr.
+
+## Unix domain sockets
+
+`http-send-unix` sends a request to an HTTP server listening on a Unix domain
+socket, such as the Docker Engine API or a server started with a socket path.
+The URL of the request supplies the path and query:
+
+```scheme
+(http-send-unix "/var/run/docker.sock"
+                (make-http-request "GET" "/v1.43/containers/json" '() #f))
+```
+
+It sends one request per connection and doesn't follow redirects.

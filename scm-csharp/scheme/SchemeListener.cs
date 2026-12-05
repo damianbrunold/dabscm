@@ -4,9 +4,9 @@ namespace scheme;
 
 public class SchemeListener
 {
-    public TcpListener listener;
+    public SocketListener listener;
 
-    public SchemeListener(TcpListener listener)
+    public SchemeListener(SocketListener listener)
     {
         this.listener = listener;
     }

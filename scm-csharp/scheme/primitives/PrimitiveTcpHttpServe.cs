@@ -65,7 +65,8 @@ public class PrimitiveTcpHttpServe : Primitive
     public override string Info() =>
         "Syntax: (tcp-http-serve port handler [max-threads [host [read-timeout-ms [max-body-bytes [graceful-stop-ms [spool-threshold-bytes [max-queued]]]]]]]])\n" +
         "Library: (scm net http server)\n" +
-        "Description: Starts an HTTP server on the given port. handler is called with each " +
+        "Description: Starts an HTTP server on the given port, or on the Unix domain socket at port when it is a " +
+        "string (a path; host is ignored then, and stopping the server removes the socket file). handler is called with each " +
         "incoming http-request and must return an http-response. Returns a server object. " +
         "Use server-stop to shut it down. Notes: request bodies come with Content-Length or " +
         "Transfer-Encoding: chunked; bodies larger than max-body-bytes are rejected with 413, and bodies " +
@@ -80,12 +81,15 @@ public class PrimitiveTcpHttpServe : Primitive
         "max-queued=4*max-threads.\n" +
         "Example:\n" +
         "  (define s (tcp-http-serve 8080 (lambda (req) (http-ok \"Hello\"))))\n" +
-        "  (define s (tcp-http-serve 8080 handler 16 \"127.0.0.1\"))";
+        "  (define s (tcp-http-serve 8080 handler 16 \"127.0.0.1\"))\n" +
+        "  (define s (tcp-http-serve \"/run/myapp/http.sock\" handler))";
 
     public override object Apply(SourcePos? pos, object[] arguments)
     {
         CheckArgs(pos, arguments, 2, 9);
-        int port = IntegerMath.ToInt(arguments[0]);
+        // a string: the path of a Unix domain socket
+        string? unixPath = Value.IsString(arguments[0]) ? new String(Value.AsString(arguments[0])) : null;
+        int port = unixPath != null ? 0 : IntegerMath.ToInt(arguments[0]);
         Lambda handler = Value.AsLambda(arguments[1]);
         int maxThreads = arguments.Length > 2 ? IntegerMath.ToInt(arguments[2]) : 0;
         if (maxThreads <= 0) maxThreads = DefaultMaxThreads;
@@ -117,8 +121,18 @@ public class PrimitiveTcpHttpServe : Primitive
         IPAddress bindAddr;
         try { bindAddr = IPAddress.Parse(host); }
         catch (Exception) { bindAddr = IPAddress.Any; }
-        var listener = new TcpListener(bindAddr, port);
-        listener.Start();
+        SocketListener listener;
+        if (unixPath != null)
+        {
+            try { listener = SocketListener.ListenUnix(unixPath); }
+            catch (Exception e) { throw new SchemeError(pos, "tcp-http-serve: " + e.Message); }
+        }
+        else
+        {
+            var tcpListener = new TcpListener(bindAddr, port);
+            tcpListener.Start();
+            listener = new SocketListener(tcpListener);
+        }
 
         var serverTask = Task.Factory.StartNew(() =>
         {
@@ -129,7 +143,7 @@ public class PrimitiveTcpHttpServe : Primitive
                     TcpClient client;
                     try
                     {
-                        client = listener.AcceptTcpClientAsync(token).AsTask().GetAwaiter().GetResult();
+                        client = listener.AcceptAsync(token).AsTask().GetAwaiter().GetResult();
                     }
                     catch (OperationCanceledException) { break; }
                     catch (ObjectDisposedException) { break; }

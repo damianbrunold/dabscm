@@ -9,7 +9,7 @@ public class PrimitiveSocketClose extends Primitive {
     public String info() {
         return "Syntax: (socket-close socket-or-listener)\n" +
                "Library: (scm net sockets)\n" +
-               "Description: Closes a socket or TCP listener.\n" +
+               "Description: Closes a socket or a listener (a Unix domain socket listener also removes its socket file).\n" +
                "Example:\n" +
                "  (socket-close sock)";
     }

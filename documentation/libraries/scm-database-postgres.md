@@ -35,6 +35,21 @@ against the system's certificate authorities, which suits managed databases.
 (pg-connection-ssl? conn)   ;; => #t when encrypted
 ```
 
+## Local connections over a Unix domain socket
+
+A host that starts with `/` is the directory holding the server's socket, as
+with libpq: `/run/postgresql` on Debian and Ubuntu, `/tmp` on many other
+systems. The connection then goes through the socket `.s.PGSQL.<port>` in
+that directory, without TLS. With `peer` authentication in `pg_hba.conf` the
+server trusts the operating-system user, so a service running as its own user
+needs no stored password:
+
+```scheme
+(pg-connect "/run/postgresql" 5432 "shop" "" "shop")
+(pg-connect "postgres:///shop?host=/run/postgresql")
+(pg-connect "postgres://%2Frun%2Fpostgresql/shop")
+```
+
 As with libpq, `PGSSLMODE` sets the default, and parts missing from a URI come
 from `PGHOST`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`. `make-pg-pool` takes the
 same arguments, followed by the capacity, and then the options.
@@ -83,6 +98,12 @@ Description: Opens a connection to a PostgreSQL server and authenticates
   may also be given as a URI, postgres://user:password@host:port/database
   ?sslmode=...; missing parts come from PGHOST, PGUSER, PGPASSWORD and
   PGDATABASE, else localhost, 5432, $USER, "" and the user name.
+  A host that starts with / is the directory of the server's Unix domain
+  socket, as with libpq (/run/postgresql on Debian, /tmp elsewhere): the
+  connection goes to its socket .s.PGSQL.<port>, without TLS, and the
+  server may authenticate the operating-system user (peer). In a URI the
+  directory is the host parameter (postgres:///shop?host=/run/postgresql)
+  or the percent-encoded host (postgres://%2Frun%2Fpostgresql/shop).
   options is an alist; (sslmode . mode) chooses TLS, as libpq does:
   disable (none), prefer (TLS if the server offers it, the default; also
   from PGSSLMODE), require (TLS, the server certificate not checked) or
@@ -92,6 +113,7 @@ Example:
   (define conn (pg-connect "localhost" 5432 "alice" "secret" "mydb"))
   (pg-connect "db.example.com" 5432 "app" pw "shop" '((sslmode . verify-full)))
   (pg-connect "postgres://app:pw@db.example.com/shop?sslmode=require")
+  (pg-connect "/run/postgresql" 5432 "app" "" "shop")
 ```
 
 ### `pg-connection-ssl?`

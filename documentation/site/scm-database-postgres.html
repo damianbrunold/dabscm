@@ -79,6 +79,11 @@
 <pre><code class="language-scheme">(pg-connect "db.example.com" 5432 "app" password "shop" '((sslmode . verify-full)))
 (pg-connect "postgres://app:secret@db.example.com/shop?sslmode=require")
 (pg-connection-ssl? conn)   ;; =&gt; #t when encrypted</code></pre>
+<h2>Local connections over a Unix domain socket</h2>
+<p>A host that starts with <code>/</code> is the directory holding the server's socket, as with libpq: <code>/run/postgresql</code> on Debian and Ubuntu, <code>/tmp</code> on many other systems. The connection then goes through the socket <code>.s.PGSQL.&lt;port&gt;</code> in that directory, without TLS. With <code>peer</code> authentication in <code>pg_hba.conf</code> the server trusts the operating-system user, so a service running as its own user needs no stored password:</p>
+<pre><code class="language-scheme">(pg-connect "/run/postgresql" 5432 "shop" "" "shop")
+(pg-connect "postgres:///shop?host=/run/postgresql")
+(pg-connect "postgres://%2Frun%2Fpostgresql/shop")</code></pre>
 <p>As with libpq, <code>PGSSLMODE</code> sets the default, and parts missing from a URI come from <code>PGHOST</code>, <code>PGUSER</code>, <code>PGPASSWORD</code> and <code>PGDATABASE</code>. <a class="xref" href="#e0"><code>make-pg-pool</code></a> takes the same arguments, followed by the capacity, and then the options.</p>
 <p><a class="xref" href="#e9"><code>pg-exec</code></a> runs statements that don't return rows; <a class="xref" href="#e19"><code>pg-result-columns</code></a> / <a class="xref" href="#e20"><code>pg-result-rows</code></a> access a result directly; and <a class="xref" href="#e8"><code>pg-cursor-open</code></a> / <a class="xref" href="#e6"><code>pg-cursor-fetch</code></a> / <a class="xref" href="#e7"><code>pg-cursor-for-each</code></a> iterate large result sets without loading them all at once. See <a class="xref" href="scm-database-migrations.html"><code>(scm database migrations)</code></a> to apply schema migrations.</p>
 </div>
@@ -116,6 +121,12 @@ Description: Opens a connection to a PostgreSQL server and authenticates
   may also be given as a URI, postgres://user:password@host:port/database
   ?sslmode=...; missing parts come from PGHOST, PGUSER, PGPASSWORD and
   PGDATABASE, else localhost, 5432, $USER, "" and the user name.
+  A host that starts with / is the directory of the server's Unix domain
+  socket, as with libpq (/run/postgresql on Debian, /tmp elsewhere): the
+  connection goes to its socket .s.PGSQL.&lt;port&gt;, without TLS, and the
+  server may authenticate the operating-system user (peer). In a URI the
+  directory is the host parameter (postgres:///shop?host=/run/postgresql)
+  or the percent-encoded host (postgres://%2Frun%2Fpostgresql/shop).
   options is an alist; (sslmode . mode) chooses TLS, as libpq does:
   disable (none), prefer (TLS if the server offers it, the default; also
   from PGSSLMODE), require (TLS, the server certificate not checked) or
@@ -124,7 +135,8 @@ Description: Opens a connection to a PostgreSQL server and authenticates
 Example:
   (define conn (pg-connect "localhost" 5432 "alice" "secret" "mydb"))
   (pg-connect "db.example.com" 5432 "app" pw "shop" '((sslmode . verify-full)))
-  (pg-connect "postgres://app:pw@db.example.com/shop?sslmode=require")</pre>
+  (pg-connect "postgres://app:pw@db.example.com/shop?sslmode=require")
+  (pg-connect "/run/postgresql" 5432 "app" "" "shop")</pre>
 </div>
 <div class="entry" id="e3" data-name="pg-connection-ssl?">
   <div class="entry-name">pg-connection-ssl?</div>

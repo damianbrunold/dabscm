@@ -520,6 +520,8 @@ public class Primitives {
         bind(new PrimitiveTcpConnect());
         bind(new PrimitiveTcpHttpServe(modules));
         bind(new PrimitiveTcpListen());
+        bind(new PrimitiveUnixConnect());
+        bind(new PrimitiveUnixListen());
         bind(new PrimitiveTcpListenerP());
         bind(new PrimitiveTdsConnect());
         bind(new PrimitiveTlsConnect());

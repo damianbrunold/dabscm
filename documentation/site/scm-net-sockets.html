@@ -24,20 +24,24 @@
 <nav class="toc">
   <h2>Bindings</h2>
   <a href="#e0" data-name="call-with-tcp-server">call-with-tcp-server</a>
-  <a href="#e1" data-name="socket-binary-input-port">socket-binary-input-port</a>
-  <a href="#e2" data-name="socket-binary-output-port">socket-binary-output-port</a>
-  <a href="#e3" data-name="socket-close">socket-close</a>
-  <a href="#e4" data-name="socket-input-port">socket-input-port</a>
-  <a href="#e5" data-name="socket-output-port">socket-output-port</a>
-  <a href="#e6" data-name="socket-read-line">socket-read-line</a>
-  <a href="#e7" data-name="socket-starttls!">socket-starttls!</a>
-  <a href="#e8" data-name="socket?">socket?</a>
-  <a href="#e9" data-name="tcp-accept">tcp-accept</a>
-  <a href="#e10" data-name="tcp-connect">tcp-connect</a>
-  <a href="#e11" data-name="tcp-listen">tcp-listen</a>
-  <a href="#e12" data-name="tcp-listener?">tcp-listener?</a>
-  <a href="#e13" data-name="tls-connect">tls-connect</a>
-  <a href="#e14" data-name="with-tcp-connection">with-tcp-connection</a>
+  <a href="#e1" data-name="call-with-unix-server">call-with-unix-server</a>
+  <a href="#e2" data-name="socket-binary-input-port">socket-binary-input-port</a>
+  <a href="#e3" data-name="socket-binary-output-port">socket-binary-output-port</a>
+  <a href="#e4" data-name="socket-close">socket-close</a>
+  <a href="#e5" data-name="socket-input-port">socket-input-port</a>
+  <a href="#e6" data-name="socket-output-port">socket-output-port</a>
+  <a href="#e7" data-name="socket-read-line">socket-read-line</a>
+  <a href="#e8" data-name="socket-starttls!">socket-starttls!</a>
+  <a href="#e9" data-name="socket?">socket?</a>
+  <a href="#e10" data-name="tcp-accept">tcp-accept</a>
+  <a href="#e11" data-name="tcp-connect">tcp-connect</a>
+  <a href="#e12" data-name="tcp-listen">tcp-listen</a>
+  <a href="#e13" data-name="tcp-listener?">tcp-listener?</a>
+  <a href="#e14" data-name="tls-connect">tls-connect</a>
+  <a href="#e15" data-name="unix-connect">unix-connect</a>
+  <a href="#e16" data-name="unix-listen">unix-listen</a>
+  <a href="#e17" data-name="with-tcp-connection">with-tcp-connection</a>
+  <a href="#e18" data-name="with-unix-connection">with-unix-connection</a>
 </nav>
 
 <main>
@@ -51,11 +55,11 @@
 </nav>
 
 <div class="lib-title scm">(scm net sockets)</div>
-<p class="lib-sub">TCP socket operations — listen, accept, connect</p>
+<p class="lib-sub">TCP and Unix domain sockets — listen, accept, connect</p>
 <p class="lib-tutorials">Tutorials: <a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
-<p><a class="xref" href="scm-net-sockets.html"><code>(scm net sockets)</code></a> provides TCP networking: listen for and accept connections, connect out, and read/write through ordinary Scheme ports (textual or binary). The <code>with-…</code> / <code>call-with-…</code> forms manage socket and listener lifetimes for you.</p>
+<p><a class="xref" href="scm-net-sockets.html"><code>(scm net sockets)</code></a> provides TCP and Unix domain socket networking: listen for and accept connections, connect out, and read/write through ordinary Scheme ports (textual or binary). The <code>with-…</code> / <code>call-with-…</code> forms manage socket and listener lifetimes for you.</p>
 <h2>Common uses</h2>
 <p>Connect to a server and write to it:</p>
 <pre><code class="language-scheme">(import (scm net sockets))
@@ -69,10 +73,24 @@
     (let ((sock (tcp-accept listener)))
       ;; talk to the client via (socket-input-port sock) / (socket-output-port sock)
       (socket-close sock))))</code></pre>
-<p>Binary ports are available via <a class="xref" href="#e1"><code>socket-binary-input-port</code></a> / <a class="xref" href="#e2"><code>socket-binary-output-port</code></a> for non-text protocols.</p>
+<p>Binary ports are available via <a class="xref" href="#e2"><code>socket-binary-input-port</code></a> / <a class="xref" href="#e3"><code>socket-binary-output-port</code></a> for non-text protocols.</p>
+<h2>Unix domain sockets</h2>
+<p><a class="xref" href="#e15"><code>unix-connect</code></a> and <a class="xref" href="#e16"><code>unix-listen</code></a> do the same with a Unix domain socket, a file such as <code>/run/postgresql/.s.PGSQL.5432</code> or <code>/var/run/docker.sock</code>, for talking to local services without a TCP port. Their sockets and listeners work like TCP ones: <a class="xref" href="#e10"><code>tcp-accept</code></a>, the ports and <a class="xref" href="#e4"><code>socket-close</code></a> take both.</p>
+<pre><code class="language-scheme">(call-with-unix-server "/run/myapp/control.sock"
+  (lambda (listener)
+    (let ((sock (tcp-accept listener)))
+      (display (socket-read-line sock))
+      (socket-close sock))))
+
+(with-unix-connection "/run/myapp/control.sock"
+  (lambda (sock)
+    (display "status\n" (socket-output-port sock))
+    (flush-output-port (socket-output-port sock))))</code></pre>
+<p>Who may connect is decided by file permissions: those of the socket file (<a class="xref" href="scm-fs.html#e40"><code>set-file-mode!</code></a> after <a class="xref" href="#e16"><code>unix-listen</code></a>) and of its directory. A directory the service owns is the safer choice, for example one from systemd's <code>RuntimeDirectory=</code>. <a class="xref" href="#e16"><code>unix-listen</code></a> replaces a socket file left by a server that is gone (after a crash) but refuses to touch a live server's socket or any other file, and closing the listener removes the socket file.</p>
+<p>Windows 10 (version 1803) and later support Unix domain sockets too, with the same procedures. Windows named pipes (<code>\\.\pipe\...</code>) are a different mechanism and are not supported.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">15 bindings</p>
+<p class="export-count">19 bindings</p>
 
 <div class="entry" id="e0" data-name="call-with-tcp-server">
   <div class="entry-name">call-with-tcp-server</div>
@@ -84,7 +102,18 @@ Example:
   (call-with-tcp-server 8080
     (lambda (listener) (tcp-accept listener)))</pre>
 </div>
-<div class="entry" id="e1" data-name="socket-binary-input-port">
+<div class="entry" id="e1" data-name="call-with-unix-server">
+  <div class="entry-name">call-with-unix-server</div>
+  <pre class="entry-doc">Syntax: (call-with-unix-server path proc)
+Library: (scm net sockets)
+Description: Creates a listener on the Unix domain socket at path, calls proc
+  with it, then stops the listener (removing the socket file) even if proc
+  raises an error. Returns the result of proc.
+Example:
+  (call-with-unix-server "/run/myapp/control.sock"
+    (lambda (listener) (tcp-accept listener)))</pre>
+</div>
+<div class="entry" id="e2" data-name="socket-binary-input-port">
   <div class="entry-name">socket-binary-input-port</div>
   <pre class="entry-doc">Syntax: (socket-binary-input-port socket)
 Library: (scm net sockets)
@@ -92,7 +121,7 @@ Description: Returns the binary input port for reading raw bytes from the socket
 Example:
   (read-u8 (socket-binary-input-port sock))</pre>
 </div>
-<div class="entry" id="e2" data-name="socket-binary-output-port">
+<div class="entry" id="e3" data-name="socket-binary-output-port">
   <div class="entry-name">socket-binary-output-port</div>
   <pre class="entry-doc">Syntax: (socket-binary-output-port socket)
 Library: (scm net sockets)
@@ -100,15 +129,15 @@ Description: Returns the binary output port for writing raw bytes to the socket.
 Example:
   (write-u8 65 (socket-binary-output-port sock))</pre>
 </div>
-<div class="entry" id="e3" data-name="socket-close">
+<div class="entry" id="e4" data-name="socket-close">
   <div class="entry-name">socket-close</div>
   <pre class="entry-doc">Syntax: (socket-close socket-or-listener)
 Library: (scm net sockets)
-Description: Closes a socket or TCP listener.
+Description: Closes a socket or a listener (a Unix domain socket listener also removes its socket file).
 Example:
   (socket-close sock)</pre>
 </div>
-<div class="entry" id="e4" data-name="socket-input-port">
+<div class="entry" id="e5" data-name="socket-input-port">
   <div class="entry-name">socket-input-port</div>
   <pre class="entry-doc">Syntax: (socket-input-port socket)
 Library: (scm net sockets)
@@ -116,7 +145,7 @@ Description: Returns the textual input port for reading from the socket.
 Example:
   (read-line (socket-input-port sock))</pre>
 </div>
-<div class="entry" id="e5" data-name="socket-output-port">
+<div class="entry" id="e6" data-name="socket-output-port">
   <div class="entry-name">socket-output-port</div>
   <pre class="entry-doc">Syntax: (socket-output-port socket)
 Library: (scm net sockets)
@@ -124,7 +153,7 @@ Description: Returns the textual output port for writing to the socket.
 Example:
   (display "hello" (socket-output-port sock))</pre>
 </div>
-<div class="entry" id="e6" data-name="socket-read-line">
+<div class="entry" id="e7" data-name="socket-read-line">
   <div class="entry-name">socket-read-line</div>
   <pre class="entry-doc">Syntax: (socket-read-line socket)
 Library: (scm net sockets)
@@ -138,7 +167,7 @@ Description: Reads one line directly from the socket's raw underlying stream, by
 Example:
   (socket-read-line sock) =&gt; "220 mail.example.com ESMTP"</pre>
 </div>
-<div class="entry" id="e7" data-name="socket-starttls!">
+<div class="entry" id="e8" data-name="socket-starttls!">
   <div class="entry-name">socket-starttls!</div>
   <pre class="entry-doc">Syntax: (socket-starttls! socket host)
 Syntax: (socket-starttls! socket host verify?)
@@ -154,7 +183,7 @@ Description: Upgrades an already-connected plaintext socket to TLS in place (the
 Example:
   (socket-starttls! sock "smtp.example.com")</pre>
 </div>
-<div class="entry" id="e8" data-name="socket?">
+<div class="entry" id="e9" data-name="socket?">
   <div class="entry-name">socket?</div>
   <pre class="entry-doc">Syntax: (socket? x)
 Library: (scm net sockets)
@@ -162,15 +191,15 @@ Description: Returns #t if x is a TCP socket.
 Example:
   (socket? (tcp-connect "localhost" 8080)) =&gt; #t</pre>
 </div>
-<div class="entry" id="e9" data-name="tcp-accept">
+<div class="entry" id="e10" data-name="tcp-accept">
   <div class="entry-name">tcp-accept</div>
   <pre class="entry-doc">Syntax: (tcp-accept listener)
 Library: (scm net sockets)
-Description: Accepts an incoming TCP connection on the listener. Blocks until a connection arrives.
+Description: Accepts an incoming connection on the listener (from tcp-listen or unix-listen). Blocks until a connection arrives.
 Example:
   (define sock (tcp-accept listener))</pre>
 </div>
-<div class="entry" id="e10" data-name="tcp-connect">
+<div class="entry" id="e11" data-name="tcp-connect">
   <div class="entry-name">tcp-connect</div>
   <pre class="entry-doc">Syntax: (tcp-connect host port)
 Library: (scm net sockets)
@@ -178,7 +207,7 @@ Description: Connects to a TCP server at the given host and port. Returns a sock
 Example:
   (define sock (tcp-connect "localhost" 8080))</pre>
 </div>
-<div class="entry" id="e11" data-name="tcp-listen">
+<div class="entry" id="e12" data-name="tcp-listen">
   <div class="entry-name">tcp-listen</div>
   <pre class="entry-doc">Syntax: (tcp-listen port)
 Library: (scm net sockets)
@@ -186,15 +215,15 @@ Description: Creates a TCP listener on the given port and starts listening for c
 Example:
   (define l (tcp-listen 8080))</pre>
 </div>
-<div class="entry" id="e12" data-name="tcp-listener?">
+<div class="entry" id="e13" data-name="tcp-listener?">
   <div class="entry-name">tcp-listener?</div>
   <pre class="entry-doc">Syntax: (tcp-listener? x)
 Library: (scm net sockets)
-Description: Returns #t if x is a TCP listener.
+Description: Returns #t if x is a listener (from tcp-listen or unix-listen).
 Example:
   (tcp-listener? (tcp-listen 8080)) =&gt; #t</pre>
 </div>
-<div class="entry" id="e13" data-name="tls-connect">
+<div class="entry" id="e14" data-name="tls-connect">
   <div class="entry-name">tls-connect</div>
   <pre class="entry-doc">Syntax: (tls-connect host port)
 Syntax: (tls-connect host port verify?)
@@ -207,7 +236,29 @@ Description: Connects to a TCP server at host:port and immediately performs a TL
 Example:
   (define sock (tls-connect "smtp.example.com" 465))</pre>
 </div>
-<div class="entry" id="e14" data-name="with-tcp-connection">
+<div class="entry" id="e15" data-name="unix-connect">
+  <div class="entry-name">unix-connect</div>
+  <pre class="entry-doc">Syntax: (unix-connect path)
+Library: (scm net sockets)
+Description: Connects to the server listening on the Unix domain socket at path (a file,
+  as /run/postgresql/.s.PGSQL.5432 or /var/run/docker.sock). Returns a socket, used as
+  one from tcp-connect. On Windows 10 (1803) and later too.
+Example:
+  (define sock (unix-connect "/run/myapp/control.sock"))</pre>
+</div>
+<div class="entry" id="e16" data-name="unix-listen">
+  <div class="entry-name">unix-listen</div>
+  <pre class="entry-doc">Syntax: (unix-listen path)
+Library: (scm net sockets)
+Description: Creates a listener on a Unix domain socket at path and starts listening;
+  tcp-accept accepts its connections. A socket file left at path by a server that is gone
+  is replaced; a live server or another kind of file there is an error. Closing the
+  listener (socket-close) removes the socket file. Who may connect is decided by the
+  permissions of the file (set-file-mode!) and of its directory.
+Example:
+  (define l (unix-listen "/run/myapp/control.sock"))</pre>
+</div>
+<div class="entry" id="e17" data-name="with-tcp-connection">
   <div class="entry-name">with-tcp-connection</div>
   <pre class="entry-doc">Syntax: (with-tcp-connection host port proc)
 Library: (scm net sockets)
@@ -216,6 +267,17 @@ Description: Connects to host:port, calls proc with the socket, then closes the
 Example:
   (with-tcp-connection "localhost" 8080
     (lambda (sock) (display "hi" (socket-output-port sock))))</pre>
+</div>
+<div class="entry" id="e18" data-name="with-unix-connection">
+  <div class="entry-name">with-unix-connection</div>
+  <pre class="entry-doc">Syntax: (with-unix-connection path proc)
+Library: (scm net sockets)
+Description: Connects to the Unix domain socket at path, calls proc with the
+  socket, then closes the socket even if proc raises an error. Returns the
+  result of proc.
+Example:
+  (with-unix-connection "/run/myapp/control.sock"
+    (lambda (sock) (display "status" (socket-output-port sock))))</pre>
 </div>
 
 </main>

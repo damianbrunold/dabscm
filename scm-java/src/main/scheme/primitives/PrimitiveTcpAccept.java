@@ -10,7 +10,7 @@ public class PrimitiveTcpAccept extends Primitive {
     public String info() {
         return "Syntax: (tcp-accept listener)\n" +
                "Library: (scm net sockets)\n" +
-               "Description: Accepts an incoming TCP connection on the listener. Blocks until a connection arrives.\n" +
+               "Description: Accepts an incoming connection on the listener (from tcp-listen or unix-listen). Blocks until a connection arrives.\n" +
                "Example:\n" +
                "  (define sock (tcp-accept listener))";
     }

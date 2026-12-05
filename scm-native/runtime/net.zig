@@ -215,6 +215,8 @@ fn setNoDelay(stream: net.Stream) void {
 pub const Listener = struct {
     server: net.Server,
     closed: bool = false,
+    /// a Unix domain socket's file, removed when the listener closes
+    unix_path: ?[]u8 = null,
 
     pub fn accept(l: *Listener) ?*Conn {
         os.blockingBegin();
@@ -234,6 +236,7 @@ pub const Listener = struct {
         if (!is_windows) _ = std.c.shutdown(l.handle(), 2); // SHUT_RDWR
         l.server.deinit(os.io);
         l.closed = true;
+        if (l.unix_path) |p| _ = os.deleteFile(p);
     }
 
     pub fn handle(l: *Listener) Handle {
@@ -248,7 +251,61 @@ pub const Listener = struct {
 /// A listener the collector found unreachable: closed and freed
 pub fn freeListener(l: *Listener) void {
     l.close();
+    if (l.unix_path) |p| pa.free(p);
     pa.destroy(l);
+}
+
+/// A connection to the server listening on the Unix domain socket at path
+pub fn connectUnix(path: []const u8) ?*Conn {
+    ignoreSigpipe();
+    const addr = net.UnixAddress.init(path) catch {
+        last_error = "File name too long";
+        return null;
+    };
+    os.blockingBegin();
+    defer os.blockingEnd();
+    const stream = addr.connect(os.io) catch |e| {
+        const ae: anyerror = e;
+        last_error = switch (ae) {
+            error.FileNotFound => std.fmt.allocPrint(pa, "No such file: {s}", .{path}) catch "No such file",
+            error.ConnectionRefused => std.fmt.allocPrint(pa, "Connection refused: {s}", .{path}) catch "Connection refused",
+            else => errorText(e),
+        };
+        return null;
+    };
+    return newConn(stream);
+}
+
+/// A listener on the Unix domain socket at path. A socket file left there
+/// by a server that is gone (one that crashed) is removed first; a live
+/// server or another kind of file is an error.
+pub fn listenUnix(path: []const u8) ?*Listener {
+    ignoreSigpipe();
+    const addr = net.UnixAddress.init(path) catch {
+        last_error = "File name too long";
+        return null;
+    };
+    if (std.Io.Dir.cwd().statFile(os.io, path, .{ .follow_symlinks = false })) |st| {
+        const socket_file = st.kind == .unix_domain_socket or (is_windows and st.kind == .unknown);
+        if (!socket_file) {
+            last_error = std.fmt.allocPrint(pa, "Address already in use (not a socket): {s}", .{path}) catch "Address already in use";
+            return null;
+        }
+        if (connectUnix(path)) |c| {
+            c.close();
+            c.release();
+            last_error = std.fmt.allocPrint(pa, "Address already in use: {s}", .{path}) catch "Address already in use";
+            return null;
+        }
+        _ = os.deleteFile(path);
+    } else |_| {}
+    const server = addr.listen(os.io, .{}) catch |e| {
+        last_error = errorText(e);
+        return null;
+    };
+    const l = pa.create(Listener) catch @panic("out of memory");
+    l.* = .{ .server = server, .unix_path = pa.dupe(u8, path) catch @panic("out of memory") };
+    return l;
 }
 
 /// A listener on port of host (all interfaces if null)

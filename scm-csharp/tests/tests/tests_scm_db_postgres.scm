@@ -1,6 +1,7 @@
 (import (scheme base)
         (srfi 18)
         (scm database postgres)
+        (scm fs)
         (scm net sockets)
         (scm test))
 
@@ -226,5 +227,69 @@
   (test-error (pg-connect "127.0.0.1" fake-port "u" "p" "db"
                           '((sslmode . sometimes))))
   (test-error (pg-connect "127.0.0.1" fake-port)))
+
+;; A Unix domain socket: a host that is a directory connects to the socket
+;; .s.PGSQL.<port> in it, without asking for TLS. The fake server takes the
+;; startup message, answers AuthenticationOk and ReadyForQuery, and returns
+;; the protocol code and the parameters it was sent.
+(define (startup-params bv)
+  ;; name\0value\0 ... \0 from byte 8
+  (let loop ((i 8) (acc '()) (cur '()))
+    (cond ((>= i (bytevector-length bv)) (reverse acc))
+          ((= 0 (bytevector-u8-ref bv i))
+           (loop (+ i 1)
+                 (if (null? cur) acc (cons (list->string (reverse cur)) acc))
+                 '()))
+          (else (loop (+ i 1) acc
+                      (cons (integer->char (bytevector-u8-ref bv i)) cur))))))
+
+(define (fake-unix-server listener times)
+  (let ((t (make-thread
+            (lambda ()
+              (let loop ((k 0) (seen '()))
+                (if (= k times)
+                    (reverse seen)
+                    (let* ((s (tcp-accept listener))
+                           (in (socket-binary-input-port s))
+                           (out (socket-binary-output-port s))
+                           (len (u32 (read-bytevector 4 in) 0))
+                           (rest (read-bytevector (- len 4) in))
+                           (msg (bytevector-append (bytevector 0 0 0 0) rest)))
+                      (write-bytevector (bytevector 82 0 0 0 8 0 0 0 0) out) ; R, ok
+                      (write-bytevector (bytevector 90 0 0 0 5 73) out)    ; Z, idle
+                      (flush-output-port out)
+                      ;; until the client's Terminate (or the end)
+                      (read-bytevector 5 in)
+                      (socket-close s)
+                      (loop (+ k 1)
+                            (cons (cons (u32 msg 4) (startup-params msg))
+                                  seen)))))))))
+    (thread-start! t)
+    t))
+
+(test-group "unix domain socket"
+  (let* ((dir (mktempdir))
+         (listener (unix-listen (string-append dir "/.s.PGSQL.5432")))
+         (server (fake-unix-server listener 3)))
+    (let ((conn (pg-connect dir 5432 "app" "" "shop")))
+      (test-equal #f (pg-connection-ssl? conn))
+      (pg-close conn))
+    (pg-close (pg-connect (string-append dir "/") 5432 "app" "" "shop"))
+    (pg-close (pg-connect (string-append "postgres://app@/shop?host=" dir)))
+    ;; protocol 3.0 at once (no SSLRequest), the user and the database
+    (test-equal '((196608 "user" "app" "database" "shop")
+                  (196608 "user" "app" "database" "shop")
+                  (196608 "user" "app" "database" "shop"))
+                (map (lambda (e)
+                       (cons (car e)
+                             (let keep ((l (cdr e)))
+                               (cond ((or (null? l) (null? (cdr l))) '())
+                                     ((member (car l) '("user" "database"))
+                                      (cons (car l) (cons (cadr l) (keep (cddr l)))))
+                                     (else (keep (cddr l)))))))
+                     (thread-join! server)))
+    (socket-close listener)
+    (test-error (pg-connect dir 5432 "app" "" "shop"))
+    (delete-directory dir)))
 
 (test-end "scm-db-postgres")

@@ -31,6 +31,7 @@
   <a href="#e5" data-name="http-post-json">http-post-json</a>
   <a href="#e6" data-name="http-put">http-put</a>
   <a href="#e7" data-name="http-send">http-send</a>
+  <a href="#e8" data-name="http-send-unix">http-send-unix</a>
 </nav>
 
 <main>
@@ -70,9 +71,14 @@
 <p>Like Windows itself, the Java implementation also downloads intermediate certificates that the server does not send, from the CA issuer URL in the certificate (AIA).</p>
 <p>Setting the environment variable <code>SCM_TLS_INSECURE=1</code> (or <code>true</code> / <code>yes</code>) disables certificate and host name verification for all requests of this library. This is insecure and meant only as a last resort for misconfigured intranet servers; a warning is printed to stderr when it takes effect.</p>
 <p>Setting <code>SCM_TLS_DEBUG=1</code> makes the Java implementation print the trust stores it loaded and, when a certificate is rejected, the chain sent by the server and each trust store's reason to stderr.</p>
+<h2>Unix domain sockets</h2>
+<p><a class="xref" href="#e8"><code>http-send-unix</code></a> sends a request to an HTTP server listening on a Unix domain socket, such as the Docker Engine API or a server started with a socket path. The URL of the request supplies the path and query:</p>
+<pre><code class="language-scheme">(http-send-unix "/var/run/docker.sock"
+                (make-http-request "GET" "/v1.43/containers/json" '() #f))</code></pre>
+<p>It sends one request per connection and doesn't follow redirects.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">8 bindings</p>
+<p class="export-count">9 bindings</p>
 
 <div class="entry" id="e0" data-name="http-delete">
   <div class="entry-name">http-delete</div>
@@ -149,6 +155,22 @@ Description: Sends an HTTP request object and returns an http-response object.
   The body of the response is a string or a bytevector, as with http-get.
 Example:
   (http-send (make-http-request "DELETE" "http://example.com/x" '() #f))</pre>
+</div>
+<div class="entry" id="e8" data-name="http-send-unix">
+  <div class="entry-name">http-send-unix</div>
+  <pre class="entry-doc">Syntax: (http-send-unix socket-path request)
+Library: (scm net http client)
+Description: Sends the http-request request to the server listening on the
+  Unix domain socket at socket-path (HTTP/1.1, one request per connection)
+  and returns an http-response, its body a string or a bytevector as with
+  http-send. The URL of the request gives the path and the query: either
+  only those ("/v1.43/containers/json") or a whole http:// URL, whose host
+  is sent as the Host header (else localhost). This is how to reach the
+  Docker Engine API (/var/run/docker.sock) or an HTTP server started with
+  tcp-http-serve on a socket path. Redirects are not followed.
+Example:
+  (http-send-unix "/var/run/docker.sock"
+                  (make-http-request "GET" "/v1.43/containers/json" '() #f))</pre>
 </div>
 
 </main>

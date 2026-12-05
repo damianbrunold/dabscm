@@ -9,7 +9,7 @@ public class PrimitiveTcpListenerP extends Primitive {
     public String info() {
         return "Syntax: (tcp-listener? x)\n" +
                "Library: (scm net sockets)\n" +
-               "Description: Returns #t if x is a TCP listener.\n" +
+               "Description: Returns #t if x is a listener (from tcp-listen or unix-listen).\n" +
                "Example:\n" +
                "  (tcp-listener? (tcp-listen 8080)) => #t";
     }

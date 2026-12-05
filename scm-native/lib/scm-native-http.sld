@@ -676,7 +676,8 @@
 
     (define (tcp-http-serve port handler . opts)
       (define (opt i default) (if (> (length opts) i) (list-ref opts i) default))
-      (int-arg port)
+      ;; a string: the path of a Unix domain socket
+      (unless (string? port) (int-arg port))
       (unless (procedure? handler) (error "Failed in tcp-http-serve: wrong argument type"))
       (let* ((host (let ((h (opt 1 ""))) (if (string=? h "") "0.0.0.0" h)))
              (read-timeout (let ((v (int-arg (opt 2 0)))) (if (<= v 0) 30000 v)))
@@ -686,9 +687,19 @@
              (max-threads (let ((v (int-arg (opt 0 0)))) (if (<= v 0) 32 v)))
              (max-queued (let ((v (int-arg (opt 6 0))))
                            (cond ((= v 0) (* 4 max-threads)) ((< v 0) 0) (else v)))))
-        (when (or (< port 0) (> port 65535))
+        (when (and (not (string? port)) (or (< port 0) (> port 65535)))
           (error (string-append "tcp-http-serve: port out of range:" (number->string port))))
-        (let* ((listener (tcp-listen-host host port))
+        (let* ((listener (if (string? port)
+                             (guard (e ((error-object? e)
+                                        (error (string-append
+                                                "tcp-http-serve: "
+                                                (let ((m (error-object-message e)))
+                                                  (if (and (> (string-length m) 13)
+                                                           (string=? (substring m 0 13) "unix-listen: "))
+                                                      (substring m 13 (string-length m))
+                                                      m))))))
+                               (unix-listen port))
+                             (tcp-listen-host host port)))
                (s (%make-server listener handler read-timeout max-body graceful spool #t
                                 max-threads max-queued 0 0)))
           (spawn! (lambda () (accept-loop s)))

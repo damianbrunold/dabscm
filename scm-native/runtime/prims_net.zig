@@ -136,6 +136,20 @@ fn tcpAccept(t: *Thread) Err!Word {
 }
 pub const @"%tcp-accept" = WN("tcp-accept", tcpAccept, 1, 1);
 
+fn unixConnect(t: *Thread) Err!Word {
+    const path = data.toUtf8(try P.stringArg(t, 0));
+    const c = net.connectUnix(path) orelse return raise(t, msg("unix-connect: {s}", .{net.last_error}), &.{});
+    return newSocket(t, c);
+}
+pub const @"%unix-connect" = WN("unix-connect", unixConnect, 1, 1);
+
+fn unixListen(t: *Thread) Err!Word {
+    const path = data.toUtf8(try P.stringArg(t, 0));
+    const l = net.listenUnix(path) orelse return raise(t, msg("unix-listen: {s}", .{net.last_error}), &.{});
+    return sys.wrapNativeOf(t, .listener, l);
+}
+pub const @"%unix-listen" = WN("unix-listen", unixListen, 1, 1);
+
 fn socketPort(comptime which: enum { in, out, bin_in, bin_out }) fn (*Thread) Err!Word {
     return struct {
         fn f(t: *Thread) Err!Word {

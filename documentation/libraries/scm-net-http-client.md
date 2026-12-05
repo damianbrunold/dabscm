@@ -73,6 +73,19 @@ Setting `SCM_TLS_DEBUG=1` makes the Java implementation print the trust stores
 it loaded and, when a certificate is rejected, the chain sent by the server
 and each trust store's reason to stderr.
 
+## Unix domain sockets
+
+`http-send-unix` sends a request to an HTTP server listening on a Unix domain
+socket, such as the Docker Engine API or a server started with a socket path.
+The URL of the request supplies the path and query:
+
+```scheme
+(http-send-unix "/var/run/docker.sock"
+                (make-http-request "GET" "/v1.43/containers/json" '() #f))
+```
+
+It sends one request per connection and doesn't follow redirects.
+
 
 ## Exports
 
@@ -166,5 +179,23 @@ Description: Sends an HTTP request object and returns an http-response object.
   The body of the response is a string or a bytevector, as with http-get.
 Example:
   (http-send (make-http-request "DELETE" "http://example.com/x" '() #f))
+```
+
+### `http-send-unix`
+
+```
+Syntax: (http-send-unix socket-path request)
+Library: (scm net http client)
+Description: Sends the http-request request to the server listening on the
+  Unix domain socket at socket-path (HTTP/1.1, one request per connection)
+  and returns an http-response, its body a string or a bytevector as with
+  http-send. The URL of the request gives the path and the query: either
+  only those ("/v1.43/containers/json") or a whole http:// URL, whose host
+  is sent as the Host header (else localhost). This is how to reach the
+  Docker Engine API (/var/run/docker.sock) or an HTTP server started with
+  tcp-http-serve on a socket path. Redirects are not followed.
+Example:
+  (http-send-unix "/var/run/docker.sock"
+                  (make-http-request "GET" "/v1.43/containers/json" '() #f))
 ```
 

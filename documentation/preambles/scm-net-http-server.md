@@ -27,6 +27,21 @@ Serve static files from a directory:
 `server-stop`, `server-wait`, and `server-install-shutdown-hook` manage a running
 server's lifecycle.
 
+## Behind a reverse proxy, on a Unix domain socket
+
+Give a path instead of a port and the server listens on a Unix domain socket.
+Only the proxy needs to reach it, file permissions decide who may connect, and
+no port number has to be chosen. Stopping the server removes the socket file.
+
+```scheme
+(serve-forever "/run/myapp/http.sock" handler)
+```
+
+With nginx: `proxy_pass http://unix:/run/myapp/http.sock;`. The socket file
+belongs to the user the server runs as, so make it reachable for the proxy,
+for example with a shared group and `(set-file-mode! path #o660)`, or a
+`RuntimeDirectory=` both can access.
+
 ## Large bodies
 
 Request bodies arrive with `Content-Length` or `Transfer-Encoding: chunked`.

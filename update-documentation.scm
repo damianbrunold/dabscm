@@ -265,7 +265,7 @@
     ((scm net http server)
      .
      "HTTP server — listen, accept, and serve requests")
-    ((scm net sockets) . "TCP socket operations — listen, accept, connect")
+    ((scm net sockets) . "TCP and Unix domain sockets — listen, accept, connect")
     ((scm net websocket)
      .
      "WebSocket client and server — also in HTTP servers via http-websocket-upgrade")

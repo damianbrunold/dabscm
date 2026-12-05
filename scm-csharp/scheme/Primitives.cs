@@ -512,6 +512,8 @@ public class Primitives
         Bind(new PrimitiveTcpConnect());
         Bind(new PrimitiveTcpHttpServe(modules));
         Bind(new PrimitiveTcpListen());
+        Bind(new PrimitiveUnixConnect());
+        Bind(new PrimitiveUnixListen());
         Bind(new PrimitiveTcpListenerP());
         Bind(new PrimitiveTdsConnect());
         Bind(new PrimitiveTlsConnect());

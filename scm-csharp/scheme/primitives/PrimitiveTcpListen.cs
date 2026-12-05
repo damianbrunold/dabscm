@@ -20,6 +20,6 @@ public class PrimitiveTcpListen : Primitive
         int port = IntegerMath.ToInt(arguments[0]);
         var listener = new TcpListener(IPAddress.Any, port);
         listener.Start();
-        return new NativeValue(new SchemeListener(listener));
+        return new NativeValue(new SchemeListener(new SocketListener(listener)));
     }
 }
