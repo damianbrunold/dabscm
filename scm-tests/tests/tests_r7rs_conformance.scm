@@ -370,4 +370,36 @@
 (test-group "#i of a decimal too large"
   (test-equal '(+inf.0 -inf.0) (list (string->number "#i1e1000") (string->number "#i-1e1000"))))
 
+;; the ellipsis is an identifier (Larceny's tests): a custom ellipsis is
+;; bound-identifier=? to the one declared, the default ... is no ellipsis
+;; where it is a local variable
+(test-group "ellipsis hygiene"
+  ;; Al Petrofsky's test: dots is the use site's ..., another identifier
+  ;; than the ... of the template, which is the inner ellipsis
+  (test-equal 1
+              (let-syntax
+                  ((m (syntax-rules ::: ()
+                        ((m dots)
+                         (let-syntax ((n (syntax-rules ... (dots)
+                                           ((n dots ...) 1))))
+                           (n dots))))))
+                (m ...)))
+  (test-equal '(2 1 3)
+              (let ((... 19))
+                (define-syntax bar
+                  (syntax-rules ()
+                    ((bar x y ...)
+                     (list y x ...))))
+                (bar 1 2 3)))
+  (test-equal '(2 1 19)
+              (let ((... 19))
+                (define-syntax bar
+                  (syntax-rules ()
+                    ((bar x y)
+                     (list y x ...))))
+                (bar 1 2)))
+  (test-equal '(1 2 3)
+              (let-syntax ((r (syntax-rules ::: () ((_ x :::) (list x :::)))))
+                (r 1 2 3))))
+
 (test-end "r7rs-conformance")

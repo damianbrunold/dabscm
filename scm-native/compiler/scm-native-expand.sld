@@ -191,7 +191,22 @@
     (define (eval-transformer name expr)
       (unless (and (pair? expr) (ident? (car expr)) (eq? (ident-sym (car expr)) 'syntax-rules))
         (error "define-syntax: expected (syntax-rules ...)" name (strip expr)))
-      (make-transformer name (cdr expr)))
+      (let ((spec (cdr expr)))
+        ;; the default ... is no ellipsis where it is a local variable (R7RS:
+        ;; the ellipsis is ... as the standard binds it):
+        ;; (let ((... 19)) (define-syntax m (syntax-rules () ...)))
+        (if (and (pair? spec) (not (ident? (car spec)))
+                 (let ((e (find-ellipsis (cdr spec))))
+                   (and e (let ((b (resolve e))) (and b (eq? (car b) 'local))))))
+            (make-transformer name (cons 'no-ellipsis spec))
+            (make-transformer name spec))))
+
+    ;; the first identifier ... in x, or #f
+    (define (find-ellipsis x)
+      (cond ((ident? x) (and (eq? (ident-sym x) '...) x))
+            ((pair? x) (or (find-ellipsis (car x)) (find-ellipsis (cdr x))))
+            ((vector? x) (find-ellipsis (vector->list x)))
+            (else #f)))
 
     ;; (define-syntax name [docstring] transformer)
     (define (syntax-definition form)

@@ -169,7 +169,16 @@
     (define (rebuild-transformer parts) (apply %make-transformer parts))
 
     ;; spec: the cdr of (syntax-rules ...) as syntax
+    ;; spec may start with the symbol no-ellipsis (from the expander: ... is
+    ;; a local variable there): no ellipsis at all
     (define (make-transformer name spec)
+      (if (and (pair? spec) (eq? (car spec) 'no-ellipsis))
+          (let ((spec (cdr spec)))
+            (%make-transformer name 'none (car spec)
+                               (map (lambda (r) (cons (car r) (cadr r))) (cdr spec))))
+          (make-transformer* name spec)))
+
+    (define (make-transformer* name spec)
       (let* ((custom (and (pair? spec) (ident? (car spec))))
              (ellipsis (if custom (car spec) #f))
              (spec (if custom (cdr spec) spec))

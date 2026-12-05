@@ -25,6 +25,10 @@ public class SyntaxRulesTransformer {
     private final Object[] literals;       // literal identifier names (interned strings)
     private final Rule[] rules;            // pattern/template pairs
     private final String ellipsis;         // ellipsis symbol (default "...")
+    // the custom ellipsis identifier (its scopes), or null for the default
+    // ...: an identifier is the ellipsis when it is bound-identifier=? to it
+    // (Petrofsky's test: a ... passed in from the use site is another one)
+    private final Object ellipsisIdent;
 
     /** Check if a symbol is a local variable (always false -- locals are handled by Compiler). */
     private static boolean isLocalVar(String name, Object useEnv) { return false; }
@@ -35,21 +39,32 @@ public class SyntaxRulesTransformer {
     public SyntaxRulesTransformer(Object[] literals, Rule[] rules, String ellipsis,
                                   String defModule,
                                   Map<String, int[]> localVars) {
+        this(literals, rules, ellipsis, null, defModule, localVars);
+    }
+
+    public SyntaxRulesTransformer(Object[] literals, Rule[] rules, String ellipsis,
+                                  Object ellipsisIdent, String defModule,
+                                  Map<String, int[]> localVars) {
         this.literals = literals;
+        this.ellipsisIdent = ellipsisIdent;
         this.rules = rules;
         this.defModule = defModule;
         this.localVars = localVars;
 
         // If the ellipsis is in the literals list, disable ellipsis entirely
-        // by using a unique symbol that can never appear in user code
+        // by using a unique symbol that can never appear in user code; also
+        // when the default ... is a local variable where the macro is
+        // defined (it is no ellipsis there: (let ((... 19)) ...))
         String effectiveEllipsis = ellipsis != null ? ellipsis : "...";
         for (Object lit : literals) {
             String litName = getIdentName(lit);
-            if (litName != null && litName.equals(effectiveEllipsis)) {
+            if (litName != null && litName.equals(effectiveEllipsis) && sameIdent(lit, ellipsisIdent)) {
                 effectiveEllipsis = "\u0001disabled-ellipsis\u0001";
                 break;
             }
         }
+        if (ellipsisIdent == null && localVars != null && localVars.containsKey("..."))
+            effectiveEllipsis = "\u0001disabled-ellipsis\u0001";
         this.ellipsis = effectiveEllipsis;
 
         // Check if _ is in the literals list
@@ -151,7 +166,7 @@ public class SyntaxRulesTransformer {
                 return true;
 
             // Ellipsis itself doesn't match anything
-            if (patName.equals(ellipsis))
+            if (isEllipsisObj(pattern))
                 return true;
 
             // Literal identifier: check using free-identifier=? semantics (R7RS 4.3.2)
@@ -200,8 +215,7 @@ public class SyntaxRulesTransformer {
 
         // Ellipsis escape: ((... template) rest...) -- (... X) means X is treated literally
         if (isPair(pCar)) {
-            String carCarName = getIdentName(car(pCar));
-            if (carCarName != null && carCarName.equals(ellipsis)) {
+            if (isEllipsisObj(car(pCar))) {
                 Object innerTemplate = car(cdr(pCar));
                 if (!isPair(datum)) return false;
                 if (!matchLiteral(innerTemplate, car(datum))) return false;
@@ -211,8 +225,7 @@ public class SyntaxRulesTransformer {
 
         // Check for ellipsis: (sub-pattern ... rest-pattern...)
         if (isPair(pCdr)) {
-            String cdrCarName = getIdentName(car(pCdr));
-            if (cdrCarName != null && cdrCarName.equals(ellipsis)) {
+            if (isEllipsisObj(car(pCdr))) {
                 return matchEllipsis(pCar, cdr(pCdr), datum, bindings, modules, useEnv);
             }
         }
@@ -424,11 +437,18 @@ public class SyntaxRulesTransformer {
         return new Pair(car, cdr);
     }
 
+    /** obj is the custom ellipsis identifier (the same scopes, as
+     *  bound-identifier=?); with the default ellipsis (ident null), any. */
+    private static boolean sameIdent(Object obj, Object ident) {
+        if (!(ident instanceof SyntaxObject) || !(obj instanceof SyntaxObject)) return true;
+        return ((SyntaxObject) obj).scopes.equals(((SyntaxObject) ident).scopes);
+    }
+
     /** Helper to check if an element is the ellipsis symbol (plain or wrapped). */
     private boolean isEllipsisObj(Object obj) {
         if (Value.isSymbol(obj)) return Value.asSymbol(obj).equals(ellipsis);
         if (obj instanceof SyntaxObject && ((SyntaxObject) obj).isIdentifier())
-            return ((SyntaxObject) obj).symbolName().equals(ellipsis);
+            return ((SyntaxObject) obj).symbolName().equals(ellipsis) && sameIdent(obj, ellipsisIdent);
         return false;
     }
 
@@ -562,7 +582,7 @@ public class SyntaxRulesTransformer {
         String name = getIdentName(pattern);
         if (name != null) {
             if (name.equals("_") && !underscoreIsLiteral) return;
-            if (name.equals(ellipsis)) return;
+            if (isEllipsisObj(pattern)) return;
             if (isLiteralIdentifier(pattern, null)) return;
             if (!vars.contains(name)) vars.add(name);
             return;
@@ -572,8 +592,7 @@ public class SyntaxRulesTransformer {
         Object pCdr = cdr(pattern);
         // Skip ellipsis following a sub-pattern
         if (isPair(pCdr)) {
-            String cdrCarName = getIdentName(car(pCdr));
-            if (cdrCarName != null && cdrCarName.equals(ellipsis)) {
+            if (isEllipsisObj(car(pCdr))) {
                 collectPatternVarsInner(pCar, vars);
                 collectPatternVarsInner(cdr(pCdr), vars);
                 return;
@@ -672,6 +691,7 @@ public class SyntaxRulesTransformer {
 
         Pair argsPair = Value.asPair(args);
         String customEllipsis = null;
+        Object customEllipsisIdent = null;
         Object rest = args;
 
         // Check for custom ellipsis: (syntax-rules <identifier> (<literals>) <rules>...)
@@ -685,6 +705,7 @@ public class SyntaxRulesTransformer {
                 Object nextCar = Value.asPair(nextArg).car;
                 if (Value.isPair(nextCar) || nextCar == Value.NIL) {
                     customEllipsis = potentialEllipsis;
+                    customEllipsisIdent = argsPair.car;
                     rest = nextArg;
                 }
             }
@@ -718,12 +739,57 @@ public class SyntaxRulesTransformer {
             ruleList = Value.asPair(ruleList).cdr;
         }
 
+        // the default ... is no ellipsis where it is a variable (R7RS: the
+        // ellipsis is the identifier ... as the standard binds it):
+        // (let ((... 19)) (define-syntax m (syntax-rules () ...)))
+        Map<String, int[]> vars = localVars;
+        if (customEllipsis == null && ellipsisIsVariable(rules, modules.getBindingTable())) {
+            vars = new java.util.HashMap<>(localVars != null ? localVars : Map.of());
+            vars.put("...", new int[] { -1, -1 });
+        }
         return new SyntaxRulesTransformer(
             literals.toArray(),
             rules.toArray(new Rule[0]),
             customEllipsis != null ? customEllipsis : "...",
+            customEllipsisIdent,
             defModule,
-            localVars);
+            vars);
+    }
+
+    /** Whether a ... in the rules resolves to a local variable where they
+     *  are. */
+    private static boolean ellipsisIsVariable(List<Rule> rules, BindingTable table) {
+        for (Rule r : rules) {
+            SyntaxObject id = findEllipsis(r.pattern);
+            if (id == null) id = findEllipsis(r.template);
+            if (id != null) {
+                ResolvedBinding b = SyntaxObject.resolve(id, table);
+                return b != null && b.bindingKind == ResolvedBinding.Kind.LOCAL;
+            }
+        }
+        return false;
+    }
+
+    private static SyntaxObject findEllipsis(Object x) {
+        while (true) {
+            if (x instanceof SyntaxObject) {
+                SyntaxObject so = (SyntaxObject) x;
+                if (so.isIdentifier()) return so.symbolName().equals("...") ? so : null;
+                x = so.datum;
+                continue;
+            }
+            if (Value.isVector(x)) {
+                for (Object e : Value.asVector(x)) {
+                    SyntaxObject f = findEllipsis(e);
+                    if (f != null) return f;
+                }
+                return null;
+            }
+            if (!Value.isPair(x)) return null;
+            SyntaxObject f = findEllipsis(Value.asPair(x).car);
+            if (f != null) return f;
+            x = Value.asPair(x).cdr;
+        }
     }
 
     /** A pattern/template pair in a syntax-rules form. */

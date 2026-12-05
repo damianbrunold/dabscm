@@ -20,6 +20,10 @@ public class SyntaxRulesTransformer
     private readonly object[] literals;   // literal identifier names (interned strings)
     private readonly Rule[] rules;        // pattern/template pairs
     private readonly string ellipsis;     // ellipsis symbol (default "...")
+    // the custom ellipsis identifier (its scopes), or null for the default
+    // ...: an identifier is the ellipsis when it is bound-identifier=? to it
+    // (Petrofsky's test: a ... passed in from the use site is another one)
+    private readonly object? ellipsisIdent;
 
     /// <summary>Check if a symbol is a local variable (always false — locals are handled by Compiler).</summary>
     private static bool IsLocalVar(string name, object useEnv) => false;
@@ -29,9 +33,11 @@ public class SyntaxRulesTransformer
 
     public SyntaxRulesTransformer(object[] literals, Rule[] rules, string ellipsis,
                                   string defModule,
-                                  Dictionary<string, (int frame, int index)>? localVars = null)
+                                  Dictionary<string, (int frame, int index)>? localVars = null,
+                                  object? ellipsisIdent = null)
     {
         this.literals = literals;
+        this.ellipsisIdent = ellipsisIdent;
         this.rules = rules;
         this.defModule = defModule;
         this.localVars = localVars;
@@ -42,12 +48,15 @@ public class SyntaxRulesTransformer
         foreach (var lit in literals)
         {
             string? litName = GetIdentName(lit);
-            if (litName != null && litName == effectiveEllipsis)
+            if (litName != null && litName == effectiveEllipsis && SameIdent(lit, ellipsisIdent))
             {
                 effectiveEllipsis = "\x01disabled-ellipsis\x01";
                 break;
             }
         }
+        // the default ... is no ellipsis where it is a local variable
+        if (ellipsisIdent == null && localVars != null && localVars.ContainsKey("..."))
+            effectiveEllipsis = "\x01disabled-ellipsis\x01";
         this.ellipsis = effectiveEllipsis;
 
         // Check if _ is in the literals list
@@ -158,7 +167,7 @@ public class SyntaxRulesTransformer
                 return true;
 
             // Ellipsis itself doesn't match anything
-            if (patName == ellipsis)
+            if (IsEllipsisId(pattern))
                 return true;
 
             // Literal identifier: check using free-identifier=? semantics (R7RS 4.3.2)
@@ -212,8 +221,7 @@ public class SyntaxRulesTransformer
         // Ellipsis escape: ((... template) rest...) — (... X) means X is treated literally
         if (IsPair(pCar))
         {
-            string? carCarName = GetIdentName(Car(pCar));
-            if (carCarName == ellipsis)
+            if (IsEllipsisId(Car(pCar)))
             {
                 object innerTemplate = Car(Cdr(pCar));
                 if (!IsPair(datum)) return false;
@@ -225,8 +233,7 @@ public class SyntaxRulesTransformer
         // Check for ellipsis: (sub-pattern ... rest-pattern...)
         if (IsPair(pCdr))
         {
-            string? cdrCarName = GetIdentName(Car(pCdr));
-            if (cdrCarName == ellipsis)
+            if (IsEllipsisId(Car(pCdr)))
             {
                 return MatchEllipsis(pCar, Cdr(pCdr), datum, bindings, modules, useEnv);
             }
@@ -385,12 +392,7 @@ public class SyntaxRulesTransformer
         Pair tp = Value.AsPair(template);
 
         // Helper to check if an element is the ellipsis symbol (plain or wrapped)
-        bool IsEllipsisObj(object obj)
-        {
-            if (Value.IsSymbol(obj)) return Value.AsSymbol(obj) == ellipsis;
-            if (obj is SyntaxObject s && s.IsIdentifier) return s.SymbolName == ellipsis;
-            return false;
-        }
+        bool IsEllipsisObj(object obj) => IsEllipsisId(obj);
 
         // In sets-of-scopes, pairs are never wrapped in SyntaxObject, so cdr is always plain
         object cdrExposed = tp.cdr;
@@ -614,7 +616,7 @@ public class SyntaxRulesTransformer
         if (name != null)
         {
             if (name == "_" && !underscoreIsLiteral) return;
-            if (name == ellipsis) return;
+            if (IsEllipsisId(pattern)) return;
             if (IsLiteralIdentifier(pattern)) return;
             if (!vars.Contains(name)) vars.Add(name);
             return;
@@ -625,8 +627,7 @@ public class SyntaxRulesTransformer
         // Skip ellipsis following a sub-pattern
         if (IsPair(pCdr))
         {
-            string? cdrCarName = GetIdentName(Car(pCdr));
-            if (cdrCarName == ellipsis)
+            if (IsEllipsisId(Car(pCdr)))
             {
                 CollectPatternVarsInner(pCar, vars);
                 CollectPatternVarsInner(Cdr(pCdr), vars);
@@ -723,6 +724,63 @@ public class SyntaxRulesTransformer
     /// Or:   (syntax-rules ellipsis (literal ...) (pattern template) ...)
     /// The first element (syntax-rules keyword) should already be stripped.
     /// </summary>
+    // obj is the ellipsis: the symbol of the ellipsis, as the custom
+    // ellipsis identifier (the same scopes) when there is one
+    private bool IsEllipsisId(object obj)
+    {
+        if (Value.IsSymbol(obj)) return Value.AsSymbol(obj) == ellipsis;
+        if (obj is SyntaxObject s && s.IsIdentifier)
+            return s.SymbolName == ellipsis && SameIdent(obj, ellipsisIdent);
+        return false;
+    }
+
+    private static bool SameIdent(object obj, object? ident)
+    {
+        if (ident is not SyntaxObject i || obj is not SyntaxObject o) return true;
+        return o.Scopes.Equals(i.Scopes);
+    }
+
+    // Whether a ... in the rules resolves to a local variable where they are
+    private static bool EllipsisIsVariable(List<Rule> rules, BindingTable table)
+    {
+        foreach (var r in rules)
+        {
+            SyntaxObject? id = FindEllipsis(r.Pattern) ?? FindEllipsis(r.Template);
+            if (id != null)
+            {
+                var b = SyntaxObject.Resolve(id, table);
+                return b != null && b.BindingKind == ResolvedBinding.Kind.Local;
+            }
+        }
+        return false;
+    }
+
+    private static SyntaxObject? FindEllipsis(object? x)
+    {
+        while (true)
+        {
+            if (x is SyntaxObject so)
+            {
+                if (so.IsIdentifier) return so.SymbolName == "..." ? so : null;
+                x = so.Datum;
+                continue;
+            }
+            if (x != null && Value.IsVector(x))
+            {
+                foreach (var e in Value.AsVector(x))
+                {
+                    var f = FindEllipsis(e);
+                    if (f != null) return f;
+                }
+                return null;
+            }
+            if (x == null || !Value.IsPair(x)) return null;
+            var g = FindEllipsis(Value.AsPair(x).car);
+            if (g != null) return g;
+            x = Value.AsPair(x).cdr;
+        }
+    }
+
     public static SyntaxRulesTransformer Parse(object args, string defModule, Modules modules,
                                                 Dictionary<string, (int frame, int index)>? localVars = null)
     {
@@ -732,6 +790,7 @@ public class SyntaxRulesTransformer
 
         Pair argsPair = Value.AsPair(args);
         string? customEllipsis = null;
+        object? customEllipsisIdent = null;
         object rest = args;
 
         // Check for custom ellipsis: (syntax-rules <identifier> (<literals>) <rules>...)
@@ -748,6 +807,7 @@ public class SyntaxRulesTransformer
                 if (Value.IsPair(nextCar) || nextCar == Value.NIL)
                 {
                     customEllipsis = potentialEllipsis;
+                    customEllipsisIdent = argsPair.car;
                     rest = nextArg;
                 }
             }
@@ -781,12 +841,21 @@ public class SyntaxRulesTransformer
             ruleList = Value.AsPair(ruleList).cdr;
         }
 
+        // the default ... is no ellipsis where it is a variable (R7RS: the
+        // ellipsis is the identifier ... as the standard binds it)
+        var vars = localVars;
+        if (customEllipsis == null && EllipsisIsVariable(rules, modules.BindingTable))
+        {
+            vars = localVars != null ? new Dictionary<string, (int frame, int index)>(localVars) : new();
+            vars["..."] = (-1, -1);
+        }
         return new SyntaxRulesTransformer(
             literals.ToArray(),
             rules.ToArray(),
             customEllipsis ?? "...",
             defModule,
-            localVars);
+            vars,
+            customEllipsisIdent);
     }
 
     /// <summary>A pattern/template pair in a syntax-rules form.</summary>
