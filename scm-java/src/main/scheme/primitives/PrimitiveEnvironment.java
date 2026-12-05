@@ -41,7 +41,9 @@ public class PrimitiveEnvironment extends Primitive {
         }
 
         // Single lib: ensure it is loaded and return it as-is for eval to use
-        if (arguments.length == 1) {
+        // (an import set with only, except, prefix or rename is imported
+        // into a module of its own, as several are)
+        if (arguments.length == 1 && !isModifiedImportSet(arguments[0])) {
             String moduleName = Modules.asModuleName(arguments[0]);
             if (modules.getModule(moduleName) == null) {
                 new PrimitiveLoadModule(modules).apply(pos, new Object[] { arguments[0] });
@@ -64,5 +66,12 @@ public class PrimitiveEnvironment extends Primitive {
             modules.setCurrentModule(originalModule.getName());
         }
         return name.toCharArray();
+    }
+
+    private static boolean isModifiedImportSet(Object spec) {
+        if (!Value.isPair(spec) || !Value.isSymbol(Value.asPair(spec).car)) return false;
+        String head = Value.asSymbol(Value.asPair(spec).car);
+        return head.equals("only") || head.equals("except") || head.equals("prefix")
+            || head.equals("rename");
     }
 }

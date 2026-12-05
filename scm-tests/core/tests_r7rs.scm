@@ -388,7 +388,7 @@
   (=> (min 1 2 3) 1)
   (=> (max 1 2 3) 3)
   (=> (min 3 1 2) 1)
-  (=> (max 1.5 2) 2)
+  (=> (max 1.5 2) 2.0)
   (=> (min 1.5 2) 1.5))
 
 (test-group (import (scheme base))

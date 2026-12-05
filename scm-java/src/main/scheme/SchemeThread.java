@@ -16,6 +16,35 @@ public class SchemeThread {
     public volatile boolean terminated;
     public State state = State.NEW;
 
+    // the mutexes this thread holds: when it ends, they are abandoned
+    // (SRFI 18: the next mutex-lock! gets the mutex and raises
+    // abandoned-mutex-exception)
+    public final java.util.Set<SchemeMutex> heldMutexes =
+        java.util.Collections.synchronizedSet(
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /** At the end of the thread: abandons the mutexes it still holds. */
+    public void abandonMutexes() {
+        SchemeMutex[] held;
+        synchronized (heldMutexes) {
+            held = heldMutexes.toArray(new SchemeMutex[0]);
+            heldMutexes.clear();
+        }
+        for (SchemeMutex m : held) {
+            m.lock.lock();
+            try {
+                if (m.locked && m.owner == this) {
+                    m.locked = false;
+                    m.owner = null;
+                    m.abandoned = true;
+                    m.condition.signal();
+                }
+            } finally {
+                m.lock.unlock();
+            }
+        }
+    }
+
     // the one Scheme value of this thread, so that current-thread,
     // make-thread and mutex-state give eq? objects (SRFI 18)
     private NativeValue value;

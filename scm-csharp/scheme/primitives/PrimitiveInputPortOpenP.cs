@@ -19,6 +19,7 @@ public class PrimitiveInputPortOpenP : Primitive
             return Value.AsBinaryInputPort(arguments[0]).IsOpen;
         if (arguments[0] is TextStream ts)
             return ts.IsOpen;
-        return true;
+        // an output port is not open for input
+        return Value.IsInputPort(arguments[0]);
     }
 }

@@ -1183,9 +1183,23 @@ Example:
   (p)      => 20
   (define q (make-parameter 10 (lambda (x) (* x 2))))
   (q)      => 20"
-      (let* ((convert (if (null? rest) (lambda (x) x) (car rest)))
-             (p ((%primitive "%make-parameter") (convert init))))
-        (lambda args (if (null? args) (p) (p (convert (car args)))))))
+      (if (null? rest)
+          (let ((p ((%primitive "%make-parameter") init)))
+            (lambda args (if (null? args) (p) (p (car args)))))
+          (let* ((convert (car rest))
+                 (p ((%primitive "%make-parameter") (convert init)))
+                 (param (lambda args (if (null? args) (p) (p (convert (car args)))))))
+            (%hash-table-set! %converted-parameters param p)
+            param)))
+
+    ;; parameter -> its parameter without the converter, for the parameters
+    ;; that have one: parameterize restores the value it saved through it,
+    ;; so that the converter is not applied to it again
+    (define %converted-parameters ((%primitive "make-hash-table") 'eq))
+    (define %hash-table-set! (%primitive "hash-table-set!"))
+    (define %hash-table-ref/default (%primitive "hash-table-ref/default"))
+    (define (%parameter-restore! param value)
+      ((%hash-table-ref/default %converted-parameters param param) value))
 
     (define-syntax parameterize
       "Syntax: (parameterize ((param val) ...) body ...)
@@ -1210,7 +1224,7 @@ Example:
                    (dynamic-wind (lambda () (param new-val))
                                  (lambda ()
                                          (parameterize (rest ...) body ...))
-                                 (lambda () (param old-val))))))))
+                                 (lambda () (%parameter-restore! param old-val))))))))
 
     ;; features
     (define features (%primitive "%features-list"))

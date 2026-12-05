@@ -262,31 +262,45 @@ Example:
   (when #f (display \"no\"))  => (nothing printed)"
   (syntax-rules () ((when test body ...) (if test (begin body ...)))))
 
+;; for min and max (exact? and inexact are defined in (scheme base))
+(define %exact? (%primitive "exact?"))
+(define %inexact (%primitive "inexact"))
+
 (define (min . ls)
   "Syntax: (min x ...)
 Library: (scheme base)
 Description: Returns the smallest of the given real numbers. Requires at least one argument.
+  If any argument is inexact, so is the result.
 Example:
   (min 3 1 4 1 5) => 1
-  (min 0.5 1/2) => 0.5"
-  (let loop ((ls ls)
-             (m (car ls)))
-    (cond ((null? ls) m)
-          ((< (car ls) m) (loop (cdr ls) (car ls)))
-          (else (loop (cdr ls) m)))))
+  (min 0.5 1/2) => 0.5
+  (min 1 2.0) => 1.0"
+  ;; inexact if any argument is (R7RS)
+  (let loop ((ls (cdr ls))
+             (m (car ls))
+             (any-inexact (not (%exact? (car ls)))))
+    (cond ((null? ls) (if any-inexact (%inexact m) m))
+          ((< (car ls) m)
+           (loop (cdr ls) (car ls) (or any-inexact (not (%exact? (car ls))))))
+          (else (loop (cdr ls) m (or any-inexact (not (%exact? (car ls)))))))))
 
 (define (max . ls)
   "Syntax: (max x ...)
 Library: (scheme base)
 Description: Returns the largest of the given real numbers. Requires at least one argument.
+  If any argument is inexact, so is the result.
 Example:
   (max 3 1 4 1 5) => 5
-  (max -1 -2 -3) => -1"
-  (let loop ((ls ls)
-             (m (car ls)))
-    (cond ((null? ls) m)
-          ((> (car ls) m) (loop (cdr ls) (car ls)))
-          (else (loop (cdr ls) m)))))
+  (max -1 -2 -3) => -1
+  (max 1 2.0) => 2.0"
+  ;; inexact if any argument is (R7RS)
+  (let loop ((ls (cdr ls))
+             (m (car ls))
+             (any-inexact (not (%exact? (car ls)))))
+    (cond ((null? ls) (if any-inexact (%inexact m) m))
+          ((> (car ls) m)
+           (loop (cdr ls) (car ls) (or any-inexact (not (%exact? (car ls))))))
+          (else (loop (cdr ls) m (or any-inexact (not (%exact? (car ls)))))))))
 
 (define (even? n)
   "Syntax: (even? n)

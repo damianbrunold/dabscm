@@ -281,4 +281,93 @@
   (test-equal 1/18446744073709551615 (string->number "#x1/ffffffffffffffff"))
   (test-equal -18446744073709551616 (- -1 #xffffffffffffffff)))
 
+;; found with Larceny's R7RS test suite
+
+(define (read-all s)
+  (let ((p (open-input-string s)))
+    (let loop ((acc '()))
+      (let ((x (read p)))
+        (if (eof-object? x) (reverse acc) (loop (cons x acc)))))))
+
+(test-group "equal? terminates on circular structures"
+  (let ((x (list 'a 'b 'c 'a))
+        (y (list 'a 'b 'c 'a 'b 'c 'a)))
+    (set-cdr! (list-tail x 2) x)
+    (set-cdr! (list-tail y 5) y)
+    (test-equal #t (equal? x x))
+    (test-equal #t (equal? x y))
+    (test-equal #f (equal? x (list 'a 'b 'c 'a))))
+  (let ((v (vector 1 2)) (u (vector 1 2)))
+    (vector-set! v 1 v)
+    (vector-set! u 1 u)
+    (test-equal #t (equal? v u)))
+  ;; long lists, no cycle (the cdrs in a loop)
+  (test-equal #t (equal? (make-list 300000 'a) (make-list 300000 'a))))
+
+(test-group "a macro's definition in a let-syntax body"
+  (test-equal '(13 70)
+              (let ((x 13))
+                (define y 14)
+                (let-syntax ((def (syntax-rules () ((_ var val) (define var val)))))
+                  (def x 56)
+                  (set! y (+ x y)))
+                (list x y)))
+  (test-equal '(13 70)
+              (let ((x 13))
+                (define y 14)
+                (letrec-syntax ((def (syntax-rules () ((_ var val) (define var val)))))
+                  (def x 56)
+                  (set! y (+ x y)))
+                (list x y))))
+
+(test-group "parameterize applies the converter once"
+  (let ((param (make-parameter 1 (lambda (x) (* 10 x)))))
+    (test-equal 20 (parameterize ((param 2)) (param)))
+    (test-equal 10 (param))))
+
+(test-group "max and min are inexact if an argument is"
+  (test-equal "4.0" (w (max 3.9 4)))
+  (test-equal "4.0" (w (max (inexact 3) 4)))
+  (test-equal "1.0" (w (min 1 2.0)))
+  (test-equal "4" (w (max 1 4 2))))
+
+(test-group "input-port-open? and output-port-open? of the other direction"
+  (test-equal '(#f #f #t #t)
+              (let ((o (open-output-string)) (i (open-input-string "x")))
+                (list (input-port-open? o) (output-port-open? i)
+                      (input-port-open? i) (output-port-open? o))))
+  (test-equal '(#f #f)
+              (let ((o (open-output-bytevector)) (i (open-input-bytevector (bytevector 1))))
+                (list (input-port-open? o) (output-port-open? i)))))
+
+(test-group "a complex number's imaginary part in radix 2"
+  (test-equal 1+2i (string->number "1+10i" 2))
+  (test-equal 1+2i (string->number "#b1+10i"))
+  (test-equal 5-3i (read (open-input-string "#b101-11i"))))
+
+(test-group "environment with only and prefix"
+  (test-equal 2 (eval '(eval:car (eval:cons 2 4))
+                      (environment '(prefix (only (scheme base) car cdr cons null?)
+                                            eval:)))))
+
+(test-group "case-insensitive #T, #TRUE, #U8("
+  (test-equal '(#t #f #t #f #t #f #t #f #t #f)
+              (read-all "#t #f #true #false #T #F #TRUE #FALSE #tRuE #False"))
+  (test-equal '(#u8(1 2)) (read-all "#U8(1 2)")))
+
+(test-group "a comment ends at a lone carriage return"
+  (test-equal '(yes but this is not)
+              (read-all "yes; this is a comment \nbut;\r\n this is;too\rnot")))
+
+(test-group "datum labels of a vector inside it"
+  (let ((v (read (open-input-string "#125=#(#213=(1 2 #125# 4 . #213#) (#125#) #213#)"))))
+    (test-assert (vector? v))
+    (test-assert (eq? v (caddr (vector-ref v 0))))
+    (test-assert (eq? (vector-ref v 0) (cdddr (cdr (vector-ref v 0)))))
+    (test-assert (eq? (vector-ref v 0) (vector-ref v 2)))
+    (test-assert (eq? v (car (vector-ref v 1))))))
+
+(test-group "#i of a decimal too large"
+  (test-equal '(+inf.0 -inf.0) (list (string->number "#i1e1000") (string->number "#i-1e1000"))))
+
 (test-end "r7rs-conformance")

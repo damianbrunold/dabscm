@@ -69,6 +69,7 @@ public class PrimitiveMutexUnlockB : Primitive
     {
         lock (m.Lock)
         {
+            if (m.owner != null) lock (m.owner.heldMutexes) m.owner.heldMutexes.Remove(m);
             m.locked = false;
             m.owner = null;
             Monitor.Pulse(m.Lock);

@@ -43,88 +43,90 @@ public class PrimitiveEqualP : Primitive
     //                           (loop (+ i 1)))))))))
     //   (else #f)))
 
+    // Steps of the plain walk before equal? switches to the walk that
+    // terminates on circular data (R7RS: equal? must always terminate).
+    private const int Budget = 100_000;
+    private const int MaxDepth = 1000;
+
+    private sealed class BudgetExceeded : Exception { }
+
     public static bool Equal(object a, object b)
     {
-        if (PrimitiveEqvP.Eqv(a, b))
+        try
         {
-            return true;
+            int[] budget = { Budget };
+            return Walk(a, b, budget, null, 0);
         }
-
-        if (Value.IsPair(a)
-            && Value.IsPair(b)
-            && Equal(Value.AsPair(a).car, Value.AsPair(b).car)
-            && Equal(Value.AsPair(a).cdr, Value.AsPair(b).cdr))
+        catch (BudgetExceeded)
         {
-            return true;
+            return Walk(a, b, null,
+                new Dictionary<object, HashSet<object>>(ReferenceEqualityComparer.Instance), 0);
         }
+    }
 
-        if (Value.IsString(a) && Value.IsString(b))
+    // budget: steps left (the plain walk), or null; assumed: the pairs of
+    // objects being compared (the walk for circular data: a pair met again
+    // is taken as equal, so a cycle ends), or null. The cdrs of a list are
+    // followed in a loop.
+    private static bool Walk(object a, object b, int[]? budget,
+                             Dictionary<object, HashSet<object>>? assumed, int depth)
+    {
+        // the plain walk also stops at a nesting depth (a circular vector
+        // nests without end before its budget is used up)
+        if (budget != null && depth > MaxDepth) throw new BudgetExceeded();
+        while (true)
         {
-            char[] aa = Value.AsString(a);
-            char[] bb = Value.AsString(b);
-            if (aa.Length == bb.Length)
+            if (PrimitiveEqvP.Eqv(a, b)) return true;
+            if (Value.IsPair(a) && Value.IsPair(b))
             {
-                bool different = false;
-                for (var i = 0; i < aa.Length; i++)
-                {
-                    if (aa[i] != bb[i])
-                    {
-                        different = true;
-                        break;
-                    }
-                }
-                if (!different) return true;
+                if (Step(a, b, budget, assumed)) return true;
+                Pair pa = Value.AsPair(a), pb = Value.AsPair(b);
+                if (!Walk(pa.car, pb.car, budget, assumed, depth + 1)) return false;
+                a = pa.cdr;
+                b = pb.cdr;
+                continue;
             }
-        }
-        
-        if (Value.IsRecord(a) && Value.IsRecord(b))
-        {
-            Record ra = Value.AsRecord(a);
-            Record rb = Value.AsRecord(b);
-            if (ra.Fields.Length != rb.Fields.Length) return false;
-            for (int i = 0; i < ra.Fields.Length; i++)
-                if (!Equal(ra.Fields[i], rb.Fields[i])) return false;
-            return true;
-        }
-
-        if (Value.IsVector(a) && Value.IsVector(b))
-        {
-            object[] aa = Value.AsVector(a);
-            object[] bb = Value.AsVector(b);
-            if (aa.Length == bb.Length)
+            if (Value.IsString(a) && Value.IsString(b))
+                return Value.AsString(a).AsSpan().SequenceEqual(Value.AsString(b));
+            if (Value.IsBytevector(a) && Value.IsBytevector(b))
+                return Value.AsBytevector(a).AsSpan().SequenceEqual(Value.AsBytevector(b));
+            if (Value.IsVector(a) && Value.IsVector(b))
             {
-                bool different = false;
-                for (var i = 0; i < aa.Length; i++)
-                {
-                    if (!Equal(aa[i], bb[i]))
-                    {
-                        different = true;
-                        break;
-                    }
-                }
-                if (!different) return true;
+                object[] aa = Value.AsVector(a), bb = Value.AsVector(b);
+                if (aa.Length != bb.Length) return false;
+                if (Step(a, b, budget, assumed)) return true;
+                for (int i = 0; i < aa.Length; i++)
+                    if (!Walk(aa[i], bb[i], budget, assumed, depth + 1)) return false;
+                return true;
             }
-        }
-
-        if (Value.IsBytevector(a) && Value.IsBytevector(b))
-        {
-            byte[] aa = Value.AsBytevector(a);
-            byte[] bb = Value.AsBytevector(b);
-            if (aa.Length == bb.Length)
+            if (Value.IsRecord(a) && Value.IsRecord(b))
             {
-                bool different = false;
-                for (var i = 0; i < aa.Length; i++)
-                {
-                    if (aa[i] != bb[i])
-                    {
-                        different = true;
-                        break;
-                    }
-                }
-                if (!different) return true;
+                Record ra = Value.AsRecord(a), rb = Value.AsRecord(b);
+                if (ra.Fields.Length != rb.Fields.Length) return false;
+                if (Step(a, b, budget, assumed)) return true;
+                for (int i = 0; i < ra.Fields.Length; i++)
+                    if (!Walk(ra.Fields[i], rb.Fields[i], budget, assumed, depth + 1)) return false;
+                return true;
             }
+            return false;
         }
+    }
 
-        return false;
+    // One more compound object pair: counts a step, or (the walk for
+    // circular data) returns true if a and b are already being compared.
+    private static bool Step(object a, object b, int[]? budget,
+                             Dictionary<object, HashSet<object>>? assumed)
+    {
+        if (budget != null)
+        {
+            if (--budget[0] < 0) throw new BudgetExceeded();
+            return false;
+        }
+        if (!assumed!.TryGetValue(a, out var seen))
+        {
+            seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+            assumed[a] = seen;
+        }
+        return !seen.Add(b);
     }
 }

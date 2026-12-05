@@ -371,10 +371,11 @@ public class Tokenizer {
                     }
 
                 case 5: // sharp stuff
-                    if (ch == 't') {
+                    // case is not significant in #t, #true, #u8( (R7RS 7.1.1)
+                    if (ch == 't' || ch == 'T') {
                         token.append(ch);
                         state = 56; // reading #t or #true
-                    } else if (ch == 'f') {
+                    } else if (ch == 'f' || ch == 'F') {
                         token.append(ch);
                         state = 57; // reading #f or #false
                     } else if (ch == '(') {
@@ -386,7 +387,7 @@ public class Tokenizer {
                     } else if (ch == '|') {
                         nestDepth = 1;
                         state = 58; // block comment
-                    } else if (ch == 'u') {
+                    } else if (ch == 'u' || ch == 'U') {
                         state = 50; // #u...
                     } else if (ch == '\\') {
                         state = 6; // character
@@ -493,7 +494,7 @@ public class Tokenizer {
                 case 56: // reading #t or #true
                     if (isDelim(ch)) {
                         putback = true;
-                        String tv = token.toString();
+                        String tv = token.toString().toLowerCase();
                         if (tv.equals("t") || tv.equals("true"))
                             return new Token("#t", TokenType.TRUE, pos);
                         throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid boolean literal: #" + tv, new Object[0]));
@@ -505,7 +506,7 @@ public class Tokenizer {
                 case 57: // reading #f or #false
                     if (isDelim(ch)) {
                         putback = true;
-                        String fv = token.toString();
+                        String fv = token.toString().toLowerCase();
                         if (fv.equals("f") || fv.equals("false"))
                             return new Token("#f", TokenType.FALSE, pos);
                         throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid boolean literal: #" + fv, new Object[0]));
@@ -677,8 +678,8 @@ public class Tokenizer {
                     }
                     break;
 
-                case 7: // comment
-                    if (ch == '\n') state = 0;
+                case 7: // comment, to the end of the line (\n, \r\n or \r)
+                    if (ch == '\n' || ch == '\r') state = 0;
                     pos = in.pos();
                     break;
             }
@@ -721,11 +722,11 @@ public class Tokenizer {
         } else if (state == 53 || state == 54 || state == 55) {
             throw new SchemeError(in.pos(), new ReadErrorObject("tokenizer: heredoc not closed", new Object[0]));
         } else if (state == 56) {
-            String tv = token.toString();
+            String tv = token.toString().toLowerCase();
             if (tv.equals("t") || tv.equals("true")) return new Token("#t", TokenType.TRUE, pos);
             throw new SchemeError(in.pos(), new ReadErrorObject("tokenizer: invalid boolean literal: #" + tv, new Object[0]));
         } else if (state == 57) {
-            String fv = token.toString();
+            String fv = token.toString().toLowerCase();
             if (fv.equals("f") || fv.equals("false")) return new Token("#f", TokenType.FALSE, pos);
             throw new SchemeError(in.pos(), new ReadErrorObject("tokenizer: invalid boolean literal: #" + fv, new Object[0]));
         } else if (state == 58 || state == 59 || state == 60) {
@@ -893,7 +894,7 @@ public class Tokenizer {
             }
             if (forceExact) return exactDecimalToken(numStr, pos);
             double dval = Double.parseDouble(numStr);
-            return new Token(Double.toString(dval), TokenType.REAL, pos);
+            return realToken(dval, pos);
         }
 
         if (isExponentMarker(c) && radix == 10) { // any marker (#e1f2 as 1f2)
@@ -907,13 +908,20 @@ public class Tokenizer {
             numStr += expDigits;
             if (forceExact) return exactDecimalToken(numStr, pos);
             double dval = Double.parseDouble(numStr);
-            return new Token(Double.toString(dval), TokenType.REAL, pos);
+            return realToken(dval, pos);
         }
 
         if (forceInexact) {
-            return new Token(Double.toString(IntegerMath.toDouble(intVal)), TokenType.REAL, pos);
+            return realToken(IntegerMath.toDouble(intVal), pos);
         }
         return new Token(intVal.toString(), TokenType.INTEGER, pos);
+    }
+
+    /** An inexact number's token; one too large is an infinity (#i1e1000),
+     *  whose text Double.toString writes as "Infinity". */
+    private static Token realToken(double d, SourcePos pos) {
+        String text = Double.isInfinite(d) ? (d > 0 ? "+inf.0" : "-inf.0") : Double.toString(d);
+        return new Token(text, TokenType.REAL, pos);
     }
 
     private static boolean hasDigit(CharSequence s) {
@@ -930,7 +938,10 @@ public class Tokenizer {
         Token token = readPrefixedNumber(in, radix, forceExact, forceInexact, pos);
         int c = in.peek();
         Token complex = null;
-        if (c == '+' || c == '-') {
+        if ((c == '+' || c == '-') && radix != 10) {
+            // the imaginary part in the radix too (#b101-11i is 5-3i)
+            complex = readRadixImaginary(in, radix, token.value, pos);
+        } else if (c == '+' || c == '-') {
             // Complex continuation: read imaginary part
             complex = readComplexImaginary(in, token.value, pos);
         } else if (c == '@') {
@@ -946,6 +957,42 @@ public class Tokenizer {
         if (!isDelimiterOrEnd(c))
             throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid number", new Object[0]));
         return token;
+    }
+
+    /** The imaginary part of a complex number in a radix other than 10. */
+    private static Token readRadixImaginary(TextStream in, int radix, String realPart, SourcePos pos) throws IOException {
+        String imag;
+        int sign = in.peek();
+        in.read();
+        int c = in.peek();
+        if (c == 'i' || c == 'I' || c == 'n' || c == 'N') {
+            // +i, or an infinite or NaN imaginary part (#x1+inf.0i)
+            StringBuilder w = new StringBuilder();
+            while (c != -1 && "infINFnanNAN.0".indexOf((char) c) >= 0) {
+                w.append((char) c);
+                in.read();
+                c = in.peek();
+            }
+            String word = w.toString().toLowerCase();
+            if (word.equals("i")) imag = (char) sign + "1";
+            else if (word.equals("inf.0i") || word.equals("nan.0i")) imag = (char) sign + word.substring(0, 5);
+            else throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid complex number", new Object[0]));
+            if (!isDelimiterOrEnd(c))
+                throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid complex number", new Object[0]));
+            return new Token(realPart + "|" + imag, TokenType.COMPLEX, pos);
+        } else if (c != -1 && isDigitInRadix((char) c, radix)) {
+            Token t = readPrefixedNumber(in, radix, false, false, pos);
+            imag = (sign == '-' ? "-" : "+") + t.value;
+            c = in.peek();
+        } else {
+            throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid complex number", new Object[0]));
+        }
+        if (c != 'i' && c != 'I')
+            throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid complex number", new Object[0]));
+        in.read();
+        if (!isDelimiterOrEnd(in.peek()))
+            throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid complex number", new Object[0]));
+        return new Token(realPart + "|" + imag, TokenType.COMPLEX, pos);
     }
 
     /**

@@ -22,6 +22,7 @@ public class PrimitiveOutputPortOpenP extends Primitive {
             return Value.asBinaryOutputPort(arguments[0]).isOpen;
         if (arguments[0] instanceof TextOutputStream)
             return ((TextOutputStream) arguments[0]).isOpen;
-        return true;
+        // an input port is not open for output
+        return Value.isOutputPort(arguments[0]);
     }
 }

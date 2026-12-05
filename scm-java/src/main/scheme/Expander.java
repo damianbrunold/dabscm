@@ -551,18 +551,15 @@ public class Expander {
 
                             case "let-syntax":
                             case "letrec-syntax": {
-                                Object expanded = "let-syntax".equals(headBinding.symbolName)
-                                    ? expandLetSyntax(pos, form, true)
-                                    : expandLetrecSyntax(pos, form, true);
-                                if (isBeginForm(expanded)) {
-                                    Object beginBody = getCdr(expanded);
-                                    while (beginBody != Value.NIL && Value.isPair(beginBody)) {
-                                        partialExpandBodyForm(pos,
-                                            Value.asPair(beginBody).car, results);
-                                        beginBody = Value.asPair(beginBody).cdr;
-                                    }
-                                } else {
-                                    partialExpandBodyForm(pos, expanded, results);
+                                // the body forms join the body, partially
+                                // expanded as the others (a definition a macro
+                                // of the bindings makes binds in the body)
+                                Object bodyForms = "let-syntax".equals(headBinding.symbolName)
+                                    ? letSyntaxBody(pos, form)
+                                    : letrecSyntaxBody(pos, form);
+                                while (bodyForms != Value.NIL && Value.isPair(bodyForms)) {
+                                    partialExpandBodyForm(pos, Value.asPair(bodyForms).car, results);
+                                    bodyForms = Value.asPair(bodyForms).cdr;
                                 }
                                 return;
                             }
@@ -1072,6 +1069,12 @@ public class Expander {
     }
 
     private Object expandLetSyntax(SourcePos pos, Object form, boolean defOk) {
+        return expandBegin(pos, letSyntaxBody(pos, form), defOk);
+    }
+
+    /** let-syntax: binds the macros; returns the body forms with the scope
+     *  of the bindings (a body's partial expansion expands them in turn). */
+    private Object letSyntaxBody(SourcePos pos, Object form) {
         Object bindings = formNth(form, 1);  // the bindings list
         Object body = formNthCdr(form, 2);   // the body forms
 
@@ -1110,13 +1113,15 @@ public class Expander {
         }
 
         // Add the let-syntax scope to the body
-        Object scopedBody = SyntaxObject.addScope(body, scope);
-
-        // Expand the body as a begin
-        return expandBegin(pos, scopedBody, defOk);
+        return SyntaxObject.addScope(body, scope);
     }
 
     private Object expandLetrecSyntax(SourcePos pos, Object form, boolean defOk) {
+        return expandBegin(pos, letrecSyntaxBody(pos, form), defOk);
+    }
+
+    /** letrec-syntax: as letSyntaxBody. */
+    private Object letrecSyntaxBody(SourcePos pos, Object form) {
         Object bindings = formNth(form, 1);
         Object body = formNthCdr(form, 2);
 
@@ -1167,9 +1172,8 @@ public class Expander {
                 ResolvedBinding.makeMacro(moduleName, name, transformer));
         }
 
-        // Add scope to body and expand
-        Object scopedBody = SyntaxObject.addScope(body, scope);
-        return expandBegin(pos, scopedBody, defOk);
+        // Add scope to body
+        return SyntaxObject.addScope(body, scope);
     }
 
     /**

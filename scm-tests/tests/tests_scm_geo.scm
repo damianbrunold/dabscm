@@ -55,7 +55,7 @@
               (ring-groups (list (box 0 0 4) (box 1 1 1)))))
 
 (test-group "simplification"
-  (test-equal #(-1 1 -1) (path-dp-thresholds #(0 0 1 1 2 0)))
+  (test-equal #(-1 1.0 -1) (path-dp-thresholds #(0 0 1 1 2 0)))
   (test-equal #(0 0 2 0) (path-simplify #(0 0 1 0.1 2 0) 0.5))
   (test-equal #(0 0 1 0.1 2 0) (path-simplify #(0 0 1 0.1 2 0) 0.05))
   ;; a closed path keeps its start and the point farthest from it

@@ -30,7 +30,9 @@ public class PrimitiveEnvironment : Primitive
         }
 
         // Single lib: ensure it is loaded and return it as-is for eval to use
-        if (arguments.Length == 1)
+        // (an import set with only, except, prefix or rename is imported
+        // into a module of its own, as several are)
+        if (arguments.Length == 1 && !IsModifiedImportSet(arguments[0]))
         {
             var moduleName = Modules.AsModuleName(arguments[0]);
             if (modules.GetModule(moduleName) == null)
@@ -60,5 +62,12 @@ public class PrimitiveEnvironment : Primitive
             modules.SetCurrentModule(originalModule.Name);
         }
         return name.ToCharArray();
+    }
+
+    private static bool IsModifiedImportSet(object spec)
+    {
+        if (!Value.IsPair(spec) || !Value.IsSymbol(Value.AsPair(spec).car!)) return false;
+        string head = Value.AsSymbol(Value.AsPair(spec).car!);
+        return head == "only" || head == "except" || head == "prefix" || head == "rename";
     }
 }

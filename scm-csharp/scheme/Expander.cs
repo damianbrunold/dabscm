@@ -621,24 +621,16 @@ public class Expander
                                 // transparent in definition contexts: evaluate the
                                 // syntax bindings, then splice the body forms.
                                 {
-                                    object expanded = headBinding.SymbolName == "let-syntax"
-                                        ? ExpandLetSyntax(pos, form, true)
-                                        : ExpandLetrecSyntax(pos, form, true);
-                                    // ExpandLetSyntax/ExpandLetrecSyntax returns
-                                    // ExpandBegin result — may be a begin or single form
-                                    if (IsBeginForm(expanded))
+                                    // the body forms join the body, partially
+                                    // expanded as the others (a definition a
+                                    // macro of the bindings makes binds in it)
+                                    object bodyForms = headBinding.SymbolName == "let-syntax"
+                                        ? LetSyntaxBody(pos, form)
+                                        : LetrecSyntaxBody(pos, form);
+                                    while (bodyForms != Value.NIL && Value.IsPair(bodyForms))
                                     {
-                                        object beginBody = GetCdr(expanded);
-                                        while (beginBody != Value.NIL && Value.IsPair(beginBody))
-                                        {
-                                            PartialExpandBodyForm(pos,
-                                                Value.AsPair(beginBody).car, results);
-                                            beginBody = Value.AsPair(beginBody).cdr;
-                                        }
-                                    }
-                                    else
-                                    {
-                                        PartialExpandBodyForm(pos, expanded, results);
+                                        PartialExpandBodyForm(pos, Value.AsPair(bodyForms).car, results);
+                                        bodyForms = Value.AsPair(bodyForms).cdr;
                                     }
                                 }
                                 return;
@@ -1208,6 +1200,13 @@ public class Expander
 
     private object ExpandLetSyntax(SourcePos? pos, object form, bool defOk)
     {
+        return ExpandBegin(pos, LetSyntaxBody(pos, form), defOk);
+    }
+
+    // let-syntax: binds the macros; returns the body forms with the scope of
+    // the bindings (a body's partial expansion expands them in turn)
+    private object LetSyntaxBody(SourcePos? pos, object form)
+    {
         object bindings = FormNth(form, 1);  // the bindings list
         object body = FormNthCdr(form, 2);   // the body forms
 
@@ -1250,12 +1249,17 @@ public class Expander
             b = Value.AsPair(b).cdr;
         }
 
-        // Add scope to body and expand
-        object scopedBody = SyntaxObject.AddScope(body, scope);
-        return ExpandBegin(pos, scopedBody, defOk);
+        // Add scope to body
+        return SyntaxObject.AddScope(body, scope);
     }
 
     private object ExpandLetrecSyntax(SourcePos? pos, object form, bool defOk)
+    {
+        return ExpandBegin(pos, LetrecSyntaxBody(pos, form), defOk);
+    }
+
+    // letrec-syntax: as LetSyntaxBody
+    private object LetrecSyntaxBody(SourcePos? pos, object form)
     {
         object bindings = FormNth(form, 1);
         object body = FormNthCdr(form, 2);
@@ -1306,9 +1310,8 @@ public class Expander
                 ResolvedBinding.MakeMacro(moduleName, name, transformer));
         }
 
-        // Add scope to body and expand
-        object scopedBody = SyntaxObject.AddScope(body, scope);
-        return ExpandBegin(pos, scopedBody, defOk);
+        // Add scope to body
+        return SyntaxObject.AddScope(body, scope);
     }
 
     /// <summary>

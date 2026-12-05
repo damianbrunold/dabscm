@@ -361,7 +361,7 @@ Description: Returns a vector with one Douglas-Peucker removal threshold per
   last) is first split at the point farthest from its start, which is kept
   like an end, so a ring never collapses to a line.
 Example:
-  (path-dp-thresholds #(0 0 1 1 2 0)) => #(-1 1 -1)"
+  (path-dp-thresholds #(0 0 1 1 2 0)) => #(-1 1.0 -1)"
       (let* ((n (ring-point-count p))
              (w (make-vector n 0.0))
              (x (lambda (i) (vector-ref p (* 2 i))))

@@ -44,6 +44,7 @@ public class PrimitiveMutexLockB : Primitive
             {
                 m.locked = true;
                 m.owner = SchemeThread.CurrentThread;
+                if (m.owner != null) lock (m.owner.heldMutexes) m.owner.heldMutexes.Add(m);
                 bool wasAbandoned = m.abandoned;
                 m.abandoned = false;
                 if (wasAbandoned)
@@ -83,6 +84,7 @@ public class PrimitiveMutexLockB : Primitive
 
             m.locked = true;
             m.owner = SchemeThread.CurrentThread;
+            if (m.owner != null) lock (m.owner.heldMutexes) m.owner.heldMutexes.Add(m);
             acquired = true;
             bool wasAbandoned2 = m.abandoned;
             m.abandoned = false;

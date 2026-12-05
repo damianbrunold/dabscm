@@ -113,6 +113,36 @@ public class PrimitiveRead : Primitive
         || t == TokenType.SYNTAX || t == TokenType.QUASISYNTAX || t == TokenType.UNSYNTAX
         || t == TokenType.UNSYNTAXSPLICING || t == TokenType.DATUMCOMMENT;
 
+    // Replaces placeholder by target in the pairs and vectors reachable from
+    // x (each visited once: the structure may be circular already).
+    private static void ReplacePlaceholder(object x, object placeholder, object target, HashSet<object> visited)
+    {
+        while (true)
+        {
+            if (Value.IsVector(x))
+            {
+                if (!visited.Add(x)) return;
+                object[] v = Value.AsVector(x);
+                for (int i = 0; i < v.Length; i++)
+                {
+                    if (ReferenceEquals(v[i], placeholder)) v[i] = target;
+                    else ReplacePlaceholder(v[i], placeholder, target, visited);
+                }
+                return;
+            }
+            if (!Value.IsPair(x) || !visited.Add(x)) return;
+            Pair p = Value.AsPair(x);
+            if (ReferenceEquals(p.car, placeholder)) p.car = target;
+            else ReplacePlaceholder(p.car!, placeholder, target, visited);
+            if (ReferenceEquals(p.cdr, placeholder))
+            {
+                p.cdr = target;
+                return;
+            }
+            x = p.cdr!;
+        }
+    }
+
     // The next token in a list, vector or bytevector, after any datum
     // comments (so that "(a #;b)" is (a)).
     private Token? ElementToken(TextStream reader, Dictionary<int, object> labels)
@@ -308,6 +338,10 @@ public class PrimitiveRead : Primitive
             }
             else if (next.type == TokenType.SHARPOPENPAR)
             {
+                // references to the vector inside it (#0=#(a #0#)) get a
+                // placeholder, replaced by the vector when it is complete
+                object placeholder = new object();
+                labels[labelN] = placeholder;
                 var elements = new List<object>();
                 Token? t = ElementToken(reader, labels);
                 while (t != null && t.type != TokenType.CLOSEPAR)
@@ -318,6 +352,7 @@ public class PrimitiveRead : Primitive
                 if (t == null) throw new SchemeError(reader.Pos(), new ReadErrorObject("read: unexpected end of file", Array.Empty<object>()));
                 object[] vec = elements.ToArray();
                 labels[labelN] = vec;
+                ReplacePlaceholder(vec, placeholder, vec, new HashSet<object>(ReferenceEqualityComparer.Instance));
                 return vec;
             }
             else

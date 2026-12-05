@@ -218,6 +218,10 @@ public class PrimitiveRead extends Primitive {
                 }
                 return result;
             } else if (next.type == TokenType.SHARPOPENPAR) {
+                // references to the vector inside it (#0=#(a #0#)) get a
+                // placeholder, replaced by the vector when it is complete
+                Object placeholder = new Object();
+                labels.put(labelN, placeholder);
                 List<Object> elements = new ArrayList<>();
                 Token t = elementToken(in, labels);
                 while (t != null && t.type != TokenType.CLOSEPAR) {
@@ -227,6 +231,7 @@ public class PrimitiveRead extends Primitive {
                 if (t == null) throw new SchemeError(in.pos(), new ReadErrorObject("read: unexpected end of file", new Object[0]));
                 Object[] vec = elements.toArray();
                 labels.put(labelN, vec);
+                replacePlaceholder(vec, placeholder, vec, new java.util.IdentityHashMap<>());
                 return vec;
             } else {
                 Object val = readDatum(next, in, labels);
@@ -240,6 +245,32 @@ public class PrimitiveRead extends Primitive {
             return labels.get(labelN);
         } else {
             throw new SchemeError(in.pos(), new ReadErrorObject("read: unexpected token", new Object[] { token.toString().toCharArray() }));
+        }
+    }
+
+    // Replaces placeholder by target in the pairs and vectors reachable from
+    // x (each visited once: the structure may be circular already).
+    private static void replacePlaceholder(Object x, Object placeholder, Object target,
+                                           java.util.IdentityHashMap<Object, Boolean> visited) {
+        while (true) {
+            if (Value.isVector(x)) {
+                if (visited.put(x, Boolean.TRUE) != null) return;
+                Object[] v = Value.asVector(x);
+                for (int i = 0; i < v.length; i++) {
+                    if (v[i] == placeholder) v[i] = target;
+                    else replacePlaceholder(v[i], placeholder, target, visited);
+                }
+                return;
+            }
+            if (!Value.isPair(x) || visited.put(x, Boolean.TRUE) != null) return;
+            Pair p = Value.asPair(x);
+            if (p.car == placeholder) p.car = target;
+            else replacePlaceholder(p.car, placeholder, target, visited);
+            if (p.cdr == placeholder) {
+                p.cdr = target;
+                return;
+            }
+            x = p.cdr;
         }
     }
 

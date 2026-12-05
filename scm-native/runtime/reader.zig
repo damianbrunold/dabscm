@@ -88,7 +88,8 @@ pub const Reader = struct {
             if (chars.isWhitespace(c)) {
                 _ = r.next();
             } else if (c == ';') {
-                while (r.next()) |d| if (d == '\n') break;
+                // to the end of the line: \n, \r\n or \r
+                while (r.next()) |d| if (d == '\n' or d == '\r') break;
             } else if (c == '#') {
                 // #| ... |# and #; need a second character of look-ahead
                 const save = r.port.mark();
@@ -436,9 +437,10 @@ pub const Reader = struct {
             },
             else => {
                 const tok = r.token('#');
-                if (std.mem.eql(u8, tok, "#t") or std.mem.eql(u8, tok, "#true")) return .{ .word = rt.TRUE };
-                if (std.mem.eql(u8, tok, "#f") or std.mem.eql(u8, tok, "#false")) return .{ .word = rt.FALSE };
-                if (std.mem.eql(u8, tok, "#u8") and r.peek() == '(') {
+                // case is not significant here (R7RS 7.1.1): #T, #TRUE, #U8(
+                if (std.ascii.eqlIgnoreCase(tok, "#t") or std.ascii.eqlIgnoreCase(tok, "#true")) return .{ .word = rt.TRUE };
+                if (std.ascii.eqlIgnoreCase(tok, "#f") or std.ascii.eqlIgnoreCase(tok, "#false")) return .{ .word = rt.FALSE };
+                if (std.ascii.eqlIgnoreCase(tok, "#u8") and r.peek() == '(') {
                     _ = r.next();
                     const l = try r.list(')');
                     const bytes = na().alloc(u8, l.list.items.len) catch rt.oom();

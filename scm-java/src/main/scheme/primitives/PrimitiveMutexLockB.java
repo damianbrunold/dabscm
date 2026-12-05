@@ -43,6 +43,7 @@ public class PrimitiveMutexLockB extends Primitive {
             if (!m.locked) {
                 m.locked = true;
                 m.owner = SchemeThread.currentThread.get();
+            if (m.owner != null) m.owner.heldMutexes.add(m);
                 boolean wasAbandoned = m.abandoned;
                 m.abandoned = false;
                 if (wasAbandoned)
@@ -75,6 +76,7 @@ public class PrimitiveMutexLockB extends Primitive {
 
             m.locked = true;
             m.owner = SchemeThread.currentThread.get();
+            if (m.owner != null) m.owner.heldMutexes.add(m);
             boolean wasAbandoned2 = m.abandoned;
             m.abandoned = false;
             if (wasAbandoned2)

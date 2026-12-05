@@ -543,12 +543,13 @@ public class Tokenizer
                     }
 
                 case 5: // sharp stuff
-                    if (ch == 't')
+                    // case is not significant in #t, #true, #u8( (R7RS 7.1.1)
+                    if (ch == 't' || ch == 'T')
                     {
                         token.Append(ch);
                         state = 56; // reading #t or #true
                     }
-                    else if (ch == 'f')
+                    else if (ch == 'f' || ch == 'F')
                     {
                         token.Append(ch);
                         state = 57; // reading #f or #false
@@ -568,7 +569,7 @@ public class Tokenizer
                         nestDepth = 1;
                         state = 58; // block comment
                     }
-                    else if (ch == 'u')
+                    else if (ch == 'u' || ch == 'U')
                     {
                         state = 50; // #u...
                     }
@@ -716,7 +717,7 @@ public class Tokenizer
                     if (IsDelim(ch))
                     {
                         putback = true;
-                        string tv = token.ToString();
+                        string tv = token.ToString().ToLowerInvariant();
                         if (tv == "t" || tv == "true")
                             return new Token("#t", TokenType.TRUE, pos);
                         throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid boolean literal: #" + tv, Array.Empty<object>()));
@@ -731,7 +732,7 @@ public class Tokenizer
                     if (IsDelim(ch))
                     {
                         putback = true;
-                        string fv = token.ToString();
+                        string fv = token.ToString().ToLowerInvariant();
                         if (fv == "f" || fv == "false")
                             return new Token("#f", TokenType.FALSE, pos);
                         throw new SchemeError(pos, new ReadErrorObject("tokenizer: invalid boolean literal: #" + fv, Array.Empty<object>()));
@@ -960,8 +961,8 @@ public class Tokenizer
                     }
                     break;
 
-                case 7: // comment
-                    if (ch == '\n') state = 0;
+                case 7: // comment, to the end of the line (\n, \r\n or \r)
+                    if (ch == '\n' || ch == '\r') state = 0;
 		    pos = reader.Pos();
                     break;
             }
@@ -1033,13 +1034,13 @@ public class Tokenizer
         }
         else if (state == 56)
         {
-            string tv = token.ToString();
+            string tv = token.ToString().ToLowerInvariant();
             if (tv == "t" || tv == "true") return new Token("#t", TokenType.TRUE, pos);
             throw new SchemeError(reader.Pos(), new ReadErrorObject("tokenizer: invalid boolean literal: #" + tv, Array.Empty<object>()));
         }
         else if (state == 57)
         {
-            string fv = token.ToString();
+            string fv = token.ToString().ToLowerInvariant();
             if (fv == "f" || fv == "false") return new Token("#f", TokenType.FALSE, pos);
             throw new SchemeError(reader.Pos(), new ReadErrorObject("tokenizer: invalid boolean literal: #" + fv, Array.Empty<object>()));
         }

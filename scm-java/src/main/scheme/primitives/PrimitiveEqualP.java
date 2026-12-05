@@ -43,72 +43,79 @@ public class PrimitiveEqualP extends Primitive {
     //                           (loop (+ i 1)))))))))
     //   (else #f)))
 
+    /** Steps of the plain walk before equal? switches to the walk that
+     *  terminates on circular data (R7RS: equal? must always terminate). */
+    private static final int BUDGET = 100_000;
+    private static final int MAX_DEPTH = 1000;
+
+    private static final class BudgetExceeded extends RuntimeException {
+        BudgetExceeded() { super(null, null, false, false); }
+    }
+
     public static boolean equal(Object a, Object b) {
-        if (PrimitiveEqvP.eqv(a, b)) {
-            return true;
+        try {
+            return walk(a, b, new int[] { BUDGET }, null, 0);
+        } catch (BudgetExceeded e) {
+            return walk(a, b, null, new java.util.IdentityHashMap<>(), 0);
         }
+    }
 
-        if (Value.isPair(a)
-            && Value.isPair(b)
-            && equal(Value.asPair(a).car, Value.asPair(b).car)
-            && equal(Value.asPair(a).cdr, Value.asPair(b).cdr)) {
-            return true;
-        }
-
-        if (Value.isString(a) && Value.isString(b)) {
-            char[] aa = Value.asString(a);
-            char[] bb = Value.asString(b);
-            if (aa.length == bb.length) {
-                boolean different = false;
-                for (var i = 0; i < aa.length; i++) {
-                    if (aa[i] != bb[i]) {
-                        different = true;
-                        break;
-                    }
-                }
-                if (!different) return true;
+    /**
+     * budget: steps left (the plain walk, which throws BudgetExceeded when
+     * they run out), or null; assumed: the pairs of objects being compared
+     * (the walk for circular data: a pair met again is taken as equal, so a
+     * cycle ends; equal? is the greatest such relation), or null.
+     */
+    private static boolean walk(Object a, Object b, int[] budget,
+                                java.util.IdentityHashMap<Object, java.util.Set<Object>> assumed,
+                                int depth) {
+        // the plain walk also stops at a nesting depth (a circular vector
+        // nests without end before its budget is used up)
+        if (budget != null && depth > MAX_DEPTH) throw new BudgetExceeded();
+        while (true) {
+            if (PrimitiveEqvP.eqv(a, b)) return true;
+            if (Value.isPair(a) && Value.isPair(b)) {
+                if (step(a, b, budget, assumed)) return true;
+                Pair pa = Value.asPair(a), pb = Value.asPair(b);
+                if (!walk(pa.car, pb.car, budget, assumed, depth + 1)) return false;
+                a = pa.cdr;
+                b = pb.cdr;
+                continue;
             }
-        }
-        
-        if (Value.isRecord(a) && Value.isRecord(b)) {
-            scheme.Record ra = Value.asRecord(a);
-            scheme.Record rb = Value.asRecord(b);
-            if (ra.fields.length != rb.fields.length) return false;
-            for (int i = 0; i < ra.fields.length; i++)
-                if (!equal(ra.fields[i], rb.fields[i])) return false;
-            return true;
-        }
-
-        if (Value.isVector(a) && Value.isVector(b)) {
-            Object[] aa = Value.asVector(a);
-            Object[] bb = Value.asVector(b);
-            if (aa.length == bb.length) {
-                boolean different = false;
-                for (int i = 0; i < aa.length; i++) {
-                    if (!equal(aa[i], bb[i])) {
-                        different = true;
-                        break;
-                    }
-                }
-                if (!different) return true;
+            if (Value.isString(a) && Value.isString(b))
+                return java.util.Arrays.equals(Value.asString(a), Value.asString(b));
+            if (Value.isBytevector(a) && Value.isBytevector(b))
+                return java.util.Arrays.equals(Value.asBytevector(a), Value.asBytevector(b));
+            if (Value.isVector(a) && Value.isVector(b)) {
+                Object[] aa = Value.asVector(a), bb = Value.asVector(b);
+                if (aa.length != bb.length) return false;
+                if (step(a, b, budget, assumed)) return true;
+                for (int i = 0; i < aa.length; i++)
+                    if (!walk(aa[i], bb[i], budget, assumed, depth + 1)) return false;
+                return true;
             }
-        }
-
-        if (Value.isBytevector(a) && Value.isBytevector(b)) {
-            byte[] aa = Value.asBytevector(a);
-            byte[] bb = Value.asBytevector(b);
-            if (aa.length == bb.length) {
-                boolean different = false;
-                for (var i = 0; i < aa.length; i++) {
-                    if (aa[i] != bb[i]) {
-                        different = true;
-                        break;
-                    }
-                }
-                if (!different) return true;
+            if (Value.isRecord(a) && Value.isRecord(b)) {
+                scheme.Record ra = Value.asRecord(a), rb = Value.asRecord(b);
+                if (ra.fields.length != rb.fields.length) return false;
+                if (step(a, b, budget, assumed)) return true;
+                for (int i = 0; i < ra.fields.length; i++)
+                    if (!walk(ra.fields[i], rb.fields[i], budget, assumed, depth + 1)) return false;
+                return true;
             }
+            return false;
         }
+    }
 
-        return false;
+    /** One more compound object pair: counts a step, or (the walk for
+     *  circular data) returns true if a and b are already being compared. */
+    private static boolean step(Object a, Object b, int[] budget,
+                                java.util.IdentityHashMap<Object, java.util.Set<Object>> assumed) {
+        if (budget != null) {
+            if (--budget[0] < 0) throw new BudgetExceeded();
+            return false;
+        }
+        java.util.Set<Object> seen = assumed.computeIfAbsent(
+            a, k -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+        return !seen.add(b);
     }
 }

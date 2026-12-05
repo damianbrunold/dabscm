@@ -53,6 +53,7 @@ public class PrimitiveThreadStartB : Primitive
             }
             finally
             {
+                t.AbandonMutexes();
                 t.state = SchemeThreadState.TERMINATED;
                 // the task ran on a pool thread that outlives it: do not
                 // leave this thread (and its interpreter) in its slot

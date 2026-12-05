@@ -195,7 +195,23 @@ pub fn eqv(a: Word, b: Word) bool {
     }
 }
 
+/// equal?: a walk with a budget of steps, then (circular data, R7RS: equal?
+/// must always terminate) a walk that remembers the pairs of objects being
+/// compared and takes a pair met again as equal, so that a cycle ends.
 pub fn equal(a: Word, b: Word) bool {
+    var budget: usize = 100_000;
+    if (equalWalk(a, b, &budget, null, 0)) |r| return r else |_| {}
+    var assumed: std.AutoHashMapUnmanaged([2]Word, void) = .empty;
+    defer assumed.deinit(std.heap.c_allocator);
+    return equalWalk(a, b, null, &assumed, 0) catch rt.oom();
+}
+
+const EqualStop = error{ Budget, OutOfMemory };
+
+fn equalWalk(a: Word, b: Word, budget: ?*usize, assumed: ?*std.AutoHashMapUnmanaged([2]Word, void), depth: usize) EqualStop!bool {
+    // the plain walk also stops at a nesting depth (a circular vector nests
+    // without end before its budget is used up)
+    if (budget != null and depth > 1000) return error.Budget;
     var x = a;
     var y = b;
     while (true) {
@@ -205,7 +221,8 @@ pub fn equal(a: Word, b: Word) bool {
         if (tx != rt.objType(y)) return false;
         switch (tx) {
             rt.T_PAIR => {
-                if (!equal(rt.car(x), rt.car(y))) return false;
+                if (try equalStep(x, y, budget, assumed)) return true;
+                if (!try equalWalk(rt.car(x), rt.car(y), budget, assumed, depth + 1)) return false;
                 x = rt.cdr(x);
                 y = rt.cdr(y);
             },
@@ -213,7 +230,8 @@ pub fn equal(a: Word, b: Word) bool {
                 const ix = vectorItems(x);
                 const iy = vectorItems(y);
                 if (ix.len != iy.len) return false;
-                for (ix, iy) |u, v| if (!equal(u, v)) return false;
+                if (try equalStep(x, y, budget, assumed)) return true;
+                for (ix, iy) |u, v| if (!try equalWalk(u, v, budget, assumed, depth + 1)) return false;
                 return true;
             },
             rt.T_STRING => return stringEq(x, y),
@@ -221,6 +239,18 @@ pub fn equal(a: Word, b: Word) bool {
             else => return false,
         }
     }
+}
+
+/// One more pair or vector: counts a step, or (the walk for circular data)
+/// is true if x and y are already being compared
+fn equalStep(x: Word, y: Word, budget: ?*usize, assumed: ?*std.AutoHashMapUnmanaged([2]Word, void)) EqualStop!bool {
+    if (budget) |n| {
+        if (n.* == 0) return error.Budget;
+        n.* -= 1;
+        return false;
+    }
+    const gop = try assumed.?.getOrPut(std.heap.c_allocator, .{ x, y });
+    return gop.found_existing;
 }
 
 // ---------------------------------------------------------------------------

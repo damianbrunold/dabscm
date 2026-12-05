@@ -74,6 +74,7 @@ public class PrimitiveMutexUnlockB extends Primitive {
     static void release(SchemeMutex m) {
         m.lock.lock();
         try {
+            if (m.owner != null) m.owner.heldMutexes.remove(m);
             m.locked = false;
             m.owner = null;
             m.condition.signal();

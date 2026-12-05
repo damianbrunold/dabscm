@@ -349,4 +349,19 @@
                 (length (filter (lambda (k) (eqv? (hash-table-ref/default table k #f) (cadr k)))
                                 keys)))))
 
+;;; ---- A thread that ends holding a mutex abandons it ----
+
+(test-group "abandoned mutex"
+  (let* ((m (make-mutex))
+         (t (make-thread (lambda () (mutex-lock! m)))))
+    (thread-start! t)
+    (thread-join! t)
+    (test-equal 'abandoned (mutex-state m))
+    (test-equal 'raised
+                (guard (e ((abandoned-mutex-exception? e) 'raised))
+                  (mutex-lock! m 1)))
+    ;; the lock that raised got the mutex
+    (test-assert (thread? (mutex-state m)))
+    (mutex-unlock! m)))
+
 (test-end "srfi-18")

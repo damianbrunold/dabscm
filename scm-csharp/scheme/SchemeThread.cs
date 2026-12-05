@@ -34,6 +34,35 @@ public class SchemeThread
     public volatile bool terminated;
     public SchemeThreadState state = SchemeThreadState.NEW;
 
+    // the mutexes this thread holds: when it ends, they are abandoned
+    // (SRFI 18: the next mutex-lock! gets the mutex and raises
+    // abandoned-mutex-exception)
+    public readonly HashSet<SchemeMutex> heldMutexes = new(ReferenceEqualityComparer.Instance);
+
+    // At the end of the thread: abandons the mutexes it still holds.
+    public void AbandonMutexes()
+    {
+        SchemeMutex[] held;
+        lock (heldMutexes)
+        {
+            held = heldMutexes.ToArray();
+            heldMutexes.Clear();
+        }
+        foreach (var m in held)
+        {
+            lock (m.Lock)
+            {
+                if (m.locked && m.owner == this)
+                {
+                    m.locked = false;
+                    m.owner = null;
+                    m.abandoned = true;
+                    Monitor.Pulse(m.Lock);
+                }
+            }
+        }
+    }
+
     public SchemeThread(Lambda? lambda, Modules? modules)
     {
         this.lambda = lambda;

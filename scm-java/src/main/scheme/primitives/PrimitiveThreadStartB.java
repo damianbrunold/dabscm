@@ -54,6 +54,7 @@ public class PrimitiveThreadStartB extends Primitive {
             } catch (Error e) {
                 t.exception = e.toString();
             } finally {
+                t.abandonMutexes();
                 t.state = SchemeThread.State.TERMINATED;
             }
         });
