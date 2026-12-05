@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm kv) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="kv-&gt;alist">kv-&gt;alist</a>
+  <a href="#e1" data-name="kv-close">kv-close</a>
+  <a href="#e2" data-name="kv-compact!">kv-compact!</a>
+  <a href="#e3" data-name="kv-contains?">kv-contains?</a>
+  <a href="#e4" data-name="kv-count">kv-count</a>
+  <a href="#e5" data-name="kv-delete!">kv-delete!</a>
+  <a href="#e6" data-name="kv-fold">kv-fold</a>
+  <a href="#e7" data-name="kv-for-each">kv-for-each</a>
+  <a href="#e8" data-name="kv-keys">kv-keys</a>
+  <a href="#e9" data-name="kv-open">kv-open</a>
+  <a href="#e10" data-name="kv-put!">kv-put!</a>
+  <a href="#e11" data-name="kv-range">kv-range</a>
+  <a href="#e12" data-name="kv-ref">kv-ref</a>
+  <a href="#e13" data-name="kv-stats">kv-stats</a>
+  <a href="#e14" data-name="kv-transaction">kv-transaction</a>
+  <a href="#e15" data-name="kv-update!">kv-update!</a>
+  <a href="#e16" data-name="kv?">kv?</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm kv)</span>
+</nav>
+
+<div class="lib-title scm">(scm kv)</div>
+<p class="lib-sub">Embedded key-value database in one file — transactions, ordered keys, crash-safe commits</p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-kv.html"><code>(scm kv)</code></a> is an embedded key-value database: one file, no server, the same on the JVM, .NET and native (a file written by one opens in the others). Keys and values are Scheme data: numbers, strings, symbols, characters, booleans, bytevectors, and lists and vectors of these. Each change is committed to the file at once; the keys are kept in memory and the values are read from disk when asked for.</p>
+<pre><code class="language-scheme">(import (scm kv))
+
+(define db (kv-open "app.kv"))
+(kv-put! db '(user 42) '((name . "Ada") (role . admin)))
+(kv-put! db '(user 7) '((name . "Grace") (role . user)))
+(kv-put! db "config/port" 8080)
+
+(kv-ref db '(user 42))            ;; =&gt; ((name . "Ada") (role . admin))
+(kv-ref db "config/host" "localhost") ;; =&gt; "localhost"
+(kv-keys db '(user))              ;; =&gt; ((user 7) (user 42))
+(kv-delete! db '(user 7))</code></pre>
+<p><a class="xref" href="#e1"><code>kv-close</code></a> closes it again.</p>
+<h2>Keys in order</h2>
+<p><a class="xref" href="#e8"><code>kv-keys</code></a>, <a class="xref" href="#e6"><code>kv-fold</code></a>, <a class="xref" href="#e7"><code>kv-for-each</code></a> and <a class="xref" href="#e0"><code>kv-&gt;alist</code></a> go through the keys in order, all of them or those with a prefix: a string prefix selects the string keys that start with it, a list prefix the list keys that start with its elements. Keys of different types are ordered booleans, numbers, characters, strings, symbols, bytevectors, lists, vectors; within a type by value, lists element by element. <a class="xref" href="#e11"><code>kv-range</code></a> selects the keys from one value up to (not including) another:</p>
+<pre><code class="language-scheme">(kv-put! db '(order 2024 17) 'a)
+(kv-put! db '(order 2025 3) 'b)
+(kv-keys db '(order 2025))           ;; =&gt; ((order 2025 3))
+(kv-range db '(order 2024) '(order 2025)) ;; =&gt; (((order 2024 17) . a))</code></pre>
+<p>Lists as keys, such as <code>(user 42)</code> or <code>(order year number)</code>, give tables and indexes without any schema.</p>
+<h2>Transactions</h2>
+<p><a class="xref" href="#e14"><code>kv-transaction</code></a> commits all the changes its procedure makes at once when it returns, or none of them if it raises an error. Reads inside see the transaction's own changes:</p>
+<pre><code class="language-scheme">(kv-transaction db
+  (lambda ()
+    (kv-put! db '(account 1) (- (kv-ref db '(account 1)) 10))
+    (kv-put! db '(account 2) (+ (kv-ref db '(account 2)) 10))))</code></pre>
+<p><a class="xref" href="#e15"><code>kv-update!</code></a> reads, changes and stores one value in a single step: <code>(kv-update! db 'visits (lambda (n) (+ n 1)) 0)</code>.</p>
+<h2>Safety</h2>
+<ul>
+<li>A commit is written in one piece with a checksum and synced to disk before <a class="xref" href="#e10"><code>kv-put!</code></a> returns. If the program or the machine stops while it is written, the next <a class="xref" href="#e9"><code>kv-open</code></a> drops that commit and keeps everything before it. <code>'((sync . #f))</code> skips the sync: much faster for many small commits, and a crash of the program still loses nothing, but a power failure can lose the last commits.</li>
+<li>One process at a time opens a database for writing (a lock file <code>path.lock</code>); a second <a class="xref" href="#e9"><code>kv-open</code></a> raises an error. <code>'((read-only . #t))</code> opens it beside the writer, with the data as it was when it was opened.</li>
+<li>Threads can share a handle: each operation, and each transaction as a whole, runs alone.</li>
+<li>Replaced and deleted values take room in the file until it is compacted. A commit compacts on its own when the file is over 1 MiB (the option <code>compact-min-size</code>) and less than half of it is in use; <a class="xref" href="#e2"><code>kv-compact!</code></a> does it at any time. Compaction writes <code>path.compact</code> and puts it in place of the file when it is complete.</li>
+</ul>
+<h2>When to use it</h2>
+<p><a class="xref" href="scm-kv.html"><code>(scm kv)</code></a> suits data that changes and fits its keys in memory: settings, sessions, users and orders of a small web application, the state of a tool between runs, a cache. For a large dataset that is written once and queried by several fields, <a class="xref" href="scm-store.html"><code>(scm store)</code></a> uses less memory; for many users at once, reports across tables or SQL, use a database server (<a class="xref" href="scm-database-postgres.html"><code>(scm database postgres)</code></a>).</p>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">17 bindings</p>
+
+<div class="entry" id="e0" data-name="kv-&gt;alist">
+  <div class="entry-name">kv-&gt;alist</div>
+  <pre class="entry-doc">Syntax: (kv-&gt;alist db [prefix])
+Library: (scm kv)
+Description: Returns the keys of db (or those that begin with prefix, as in
+  kv-keys) with their values as an alist, in key order.
+Example:
+  (kv-&gt;alist db "config/") =&gt; (("config/port" . 8080))</pre>
+</div>
+<div class="entry" id="e1" data-name="kv-close">
+  <div class="entry-name">kv-close</div>
+  <pre class="entry-doc">Syntax: (kv-close db)
+Library: (scm kv)
+Description: Closes the database db and releases its lock. Closing it again does
+  nothing.
+Example:
+  (kv-close db)</pre>
+</div>
+<div class="entry" id="e2" data-name="kv-compact!">
+  <div class="entry-name">kv-compact!</div>
+  <pre class="entry-doc">Syntax: (kv-compact! db)
+Library: (scm kv)
+Description: Rewrites the file of db with only the values in use, which frees
+  the space of replaced and deleted ones. The new file replaces the old one only
+  when it is complete. Commits do this on their own when the file is larger than
+  compact-min-size and less than half of it is in use (see kv-open).
+Example:
+  (kv-compact! db)</pre>
+</div>
+<div class="entry" id="e3" data-name="kv-contains?">
+  <div class="entry-name">kv-contains?</div>
+  <pre class="entry-doc">Syntax: (kv-contains? db key)
+Library: (scm kv)
+Description: Returns #t if db has a value under key, else #f.
+Example:
+  (kv-contains? db '(user 42)) =&gt; #t</pre>
+</div>
+<div class="entry" id="e4" data-name="kv-count">
+  <div class="entry-name">kv-count</div>
+  <pre class="entry-doc">Syntax: (kv-count db)
+Library: (scm kv)
+Description: Returns the number of keys in db.
+Example:
+  (kv-count db) =&gt; 2</pre>
+</div>
+<div class="entry" id="e5" data-name="kv-delete!">
+  <div class="entry-name">kv-delete!</div>
+  <pre class="entry-doc">Syntax: (kv-delete! db key)
+Library: (scm kv)
+Description: Removes key and its value from db, if it is there, and commits the
+  change (inside kv-transaction: with the transaction).
+Example:
+  (kv-delete! db "config/port")</pre>
+</div>
+<div class="entry" id="e6" data-name="kv-fold">
+  <div class="entry-name">kv-fold</div>
+  <pre class="entry-doc">Syntax: (kv-fold db proc init [prefix])
+Library: (scm kv)
+Description: Calls (proc key value acc) for each key of db in order (only those
+  that begin with prefix, as in kv-keys), with acc starting as init and then the
+  previous call's result, and returns the last result.
+Example:
+  (kv-fold db (lambda (k v n) (+ n 1)) 0 '(user)) =&gt; 2</pre>
+</div>
+<div class="entry" id="e7" data-name="kv-for-each">
+  <div class="entry-name">kv-for-each</div>
+  <pre class="entry-doc">Syntax: (kv-for-each db proc [prefix])
+Library: (scm kv)
+Description: Calls (proc key value) for each key of db in order, or for those
+  that begin with prefix (as in kv-keys).
+Example:
+  (kv-for-each db (lambda (k v) (write k) (newline)))</pre>
+</div>
+<div class="entry" id="e8" data-name="kv-keys">
+  <div class="entry-name">kv-keys</div>
+  <pre class="entry-doc">Syntax: (kv-keys db [prefix])
+Library: (scm kv)
+Description: Returns the keys of db in order, or only those that begin with
+  prefix: a string's or bytevector's keys that start with it, a list's keys that
+  are lists starting with its elements. Keys are ordered by type (booleans,
+  numbers, characters, strings, symbols, bytevectors, lists, vectors), then by
+  value; lists element by element.
+Example:
+  (kv-keys db '(user)) =&gt; ((user 7) (user 42))</pre>
+</div>
+<div class="entry" id="e9" data-name="kv-open">
+  <div class="entry-name">kv-open</div>
+  <pre class="entry-doc">Syntax: (kv-open path [options])
+Library: (scm kv)
+Description: Opens the key-value database in the file path, creating it if it
+  does not exist, and returns a database handle. options is an alist:
+  (read-only . #t) opens without writing (no lock; the data as it was at
+  opening); (sync . #f) does not sync each commit to disk (faster; a commit can
+  then be lost in a power failure, not in a crash of the program);
+  (auto-compact . #f) leaves compaction to kv-compact!; (compact-min-size . n),
+  default 1048576, is the file size from which a commit compacts the file when
+  less than half of it is in use. Only one process can have a database open for
+  writing: another kv-open raises an error while it is open. A damaged commit at
+  the end of the file (a crash while writing) is removed.
+Example:
+  (define db (kv-open "app.kv"))
+  (kv-put! db '(user 42) '((name . "Ada")))
+  (kv-ref db '(user 42)) =&gt; ((name . "Ada"))
+  (kv-close db)</pre>
+</div>
+<div class="entry" id="e10" data-name="kv-put!">
+  <div class="entry-name">kv-put!</div>
+  <pre class="entry-doc">Syntax: (kv-put! db key value)
+Library: (scm kv)
+Description: Stores value under key in db, replacing any value it had, and
+  commits the change (inside kv-transaction: with the transaction). A
+  bytevector value is stored as its bytes. Raises an error for values that write
+  and read do not give back (procedures, records, ports, cyclic data).
+Example:
+  (kv-put! db "config/port" 8080)</pre>
+</div>
+<div class="entry" id="e11" data-name="kv-range">
+  <div class="entry-name">kv-range</div>
+  <pre class="entry-doc">Syntax: (kv-range db from to)
+Library: (scm kv)
+Description: Returns the keys k of db with from &lt;= k &lt; to in key order, with their
+  values, as an alist. from or to #f leaves that side open.
+Example:
+  (kv-range db 10 20) =&gt; ((10 . a) (15 . b))</pre>
+</div>
+<div class="entry" id="e12" data-name="kv-ref">
+  <div class="entry-name">kv-ref</div>
+  <pre class="entry-doc">Syntax: (kv-ref db key [default])
+Library: (scm kv)
+Description: Returns the value stored under key in db, or default (#f if not
+  given) if there is none. The value is read from the file.
+Example:
+  (kv-ref db "missing" 0) =&gt; 0</pre>
+</div>
+<div class="entry" id="e13" data-name="kv-stats">
+  <div class="entry-name">kv-stats</div>
+  <pre class="entry-doc">Syntax: (kv-stats db)
+Library: (scm kv)
+Description: Returns an alist about db: count (keys), file-size (bytes) and
+  live-size (bytes of the entries in use; the rest is freed by compaction).
+Example:
+  (kv-stats db) =&gt; ((count . 2) (file-size . 120) (live-size . 52))</pre>
+</div>
+<div class="entry" id="e14" data-name="kv-transaction">
+  <div class="entry-name">kv-transaction</div>
+  <pre class="entry-doc">Syntax: (kv-transaction db thunk)
+Library: (scm kv)
+Description: Calls thunk; the puts and deletes it makes in db are committed
+  together when it returns, as one change, or not at all if it raises an error
+  (or a crash happens before the commit). Reads inside thunk see its changes.
+  Other threads wait until it is done. A transaction inside another is part of
+  it. Returns the values of thunk.
+Example:
+  (kv-transaction db
+    (lambda ()
+      (kv-put! db '(account 1) (- (kv-ref db '(account 1)) 10))
+      (kv-put! db '(account 2) (+ (kv-ref db '(account 2)) 10))))</pre>
+</div>
+<div class="entry" id="e15" data-name="kv-update!">
+  <div class="entry-name">kv-update!</div>
+  <pre class="entry-doc">Syntax: (kv-update! db key proc [default])
+Library: (scm kv)
+Description: Stores (proc value) under key, value being key's value or default
+  (#f if not given), and returns the new value. No other thread changes db in
+  between.
+Example:
+  (kv-update! db 'visits (lambda (n) (+ n 1)) 0) =&gt; 1</pre>
+</div>
+<div class="entry" id="e16" data-name="kv?">
+  <div class="entry-name">kv?</div>
+  <div class="nodoc">(no documentation)</div>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

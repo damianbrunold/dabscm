@@ -147,6 +147,14 @@ public class SchemeHashTable
         if (Value.IsInteger(value)) return value.GetHashCode();
         if (Value.IsReal(value)) return Value.AsReal(value).GetHashCode();
         if (Value.IsBoolean(value)) return value.GetHashCode();
+        // by value, as equal? (and eqv?) compare them
+        if (Value.IsRational(value) || Value.IsComplex(value)) return value.GetHashCode();
+        if (Value.IsBytevector(value))
+        {
+            var hc = new HashCode();
+            hc.AddBytes((byte[])value);
+            return hc.ToHashCode();
+        }
         if (Value.IsNil(value)) return 0;
         if (Value.IsPair(value))
         {

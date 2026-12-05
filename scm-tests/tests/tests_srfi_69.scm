@@ -194,4 +194,19 @@
   (test-assert (integer? (hash +inf.0)))
   (test-assert (< (hash 1.5 10) 10)))
 
+;; keys equal? to the stored ones but not the same objects
+(test-group "equal-keys"
+  (let ((ht (make-hash-table equal?))
+        (keys (lambda ()
+                (list (bytevector 1 2) (bytevector) (/ 1 3) (/ -7 2)
+                      (vector 1 (bytevector 9)) (list "x" (bytevector 3) (/ 2 3))))))
+    (for-each (lambda (k) (hash-table-set! ht k #t)) (keys))
+    (test-equal '(#t #t #t #t #t #t)
+                (map (lambda (k) (hash-table-ref/default ht k #f)) (keys)))
+    (test-equal #f (hash-table-ref/default ht (bytevector 1 3) #f))
+    (test-equal #f (hash-table-ref/default ht (/ 1 4) #f)))
+  (let ((ht (make-hash-table eqv?)))
+    (hash-table-set! ht (/ 1 3) 'third)
+    (test-equal 'third (hash-table-ref/default ht (/ 1 3) #f))))
+
 (test-end "srfi-69")

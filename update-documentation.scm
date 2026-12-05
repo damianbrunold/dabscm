@@ -333,6 +333,9 @@
      .
      "Static checker behind scm lint — bindings, imports, arity, idioms, conventions")
     ((scm store) . "Immutable on-disk indexed record store")
+    ((scm kv)
+     .
+     "Embedded key-value database in one file — transactions, ordered keys, crash-safe commits")
     ((scm string)
      .
      "Extended string operations — search, split, trim, convert, Unicode normalization")

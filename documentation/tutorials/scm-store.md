@@ -104,9 +104,9 @@ payloads directly.
 - A database server would be overkill, or the file should travel with a
   job's results.
 
-For data that changes record by record, use a database (see
-`(scm database postgres)`).
+For data that changes record by record, use `(scm kv)`, a key-value
+database in one file, or a database server (see `(scm database postgres)`).
 
 ## Where next
 
-- Reference: `(scm store)`, `(scm random access)`.
+- Reference: `(scm store)`, `(scm random access)`, `(scm kv)`.

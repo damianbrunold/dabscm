@@ -119,6 +119,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm io)`](libraries/scm-io.md) | Extended I/O — formatting, port utilities, property lists |
 | [`(scm json simple)`](libraries/scm-json-simple.md) | High-level JSON codec — parse and serialize JSON as Scheme data |
 | [`(scm json)`](libraries/scm-json.md) | JSON file reading |
+| [`(scm kv)`](libraries/scm-kv.md) | Embedded key-value database in one file — transactions, ordered keys, crash-safe commits |
 | [`(scm list)`](libraries/scm-list.md) | Extended list operations — higher-order, sorting, accessors |
 | [`(scm log)`](libraries/scm-log.md) | Structured single-line logging — levels, fields, journald and JSON, rotating files |
 | [`(scm macro)`](libraries/scm-macro.md) | Non-standard macros and meta-programming utilities |

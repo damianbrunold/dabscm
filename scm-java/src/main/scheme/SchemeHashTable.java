@@ -159,6 +159,9 @@ public class SchemeHashTable {
         if (Value.isInteger(value)) return value.hashCode();
         if (Value.isReal(value)) return Value.asReal(value).hashCode();
         if (Value.isBoolean(value)) return value.hashCode();
+        // by value, as equal? (and eqv?) compare them
+        if (Value.isRational(value) || Value.isComplex(value)) return value.hashCode();
+        if (Value.isBytevector(value)) return java.util.Arrays.hashCode((byte[]) value);
         if (Value.isNil(value)) return 0;
         if (Value.isPair(value)) {
             Pair pair = Value.asPair(value);
