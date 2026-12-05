@@ -131,6 +131,18 @@ Alex Shinn: `test` became `test-equal`, floating-point results use
 `test-approximate`. Tests that dabscm answers differently on purpose carry a
 comment.
 
+### SRFI-64 Meta Test Suite
+
+- **File:** `scm-tests/tests/tests_srfi_64_meta.scm`
+- **Source:** `srfi-64-test.scm` of
+  <https://github.com/scheme-requests-for-implementation/srfi-64>
+- **Author:** Per Bothner
+- **License:** MIT (reproduced at the top of the file)
+
+The SRFI's own test suite for test runners, groups, skips and expected
+failures, run against `(srfi 64)` unchanged except for the imports and test
+8.3.1 (see the file).
+
 ### SRFI-1 (List Library)
 
 - **File:** `scm-lib/libraries/srfi-1.sld`

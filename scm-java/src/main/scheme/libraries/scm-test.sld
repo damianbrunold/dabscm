@@ -53,11 +53,22 @@
                                            (set! group suite-name))))
         (test-runner-on-test-end! runner
                                   (lambda (runner)
-                                    (unless (test-passed? runner)
+                                    ;; failures, and passes of tests
+                                    ;; expected to fail (an expected
+                                    ;; failure is no failure)
+                                    (when
+                                        (memq (test-result-kind runner)
+                                              '(fail xpass))
                                       (when success (format #t "~a~%" name))
                                       (set! success #f)
                                       (let
-                                          ((test-name
+                                          ((label
+                                            (if
+                                             (eq? (test-result-kind runner)
+                                                  'xpass)
+                                             "UNEXPECTED PASS"
+                                             "FAILED"))
+                                           (test-name
                                             (test-runner-test-name runner))
                                            (source-file
                                             (test-result-ref runner
@@ -69,17 +80,17 @@
                                          (and source-file source-line)
                                          (if
                                           test-name
-                                          (format #t "FAILED ~a:~a ~a ~a~%"
+                                          (format #t "~a ~a:~a ~a ~a~%" label
                                                   source-file source-line
                                                   group test-name)
-                                          (format #t "FAILED ~a:~a ~a~%"
+                                          (format #t "~a ~a:~a ~a~%" label
                                                   source-file source-line
                                                   group))
                                          (if
                                           test-name
-                                          (format #t "FAILED ~a ~a~%" group
+                                          (format #t "~a ~a ~a~%" label group
                                                   test-name)
-                                          (format #t "FAILED ~a~%" group))))
+                                          (format #t "~a ~a~%" label group))))
                                       (when
                                           (test-result-ref runner
                                                            'source-form)
