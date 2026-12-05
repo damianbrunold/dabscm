@@ -121,6 +121,12 @@
     ;; lib-dir: the shared Scheme libraries (scm-lib); extra-dirs: more
     ;; directories to search for libraries (scmc's -I).
     (define (compile-to-zig file runtime-dir lib-dir target . extra-dirs)
+      ;; in a program that also evaluates code (the native scm), the
+      ;; expander is eval's too: its state is put back afterwards
+      (call-with-saved-expander-state
+       (lambda () (apply compile-to-zig* file runtime-dir lib-dir target extra-dirs))))
+
+    (define (compile-to-zig* file runtime-dir lib-dir target . extra-dirs)
       (let ((prims (runtime-primitives runtime-dir)))
         (check-duplicates prims)
         (let-values (((modules globs)

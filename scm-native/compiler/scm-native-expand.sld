@@ -1,5 +1,6 @@
 (define-library (scm native expand)
   (export expand-program
+          call-with-saved-expander-state
           make-glob
           glob?
           glob-lib
@@ -1229,6 +1230,47 @@
             (add-body! core
                        (list `(gset ,g (const ,(append (map module-name (reverse completed))
                                                        '((user program)))))))))))
+
+    ;; The value of (thunk), with the expander's state as it was before
+    ;; afterwards, also when thunk raises. A program that links eval and the
+    ;; compiler (the native scm compiling a program: scm-native/test.scm)
+    ;; shares one expander between the two; without this, compiling replaced
+    ;; the registries and binding table eval works on, and eval then ran the
+    ;; compiled program's libraries (as optimized: "unknown Core IR node
+    ;; prim"). The compile runs without eval's search path, as scmc on the
+    ;; JVM, where the compiler has an expander of its own.
+    (define (call-with-saved-expander-state thunk)
+      (let ((saved #f))
+        (dynamic-wind
+         (lambda ()
+           (set! saved
+                 (vector modules scope->module completed all-globs loading search-path
+                         features primitives missing current eager-modules used
+                         program-module program-scope expanding-file core-library-file
+                         library-files runtime-search-path (syntax-state)))
+           (set! runtime-search-path '()))
+         thunk
+         (lambda ()
+           (let ((v saved))
+             (set! modules (vector-ref v 0))
+             (set! scope->module (vector-ref v 1))
+             (set! completed (vector-ref v 2))
+             (set! all-globs (vector-ref v 3))
+             (set! loading (vector-ref v 4))
+             (set! search-path (vector-ref v 5))
+             (set! features (vector-ref v 6))
+             (set! primitives (vector-ref v 7))
+             (set! missing (vector-ref v 8))
+             (set! current (vector-ref v 9))
+             (set! eager-modules (vector-ref v 10))
+             (set! used (vector-ref v 11))
+             (set! program-module (vector-ref v 12))
+             (set! program-scope (vector-ref v 13))
+             (set! expanding-file (vector-ref v 14))
+             (set! core-library-file (vector-ref v 15))
+             (set! library-files (vector-ref v 16))
+             (set! runtime-search-path (vector-ref v 17))
+             (restore-syntax-state! (vector-ref v 18)))))))
 
     (define (expand-program file paths feature-list prims core-file . extra-forms)
       ;; a fresh library registry per program: the modules of an earlier

@@ -21,6 +21,8 @@
           scope-counter-value
           set-scope-counter!
           reset-syntax-state!
+          syntax-state
+          restore-syntax-state!
           transformer-parts
           rebuild-transformer)
   (import (scheme base)
@@ -127,6 +129,14 @@
     (define (reset-syntax-state!)
       (set! table (make-hash-table eq?))
       (set! scope-counter 0))
+
+    ;; The binding table and scope counter, to put back with
+    ;; restore-syntax-state! (a reset replaces the table, so the saved one
+    ;; stays as it was)
+    (define (syntax-state) (cons table scope-counter))
+    (define (restore-syntax-state! st)
+      (set! table (car st))
+      (set! scope-counter (cdr st)))
 
     (define (binding-table-entries)
       (hash-table-fold table (lambda (sym entries acc) (cons (cons sym entries) acc)) '()))

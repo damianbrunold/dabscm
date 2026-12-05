@@ -34,6 +34,27 @@
 (define args-script
   (file "args.scm" "(import (scheme base) (scheme write))\n(write script-arguments)\n(newline)\n0\n"))
 (define error-script (file "error.scm" "(import (scheme base))\n(car 1)\n"))
+;; a script that runs the compiler and then evaluates more: natively the
+;; compiler shares the expander with eval, whose state must survive it
+(define hello-program (file "hello.scm" "(import (scheme base) (scheme write))\n(display 1)\n"))
+(define (written x)
+  (let ((p (open-output-string))) (write x p) (get-output-string p)))
+(define compile-script
+  (file "compile.scm"
+        (string-append
+         "(import (scheme base) (scheme write) (scm fs) (scm module))\n"
+         "(module-search-path! (cons " (written (join-path native-dir "compiler"))
+         " (module-search-path)))\n"
+         "(import (scm native driver))\n"
+         "(define-syntax twice (syntax-rules () ((_ e) (begin e e))))\n"
+         "(define x 41)\n"
+         "(define zig (compile-to-zig " (written hello-program)
+         " " (written (join-path native-dir "runtime"))
+         " " (written (join-path base-dir "scm-lib"))
+         " #f))\n"
+         "(twice (display (+ x 1)))\n"
+         "(display (pair? zig))\n"
+         "0\n")))
 
 ;; (label args stdin)
 (define cases
@@ -53,6 +74,7 @@
     ("script set-exit-code!" (,code-script) #f)
     ("script arguments" (,args-script "a" "b c") #f)
     ("script error" (,error-script) #f)
+    ("script compiling a program" (,compile-script) #f)
     ("geiser" ("--geiser") "(+ 1 2)\n(geiser:eval #f '(+ 4 5))\n")))
 
 (define (first-line s)
