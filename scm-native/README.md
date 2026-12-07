@@ -19,13 +19,14 @@ Contents:
 1. [Getting started](#getting-started)
 2. [Compiling programs with scmc](#compiling-programs-with-scmc)
 3. [Cross-compiling](#cross-compiling)
-4. [scm-native: the REPL and interpreter](#scm-native-the-repl-and-interpreter)
-5. [Debian packages of programs](#debian-packages-of-programs)
-6. [Differences from the JVM implementation](#differences-from-the-jvm-implementation)
-7. [Platforms](#platforms)
-8. [Development](#development)
-9. [How it works](#how-it-works)
-10. [Performance](#performance)
+4. [Native extensions](#native-extensions)
+5. [scm-native: the REPL and interpreter](#scm-native-the-repl-and-interpreter)
+6. [Debian packages of programs](#debian-packages-of-programs)
+7. [Differences from the JVM implementation](#differences-from-the-jvm-implementation)
+8. [Platforms](#platforms)
+9. [Development](#development)
+10. [How it works](#how-it-works)
+11. [Performance](#performance)
 
 ## Getting started
 
@@ -103,6 +104,8 @@ matters only if the program calls one of them; that call is an error at run time
 
 ```
 scmc program.scm [-o output] [-O mode] [--target triple] [--strip] [-I dir]... [--emit-zig]
+                 [--native file.zig]... [--link-lib name]... [--framework name]...
+                 [--subsystem windows|console] [--rc file.rc]...
 ```
 
 | option | meaning |
@@ -114,6 +117,11 @@ scmc program.scm [-o output] [-O mode] [--target triple] [--strip] [-I dir]... [
 | `--cpu cpu` | a Zig CPU name: `native` (this machine) or `x86_64_v3`, ... The default is the target's baseline, which runs on every CPU of the architecture. `--cpu native` can be much faster for crypto: PBKDF2 with SHA-256 takes 117 ms instead of 716 ms with the SHA instructions (the JVM: about 200 ms) |
 | `-I dir` | also search `dir` for libraries (repeatable) |
 | `--emit-zig` | print the generated Zig instead of building |
+| `--native file.zig` | compile the Zig file into the runtime as an extension with primitives of its own (repeatable), see [Native extensions](#native-extensions) |
+| `--link-lib name` | link the system library `name` (repeatable), e.g. `user32` or `gdi32` on Windows |
+| `--framework name` | macOS: link the framework `name` (repeatable), e.g. `Cocoa` |
+| `--subsystem windows` | Windows: a GUI program (no console window); `console` is the default |
+| `--rc file.rc` | Windows: compile the resource script into the executable (icon, manifest, version information; repeatable) |
 
 **What gets compiled:** the program and every library it imports, directly or indirectly.
 `scmc` finds each library at compile time and compiles it into the executable, so the
@@ -194,6 +202,58 @@ qemu-user`):
 scmc app.scm -o app-arm64 --target aarch64-linux-musl
 qemu-aarch64 ./app-arm64
 ```
+
+## Native extensions
+
+A program can bring primitives of its own, written in Zig: for example a GUI program
+that calls the window system. `--native file.zig` compiles the file into the runtime
+object, and the program reaches its primitives as it reaches the runtime's own, with
+`%primitive`. The Java and C# implementations have no such primitives, so code that uses
+them is built with `scmc` only.
+
+```zig
+// greet.zig
+const scm = @import("root").ext;
+
+fn greet(t: *scm.Thread) scm.Err!scm.Word {
+    const name = scm.toUtf8(try scm.stringArg(t, 0));
+    var buf: [256]u8 = undefined;
+    const s = @import("std").fmt.bufPrint(&buf, "hello, {s}", .{name}) catch
+        return scm.raise(t, "greet: name too long", &.{});
+    t.reserve(scm.stringWords(s.len));
+    return scm.string(t, s);
+}
+pub const @"%%greet" = scm.WN("greet", greet, 1, 1);
+```
+
+```scheme
+;; app.scm
+(import (scheme base) (scheme write))
+(define greet (%primitive "%greet"))
+(display (greet "world"))
+```
+
+```sh
+scmc app.scm --native greet.zig        # ./app prints hello, world
+```
+
+- **An extension is a Zig module of its own.** Its file may import other files next to it
+  and below it; they are all part of the runtime object's hash, so a change to any of them
+  rebuilds it.
+- **Its primitives** are the public declarations of the file named `@"%%name"` (the
+  primitive `%name`), made with `scm.WN(name, f, min, max)`. A name that the runtime or
+  another extension also defines is an error.
+- **The runtime's interface for extensions** is `runtime/ext.zig`, reached as
+  `@import("root").ext`: arguments, fixnums, strings, symbols, lists, errors and blocking
+  calls. The rest of the runtime is internal. The rules are the runtime's own: reserve
+  heap words before making objects, and wrap a call that may wait (for input, events, a
+  timeout) in `blockingBegin`/`blockingEnd`, so that collections in other threads need
+  not wait for it.
+- **Libraries and options:** `--link-lib`, `--framework`, `--subsystem` and `--rc` add
+  what the extension needs at link time (a Zig `extern "gdi32"` declaration alone does
+  not link the library).
+
+`ext-test.scm` builds and runs an example (`tests/ext/`).
 
 ## scm-native: the REPL and interpreter
 
@@ -365,6 +425,7 @@ Run from `scm-native`, with `scmc` on the JVM:
 ```sh
 scm test.scm [name ...]          # tests/*.scm: output and exit code against the JVM's
 scm core-tests.scm [tests_r7rs ...]
+scm ext-test.scm [--no-windows]  # native extensions (tests/ext): run, and cross-built for Windows
 scm lib-tests.scm [tests_scm_string ...]
 scm lib-tests.scm --target aarch64-linux-musl --run-with qemu-aarch64   # arm64 under qemu
 ```
@@ -539,6 +600,9 @@ native `scmc`.
   Only test programs are this large (chibi's R7RS tests: 15.6 MB, 8 parts, about 90 s
   instead of 300).
 - **`zig build-exe` only links** the objects with libc (statically, for musl).
+- **Native extensions** (`--native`) are compiled into the runtime object: `rtmain.zig`
+  depends on the module `scm_extensions`, which is `runtime/no_extensions.zig` or a file
+  the driver generates that imports each extension as a module of its own.
 
 ### The runtime (`runtime/`)
 

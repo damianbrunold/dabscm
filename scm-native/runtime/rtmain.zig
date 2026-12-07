@@ -8,7 +8,16 @@ const exports = @import("exports.zig");
 /// abi.impl: in the runtime object, runtime functions are called directly
 pub const scm_runtime = exports;
 
-const prim_modules = .{
+/// The interface of native extensions (scmc --native): an extension reaches
+/// the runtime as @import("root").ext
+pub const ext = @import("ext.zig");
+
+/// The runtime's primitive modules, then the extensions' (the module
+/// scm_extensions: runtime/no_extensions.zig, or the one scmc --native
+/// generates)
+const prim_modules = builtin_prim_modules ++ @import("scm_extensions").modules;
+
+const builtin_prim_modules = .{
     @import("prims.zig"),
     @import("prims_ctl.zig"),
     @import("prims_text.zig"),

@@ -1,6 +1,7 @@
 (define-library (scm native driver)
   (export compile-program
           compile-to-zig
+          native-extensions
           runtime-primitives)
   (import (scheme base)
           (scheme file)
@@ -23,27 +24,44 @@
           (scm native split))
   (begin
 ;; Primitives the runtime provides: the `pub const @"%name"` declarations
-    ;; of runtime/prims*.zig, as a list of (name module kind), kind code or
+    ;; of runtime/prims*.zig and of the root files of the native extensions
+    ;; (native-extensions), as a list of (name module kind), kind code or
     ;; value (rt.ValuePrim).
     (define (runtime-primitives runtime-dir)
+      (append
+       (append-map
+        (lambda (file)
+          (file-primitives (join-path runtime-dir file) (substring file 0 (- (string-length file) 4))))
+        (filter (lambda (f) (and (>= (string-length f) 9)
+                                 (string=? (substring f 0 5) "prims")
+                                 (string=? (substring f (- (string-length f) 4) (string-length f)) ".zig")))
+                (directory-files runtime-dir)))
+       ;; the extensions of scmc --native: their root files
+       (let loop ((files (native-extensions)) (i 0))
+         (if (null? files)
+             '()
+             (append (file-primitives (car files) (string-append "scm_ext" (number->string i)))
+                     (loop (cdr files) (+ i 1)))))))
+
+    ;; The primitives declared in the Zig file path, as (name module kind)
+    (define (file-primitives path module)
       (let ((prefix "pub const @\"%"))
-        (append-map
-         (lambda (file)
-           (let ((module (substring file 0 (- (string-length file) 4))))
-             (filter-map (lambda (line)
-                           (and (>= (string-length line) (string-length prefix))
-                                (string=? (substring line 0 (string-length prefix)) prefix)
-                                (let loop ((i (string-length prefix)))
-                                  (if (char=? (string-ref line i) #\")
-                                      (list (string->symbol (substring line (string-length prefix) i))
-                                            module
-                                            (primitive-kind line))
-                                      (loop (+ i 1))))))
-                         (read-file-lines (join-path runtime-dir file)))))
-         (filter (lambda (f) (and (>= (string-length f) 9)
-                                  (string=? (substring f 0 5) "prims")
-                                  (string=? (substring f (- (string-length f) 4) (string-length f)) ".zig")))
-                 (directory-files runtime-dir)))))
+        (filter-map (lambda (line)
+                      (and (>= (string-length line) (string-length prefix))
+                           (string=? (substring line 0 (string-length prefix)) prefix)
+                           (let loop ((i (string-length prefix)))
+                             (if (char=? (string-ref line i) #\")
+                                 (list (string->symbol (substring line (string-length prefix) i))
+                                       module
+                                       (primitive-kind line))
+                                 (loop (+ i 1))))))
+                    (read-file-lines path))))
+
+    ;; The native extensions of the program being compiled (scmc --native):
+    ;; absolute paths of Zig files, each the root of a module that is
+    ;; compiled into the runtime object. Their primitives
+    ;; (`pub const @"%%name"`) are the program's as the runtime's own are.
+    (define native-extensions (make-parameter '()))
 
     ;; value (rt.ValuePrim), leaf (made by WD or another ...D helper: callable
     ;; directly) or code
@@ -66,7 +84,7 @@
       (let loop ((ps prims))
         (unless (null? ps)
           (when (assq (car (car ps)) (cdr ps))
-            (error "primitive defined twice in the runtime" (car (car ps))))
+            (error "primitive defined twice in the runtime or its --native extensions" (car (car ps))))
           (loop (cdr ps)))))
 
     (define (read-forms file)
@@ -256,7 +274,10 @@
     ;; 'target (a Zig target triple or #f), 'build-dir, 'zig, 'search-dirs,
     ;; 'strip (#t: no debug information in the executable), 'cpu (a Zig CPU
     ;; name such as native or x86_64_v3; the default is the target's baseline)
-    ;; (a list of library directories).
+    ;; (a list of library directories); for native extensions 'native (Zig
+    ;; files compiled into the runtime object), 'link-libs (system
+    ;; libraries), 'frameworks (macOS), 'subsystem ("windows" or "console")
+    ;; and 'rc-files (Windows resource scripts).
     (define (compile-program file output native-dir options)
       (define (opt key default)
         (cond ((assq key options) => cdr)
@@ -268,6 +289,8 @@
              (cfg-dir (join-path build-dir (string-append (or target "native") "-" optimize-mode)))
              (cache (join-path build-dir "zig-cache"))
              (zig (opt 'zig (default-zig native-dir)))
+             ;; scmc --native: Zig files compiled into the runtime object
+             (extensions (map (lambda (f) (normalized-path (absolute-path f))) (opt 'native '())))
              (common `(,(string-append "-O" optimize-mode)
                        ,@(if (string=? optimize-mode "Debug") '("-fllvm") '())
                        ,@(if target (list "-target" target) '())
@@ -275,9 +298,13 @@
                        "--cache-dir" ,cache)))
         (unless (directory-exists? build-dir) (make-directory build-dir))
         (unless (directory-exists? cfg-dir) (make-directory cfg-dir))
-        (let* ((sources (compile-to-zig file runtime-dir
-                                         (join-path (directory-name native-dir) "scm-lib") target
-                                         (opt 'search-dirs '())))
+        (for-each (lambda (f)
+                    (unless (file-exists? f) (error "scmc: no such native extension" f)))
+                  extensions)
+        (let* ((sources (parameterize ((native-extensions extensions))
+                          (compile-to-zig file runtime-dir
+                                          (join-path (directory-name native-dir) "scm-lib") target
+                                          (opt 'search-dirs '()))))
                (objects-dir (join-path build-dir "objects"))
                (flags (apply string-append (map (lambda (f) (string-append f " ")) common)))
                (abi-text (file->string (join-path runtime-dir "abi.zig")))
@@ -288,12 +315,13 @@
                                                         (directory-files runtime-dir))))))
                ;; the runtime object, then one per module, named by the hash of
                ;; everything that goes into it (the Zig CLI does not cache)
-               (rt-obj (join-path objects-dir (string-append "rt-" (content-hash runtime-text flags) ".o")))
+               (rt-hash (content-hash (string-append runtime-text (extensions-text extensions)) flags))
+               (rt-obj (join-path objects-dir (string-append "rt-" rt-hash ".o")))
                (c-jobs (c-object-jobs native-dir objects-dir zig common flags))
                (_ (unless (directory-exists? objects-dir) (make-directory objects-dir)))
                (jobs
                 (cons (list rt-obj `(,zig "build-obj" ,@common "-lc"
-                                          ,(join-path runtime-dir "rtmain.zig")
+                                          ,@(runtime-module-args runtime-dir objects-dir rt-hash extensions)
                                           ,(string-append "-femit-bin=" rt-obj)))
                       (append
                        c-jobs
@@ -314,10 +342,56 @@
                                                            (eq? (sys-platform) 'windows))
                                                        '("-lcrypt32" "-lws2_32" "-ladvapi32")
                                                        '())
+                                                 ;; for native extensions: system libraries,
+                                                 ;; macOS frameworks, the Windows subsystem
+                                                 ;; and resource scripts
+                                                 ,@(map (lambda (l) (string-append "-l" l)) (opt 'link-libs '()))
+                                                 ,@(append-map (lambda (f) (list "-framework" f)) (opt 'frameworks '()))
+                                                 ,@(let ((s (opt 'subsystem #f))) (if s (list "--subsystem" s) '()))
+                                                 ,@(map (lambda (f) (normalized-path (absolute-path f))) (opt 'rc-files '()))
                                                  ,@(map car jobs)
                                                  ,(string-append "-femit-bin=" output))))
           (prune-cache! build-dir objects-dir (map car jobs))
           output)))
+
+    ;; The module arguments of the runtime object's build-obj: rtmain.zig is the
+    ;; root, and depends on the module scm_extensions (runtime/no_extensions.zig,
+    ;; or with extensions a generated file importing the modules scm_ext<i>,
+    ;; one per extension file; an extension reaches the runtime as
+    ;; @import("root").ext).
+    (define (runtime-module-args runtime-dir objects-dir hash extensions)
+      (let ((names (let loop ((i 0) (fs extensions))
+                     (if (null? fs) '() (cons (string-append "scm_ext" (number->string i))
+                                              (loop (+ i 1) (cdr fs)))))))
+        (append
+         (list "--dep" "scm_extensions" (string-append "-Mroot=" (join-path runtime-dir "rtmain.zig")))
+         (if (null? extensions)
+             (list (string-append "-Mscm_extensions=" (join-path runtime-dir "no_extensions.zig")))
+             (let ((root (join-path objects-dir (string-append "ext-" hash ".zig"))))
+               (call-with-output-file root
+                 (lambda (p)
+                   (write-string "//! generated by scmc: the native extensions (--native)\n" p)
+                   (write-string "pub const modules = .{" p)
+                   (for-each (lambda (n) (write-string (string-append " @import(\"" n "\"),") p)) names)
+                   (write-string " };\n" p)))
+               (append (append-map (lambda (n) (list "--dep" n)) names)
+                       (list (string-append "-Mscm_extensions=" root))
+                       (map (lambda (n f) (string-append "-M" n "=" f)) names extensions)))))))
+
+    ;; The text the runtime object's hash covers for the extensions: each
+    ;; root file's path, and every .zig file in its directory and below (the
+    ;; files it may import).
+    (define (extensions-text extensions)
+      (apply string-append
+             (map (lambda (f)
+                    (string-append f "\n" (apply string-append (map file->string (zig-files-under (directory-name f))))))
+                  extensions)))
+
+    (define (zig-files-under dir)
+      (append (map (lambda (f) (join-path dir f))
+                   (list-sort string<? (filter (lambda (f) (string-suffix? ".zig" f)) (directory-files dir))))
+              (append-map (lambda (d) (zig-files-under (join-path dir d)))
+                          (list-sort string<? (directory-directories dir)))))
 
     ;; The jobs ((object command) ...) of a module (sym . zig-text): one, or
     ;; one per part of a large module (scm native split), compiled in

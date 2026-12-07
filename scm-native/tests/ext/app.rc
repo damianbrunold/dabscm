@@ -1,0 +1,21 @@
+// ext-test.scm: a resource script for scmc --rc (Windows), with the
+// application manifest and version information
+1 24 "app.manifest"
+
+1 VERSIONINFO
+FILEVERSION 1,2,3,0
+PRODUCTVERSION 1,2,3,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "ProductName", "scmc extension test\0"
+      VALUE "FileVersion", "1.2.3\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
