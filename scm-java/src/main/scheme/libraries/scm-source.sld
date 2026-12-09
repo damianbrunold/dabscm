@@ -2,8 +2,10 @@
   (import (scheme base)
           (scheme char)
           (scheme read)
+          (scheme time)
           (scheme write)
           (srfi 69)
+          (only (srfi 18) make-mutex mutex-lock! mutex-unlock!)
           (scm fs)
           (scm glob)
           (scm io)
@@ -769,6 +771,16 @@ Example:
     ;; are loaded to see their exports; other libraries are read
     ;; statically from their .sld file in a list of directories, and the
     ;; names they re-export are followed through their own imports.
+    ;;
+    ;; Two tables outlive a cache, since a lint or format run reads the
+    ;; same libraries again (a file importing 75 project libraries reads
+    ;; 160 .sld files): the exports of built-in libraries, and the forms
+    ;; of each .sld file read, kept while its modification time and size
+    ;; stay the same. File times are coarse (a few milliseconds on Linux,
+    ;; more elsewhere), so a file changed less than 2 s before it was read
+    ;; is not kept: a second change in the same tick, of the same size,
+    ;; would go unseen. A mutex guards the tables, so threads may share
+    ;; them.
 
     (define (import-binding-name b)
       "Syntax: (import-binding-name binding)
@@ -823,7 +835,9 @@ Example:
 Library: (scm source)
 Description: Returns a cache for import-set-bindings that finds the
   .sld files of non-built-in libraries in the list of directories
-  lib-dirs (the module search path is searched as well).
+  lib-dirs (the module search path is searched as well). The libraries'
+  exports are computed once per cache; the .sld files read are kept
+  across caches until they change.
 Example:
   (make-import-cache '(\"src\"))"
       (vector (append lib-dirs (guard (e (#t '())) (module-search-path)))
@@ -874,16 +888,47 @@ Example:
                         (hash-table-set! table name r)
                         r))))))
 
+    (define shared-lock (make-mutex 'scm-source))
+    (define builtin-bindings-table (make-hash-table equal?))
+    (define library-forms-table (make-hash-table equal?))
+
+    (define (shared-ref table key)
+      (mutex-lock! shared-lock)
+      (let ((v (hash-table-ref/default table key #f)))
+        (mutex-unlock! shared-lock)
+        v))
+
+    (define (shared-set! table key value)
+      (mutex-lock! shared-lock)
+      (hash-table-set! table key value)
+      (mutex-unlock! shared-lock))
+
     (define (compute-library-bindings name cache)
-      (or (and (builtin-family? name)
-               (guard (e (#t #f))
-                 (%load-module name)
-                 (map (lambda (s)
-                        (vector s name s
-                                (guard (e (#t 'unknown))
-                                  (value-kind (%module-ref name s)))))
-                      (%module-exports name))))
+      (or (and (builtin-family? name) (builtin-library-bindings name))
           (static-library-bindings name cache)))
+
+    (define (builtin-library-bindings name)
+      (or (shared-ref builtin-bindings-table name)
+          (let ((r (guard (e (else #f))
+                     (%load-module name)
+                     (map (lambda (s)
+                            (vector s name s
+                                    (guard (e (else 'unknown))
+                                      (value-kind (%module-ref name s)))))
+                          (%module-exports name)))))
+            (when r (shared-set! builtin-bindings-table name r))
+            r)))
+
+    (define (library-forms file)
+      ;; the data of a .sld file, read again only when it changed
+      (let ((stamp (cons (file-modification-timestamp file) (file-size file)))
+            (hit (shared-ref library-forms-table file)))
+        (if (and hit (equal? (car hit) stamp))
+            (cdr hit)
+            (let ((forms (cst->datum (source-read-file file))))
+              (when (> (- (* 1000 (current-second)) (car stamp)) 2000)
+                (shared-set! library-forms-table file (cons stamp forms)))
+              forms))))
 
     (define (find-library-file name dirs)
       (let ((fname (library-file-name name)))
@@ -898,7 +943,7 @@ Example:
       (let ((file (find-library-file name (vector-ref cache 0))))
         (and file
              (guard (e (#t #f))
-               (let ((forms (cst->datum (source-read-file file))))
+               (let ((forms (library-forms file)))
                  (and (pair? forms)
                       (pair? (car forms))
                       (eq? (caar forms) 'define-library)

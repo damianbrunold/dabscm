@@ -1,5 +1,7 @@
 (import (scheme base)
         (srfi 1)
+        (scheme file)
+        (scm fs)
         (scm source format)
         (scm source lint)
         (scm test))
@@ -472,5 +474,34 @@
   (test-equal 0
               (parameterize ((current-output-port (open-output-string)))
                 (lint-command '("--list-rules")))))
+
+;; the forms of project libraries are kept between runs while their
+;; files stay the same: a library that changes is read again
+(test-group "changed project libraries are read again"
+  (let* ((dir (mktempdir))
+         (lib (string-append dir "/p-q.sld"))
+         (main (string-append dir "/main.scm"))
+         (text "(import (scheme base) (p q))\n(g 1)\n")
+         (put (lambda (file s)
+                (when (file-exists? file) (delete-file file))
+                (call-with-output-file file (lambda (o) (write-string s o)))))
+         (put-lib (lambda (name)
+                    (put
+                     lib
+                     (string-append "(define-library (p q)\n  (export "
+                                    name
+                                    ")\n  (import (scheme base))\n  (begin (define ("
+                                    name
+                                    " x) x)))\n"))))
+         (lint (lambda ()
+                 (map lint-finding-rule (lint-string text main '())))))
+    (put main text)
+    (put-lib "f")
+    (test-assert (memq 'unbound-identifier (lint)))
+    ;; the same size, likely in the same tick of the file clock
+    (put-lib "g")
+    (test-assert (not (memq 'unbound-identifier (lint))))
+    (for-each delete-file (list lib main))
+    (delete-directory dir)))
 
 (test-end "scm source lint")
