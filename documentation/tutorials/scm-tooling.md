@@ -52,6 +52,9 @@ The same from Scheme, on text:
 
 - Comments stay where they were; strings and docstrings are copied
   verbatim.
+- Line endings stay as they are: a file whose lines end with CR LF
+  (a Windows checkout) keeps them. `--line-endings lf` or `crlf`, or
+  `line-endings` in `scm-tools.toml`, converts instead.
 - A form that fits on one line goes on one line; `--keep-breaks` keeps
   the line breaks of the source and only redoes the indentation.
 - Imports are sorted `(scheme …)`, `(srfi …)`, `(scm …)`, then the rest,

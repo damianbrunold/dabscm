@@ -142,8 +142,9 @@ scm new-app ...         # a new application from a starter
 
 `scm fmt` lays code out with Emacs scheme-mode indentation within 78
 columns (`--keep-breaks` keeps the existing line breaks), sorts imports
-((scheme ...), (srfi ...), (scm ...), others) and exports, and never
-changes what the code reads as. `scm lint` checks unbound and unused
+((scheme ...), (srfi ...), (scm ...), others) and exports, keeps each
+file's line endings (CRLF or LF; `--line-endings lf|crlf` converts), and
+never changes what the code reads as. `scm lint` checks unbound and unused
 names, unused and conflicting imports, arity, malformed forms,
 non-idiomatic code and the docstring conventions. Both read their
 settings from the nearest `scm-tools.toml`; see `(scm source format)` and

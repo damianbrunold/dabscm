@@ -23,6 +23,15 @@ scheme-mode indentation:
 - strings, here-strings, block comments and atoms are copied verbatim and
   never split, so docstrings keep their layout; `[ ]` become `( )`.
 
+Line endings are kept: by default (`line-endings = "auto"`) every line
+ends like the first line of the file, with CR LF or LF, so a file checked
+out with CRLF on Windows is not rewritten just for its line terminators.
+`"lf"` and `"crlf"` convert instead. Line breaks inside strings and
+here-strings are part of their value and are never changed; block comments
+follow the chosen terminator. When a file would change only in its line
+terminators, `scm fmt` says so (`line endings only (CRLF -> LF)`) instead
+of printing a diff of identical-looking lines.
+
 With `keep-breaks` (`scm fmt --keep-breaks`) the line breaks of the source
 are kept and only the indentation is redone; lines still too long are
 broken.
@@ -52,7 +61,8 @@ scm fmt - < in.scm > out.scm   # filter (editor integration)
 ```
 
 Options: `--width N`, `--no-sort`, `--no-sort-imports`,
-`--no-sort-exports`, `--keep-brackets`, `--exclude GLOB`, `--quiet`.
+`--no-sort-exports`, `--keep-brackets`, `--line-endings auto|lf|crlf`,
+`--exclude GLOB`, `--quiet`.
 Settings come from the `[format]` table of `scm-tools.toml` (see
 [(scm source)](scm-source.md)). Exit codes: 0 ok, 1 files would change
 (`--check`/`--diff`) or a file could not be read, 2 usage error, 3 internal

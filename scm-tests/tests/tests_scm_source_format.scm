@@ -1,4 +1,6 @@
 (import (scheme base)
+        (scheme file)
+        (scm fs)
         (scm io)
         (scm source)
         (scm source format)
@@ -176,6 +178,81 @@
   (test-equal 2
               (parameterize ((current-error-port (open-output-string)))
                 (fmt-command '("--bogus" "x")))))
+
+(test-group "line endings"
+  (define (crlf s) (fmt s '((line-endings . crlf))))
+  (define (lf s) (fmt s '((line-endings . lf))))
+  ;; auto keeps the terminator of the first line
+  (test-equal "(define (f x)\r\n  ;; c\r\n  (+ x 1))\r\n"
+              (fmt "(define (f x)\r\n  ;; c\r\n  (+ x 1))\r\n"))
+  (test-equal "(define (f x)\n  ;; c\n  (+ x 1))\n"
+              (fmt "(define (f x)\n  ;; c\n  (+ x 1))\n"))
+  (test-equal "(a)\r\n\r\n(b)\r\n" (fmt "(a)\r\n\r\n\r\n(b)\n"))
+  (test-equal "(a)\n" (fmt "(a)"))
+  ;; lf and crlf convert
+  (test-equal "(a)\n\n(b)\n" (lf "(a)\r\n\r\n(b)\r\n"))
+  (test-equal "(a)\r\n\r\n(b)\r\n" (crlf "(a)\n\n(b)\n"))
+  (test-equal "(a)\r\n" (crlf "(a)"))
+  (test-equal "(a)\n" (fmt "(a)\r\n" '((line-endings . "lf"))))
+  ;; strings keep their line breaks, block comments follow the choice
+  (test-equal "(define s\n  \"a\r\nb\")\n" (lf "(define s \"a\r\nb\")\r\n"))
+  (test-equal "(define s\r\n  \"a\nb\")\r\n" (crlf "(define s \"a\nb\")\n"))
+  (test-equal "#| a\r\n b |#\r\n(x)\r\n" (crlf "#| a\n b |#\n(x)\n"))
+  (test-equal "#| a\n b |#\n(x)\n" (lf "#| a\r\n b |#\r\n(x)\r\n"))
+  ;; trailing and own-line comments lose the \r of their line
+  (test-equal "(a) ; c\n" (lf "(a) ; c\r\n"))
+  (test-equal "(a\r\n ;; c\r\n b)\r\n" (fmt "(a\r\n ;; c\r\n b)\r\n"))
+  (test-error (fmt "(a)\n" '((line-endings . bogus)))))
+
+(test-group "fmt-command line endings"
+  (define dir (mktempdir '(prefix . "fmt-eol")))
+  (define file (string-append dir "/a.scm"))
+  (define (put! s)
+    (call-with-output-file file (lambda (p) (write-string s p))))
+  (define (run . args)
+    ;; -> (exit-code stdout stderr)
+    (let ((out (open-output-string))
+          (err (open-output-string)))
+      (let
+          ((code (parameterize
+                     ((current-output-port out) (current-error-port err))
+                   (fmt-command (append args (list file))))))
+        (list code (get-output-string out) (get-output-string err)))))
+  (define (contains? s part)
+    (let loop ((k 0))
+      (and (<= (+ k (string-length part)) (string-length s))
+           (or (string=? part (substring s k (+ k (string-length part))))
+               (loop (+ k 1))))))
+  ;; a formatted CRLF file is left alone
+  (put! "(define (f x)\r\n  (display x)\r\n  (+ x 1))\r\n")
+  (test-equal 0 (car (run "--check")))
+  (test-equal 0 (car (run)))
+  (test-equal "(define (f x)\r\n  (display x)\r\n  (+ x 1))\r\n"
+              (read-file-string file))
+  ;; --line-endings lf: reported as line endings only
+  (let ((r (run "--check" "--line-endings" "lf")))
+    (test-equal 1 (car r))
+    (test-equal (string-append file "\n") (cadr r))
+    (test-assert (contains? (caddr r) "line endings only (CRLF -> LF)")))
+  (let ((r (run "--diff" "--line-endings" "lf")))
+    (test-equal 1 (car r))
+    (test-equal "" (cadr r))
+    (test-assert (contains? (caddr r) "line endings only (CRLF -> LF)")))
+  (let ((r (run "--line-endings" "lf")))
+    (test-equal 0 (car r))
+    (test-assert (contains? (cadr r) ": line endings only (CRLF -> LF)")))
+  (test-equal "(define (f x)\n  (display x)\n  (+ x 1))\n"
+              (read-file-string file))
+  ;; a real change still shows a diff, in the file's own line endings
+  (put! "(define (f x)\r\n(display x)\r\n(+ x 1))\r\n")
+  (let ((r (run "--diff")))
+    (test-equal 1 (car r))
+    (test-assert (contains? (cadr r) "+  (display x)\r\n")))
+  (test-equal 2
+              (car (parameterize ((current-error-port (open-output-string)))
+                     (list (fmt-command '("--line-endings" "cr" "x"))))))
+  (delete-file file)
+  (delete-directory dir))
 
 ;; Formatting is stable and keeps the datums on real sources.
 (define lib-dir

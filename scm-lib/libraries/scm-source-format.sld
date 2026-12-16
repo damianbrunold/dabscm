@@ -59,6 +59,7 @@
         (keep-brackets . #f)
         (indent . ())
         (library-path . ())
+        (line-endings . auto)
         (unchecked . #f)))
 
     (define (opt opts key)
@@ -74,9 +75,10 @@ Description: Returns the formatter options for the file path: the
   scm-tools.toml (see tools-config in (scm source)), overridden by the
   alist overrides. Keys: width (integer, 78), keep-breaks (#f),
   sort-imports (#t), sort-exports (#t), keep-brackets (#f), indent (an
-  alist of form name string to indent rule, see format-source-string)
-  and library-path (directories searched for the .sld files of imported
-  project libraries, relative paths taken from the config's directory).
+  alist of form name string to indent rule, see format-source-string),
+  library-path (directories searched for the .sld files of imported
+  project libraries, relative paths taken from the config's directory)
+  and line-endings (auto, lf or crlf; auto keeps the file's own).
 Example:
   (cdr (assq 'width (format-options \"src/a.sld\" '((width . 100)))))
     => 100"
@@ -88,7 +90,8 @@ Example:
                                     ("keep-breaks" . keep-breaks)
                                     ("sort-imports" . sort-imports)
                                     ("sort-exports" . sort-exports)
-                                    ("keep-brackets" . keep-brackets)))
+                                    ("keep-brackets" . keep-brackets)
+                                    ("line-endings" . line-endings)))
                             (acc '()))
                          (if (null? keys)
                              acc
@@ -144,6 +147,75 @@ Example:
                  (memv (string-ref s (- k 1)) '(#\space #\tab #\return)))
             (loop (- k 1))
             (substring s 0 k))))
+
+    ;; ---- line endings ---------------------------------------------
+    ;;
+    ;; The layout ends its lines with one terminator, "\n" or "\r\n":
+    ;; by default (line-endings auto) the one the input's first line
+    ;; ends with, so a CRLF file stays CRLF. Strings and here-strings
+    ;; are copied verbatim (their line endings are part of their value);
+    ;; block comments get the chosen terminator.
+
+    ;; -> "\n" or "\r\n" for the line-endings option and the input text
+    (define (choose-eol mode text)
+      (let ((m (if (string? mode) (string->symbol mode) mode)))
+        (case m
+          ((lf) "\n")
+          ((crlf) "\r\n")
+          ((auto #f) (if (eq? (line-endings-of text) 'crlf) "\r\n" "\n"))
+          (else (let ((o (open-output-string)))
+                  (write mode o)
+                  (error (string-append
+                          "line-endings must be auto, lf or crlf, not "
+                          (get-output-string o))))))))
+
+    ;; The terminator of the first line: crlf, lf, or #f if there is none.
+    (define (line-endings-of text)
+      (let loop ((k 0))
+        (cond ((= k (string-length text)) #f)
+              ((char=? (string-ref text k) #\newline)
+               (if (and (> k 0) (char=? (string-ref text (- k 1)) #\return))
+                   'crlf
+                   'lf))
+              (else (loop (+ k 1))))))
+
+    ;; "CRLF", "LF", "mixed" or #f (no line terminators) for text.
+    (define (line-endings-name text)
+      (let loop ((k 0) (crlf 0) (lf 0))
+        (cond ((= k (string-length text))
+               (cond ((and (> crlf 0) (> lf 0)) "mixed")
+                     ((> crlf 0) "CRLF")
+                     ((> lf 0) "LF")
+                     (else #f)))
+              ((char=? (string-ref text k) #\newline)
+               (if (and (> k 0) (char=? (string-ref text (- k 1)) #\return))
+                   (loop (+ k 1) (+ crlf 1) lf)
+                   (loop (+ k 1) crlf (+ lf 1))))
+              (else (loop (+ k 1) crlf lf)))))
+
+    ;; s with every line terminator (\r\n, \n or a lone \r) made eol.
+    (define (convert-eol s eol)
+      (let ((out (open-output-string))
+            (n (string-length s)))
+        (let loop ((k 0))
+          (when (< k n)
+            (let ((c (string-ref s k)))
+              (cond ((char=? c #\return)
+                     (write-string eol out)
+                     (loop (if (and (< (+ k 1) n)
+                                    (char=? (string-ref s (+ k 1)) #\newline))
+                               (+ k 2)
+                               (+ k 1))))
+                    ((char=? c #\newline)
+                     (write-string eol out)
+                     (loop (+ k 1)))
+                    (else (write-char c out) (loop (+ k 1)))))))
+        (get-output-string out)))
+
+    ;; Whether old and new differ only in carriage returns.
+    (define (line-endings-only? old new)
+      (and (not (string=? old new))
+           (string=? (convert-eol old "\n") (convert-eol new "\n"))))
 
     (define (join strs)
       (let ((out (open-output-string)))
@@ -420,6 +492,7 @@ Example:
              (keep? (opt opts 'keep-breaks))
              (keep-brackets? (opt opts 'keep-brackets))
              (list-info (make-list-info (opt opts 'indent)))
+             (eol (or (opt opts 'eol) "\n"))
              (out (open-output-string))
              (col 0)
              (pending #f)
@@ -447,7 +520,7 @@ Example:
             (write-string " " out)
             (write-string pending out)
             (set! pending #f))
-          (write-string "\n" out)
+          (write-string eol out)
           (set! col 0)
           (set! pend-indent indent)
           (set! comment-line? #f))
@@ -556,7 +629,8 @@ Example:
         ;; -- rendering --
         (define (render node ctx tail)
           (case (cst-kind node)
-            ((atom dot block-comment) (emit! (cst-text node)))
+            ((atom dot) (emit! (cst-text node)))
+            ((block-comment) (emit! (convert-eol (cst-text node) eol)))
             ((comment) (own-comment! (cst-text node)))
             ((directive) (own-comment! (cst-text node)))
             ((prefix label datum-comment) (render-operand node ctx tail))
@@ -820,7 +894,7 @@ Example:
         (when pending
           (write-string " " out)
           (write-string pending out))
-        (when started? (unless (= col 0) (write-string "\n" out)))
+        (when started? (unless (= col 0) (write-string eol out)))
         (get-output-string out)))
 
     (define (next-kid-after kids node)
@@ -1090,11 +1164,14 @@ Library: (scm source format)
 Description: Formats the Scheme source text str and returns the new text.
   options is an alist (see format-options; missing keys take the
   defaults): width, keep-breaks, sort-imports, sort-exports,
-  keep-brackets, indent and library-path. indent adds or overrides
-  indentation rules: an alist of form name (string) to a number N (a body
-  form with N distinguished arguments, like Emacs scheme-indent-function)
-  or a symbol naming a built-in rule: define, lambda, let, do, receive,
-  cond, case, clauses, guard, rules, import or call.
+  keep-brackets, indent, library-path and line-endings. indent adds or
+  overrides indentation rules: an alist of form name (string) to a number
+  N (a body form with N distinguished arguments, like Emacs
+  scheme-indent-function) or a symbol naming a built-in rule: define,
+  lambda, let, do, receive, cond, case, clauses, guard, rules, import or
+  call. line-endings is auto (the default: lines end like the first line
+  of str, with CR LF or LF), lf or crlf; line breaks inside strings are
+  never changed.
   Raises an error with the position when str cannot be read, and an
   error starting \"internal formatter error\" when the result would not
   read back to the same datums or would change when formatted again.
@@ -1106,8 +1183,11 @@ Example:
                               "<string>")))
 
     ;; -> (text . notes)
-    (define (format-with-notes str opts file)
-      (let* ((cst (source-read-string str file))
+    (define (format-with-notes str opts0 file)
+      (let* ((opts (cons (cons 'eol
+                               (choose-eol (opt opts0 'line-endings) str))
+                         opts0))
+             (cst (source-read-string str file))
              (notes (list '()))
              (sorted (if (or (opt opts 'sort-imports)
                              (opt opts 'sort-exports))
@@ -1429,6 +1509,10 @@ Formats Scheme source files in place. A PATH is a file, a directory
   --no-sort        do not sort imports and exports
   --no-sort-imports, --no-sort-exports
   --keep-brackets  keep [ ] instead of turning them into ( )
+  --line-endings auto|lf|crlf
+                   end lines like each file's first line (auto, the
+                   default) or with LF / CR LF; overrides [format]
+                   line-endings
   --exclude GLOB   skip matching files and directories (repeatable)
   --quiet          no per-file output
   --help           this text
@@ -1527,6 +1611,21 @@ Example:
                                          quiet?)
                                    (usage-error
                                     "--width needs a number above 10"))))
+                            ((string=? a "--line-endings")
+                             (if (and (pair? (cdr as))
+                                      (member (cadr as)
+                                              '("auto" "lf" "crlf")))
+                                 (loop (cddr as)
+                                       (cons
+                                        (cons 'line-endings
+                                              (string->symbol (cadr as)))
+                                        over)
+                                       paths
+                                       mode
+                                       excludes
+                                       quiet?)
+                                 (usage-error
+                                  "--line-endings needs auto, lf or crlf")))
                             ((string=? a "--exclude")
                              (if (pair? (cdr as))
                                  (loop (cddr as)
@@ -1585,6 +1684,40 @@ Example:
            (string-prefix? "internal formatter error"
                            (error-object-message e))))
 
+    ;; Writes the file, or reports what would change, for one changed
+    ;; file. A change of line terminators alone is named as such instead
+    ;; of showing up as a diff of identical-looking lines.
+    (define (report-change file old new mode quiet?)
+      (let
+          ((eol-note (and (line-endings-only? old new)
+                          (string-append "line endings only ("
+                                         (or (line-endings-name old) "none")
+                                         " -> "
+                                         (or (line-endings-name new) "none")
+                                         ")"))))
+        (case mode
+          ((check)
+           (unless quiet?
+             (write-string (string-append file "\n"))
+             (when eol-note
+               (write-string (string-append file ": note: " eol-note "\n")
+                             (current-error-port)))))
+          ((diff)
+           (if eol-note
+               (write-string (string-append file ": note: " eol-note
+                                            ", no diff shown\n")
+                             (current-error-port))
+               (write-string (source-diff old new file))))
+          (else (write-text-file file new)
+                (unless quiet?
+                  (write-string (string-append
+                                 "formatted "
+                                 file
+                                 (if eol-note
+                                     (string-append ": " eol-note)
+                                     "")
+                                 "\n")))))))
+
     (define (run-fmt paths over mode excludes quiet?)
       (let ((changed 0) (failed 0) (internal 0) (total 0))
         (define (do-text text file opts)
@@ -1636,21 +1769,8 @@ Example:
                                         (when
                                             (and new (not (string=? old new)))
                                           (set! changed (+ changed 1))
-                                          (case mode
-                                            ((check)
-                                             (unless quiet?
-                                               (write-string
-                                                (string-append file "\n"))))
-                                            ((diff)
-                                             (write-string
-                                              (source-diff old new file)))
-                                            (else
-                                             (write-text-file file new)
-                                             (unless quiet?
-                                               (write-string
-                                                (string-append "formatted "
-                                                               file
-                                                               "\n")))))))))
+                                          (report-change file old new mode
+                                                         quiet?)))))
                                   (if (or (file-exists? path)
                                           (directory-exists? path))
                                       (collect-source-files (list path)

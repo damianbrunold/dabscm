@@ -318,7 +318,9 @@ Syntax: (make-import-cache lib-dirs)
 Library: (scm source)
 Description: Returns a cache for import-set-bindings that finds the
   .sld files of non-built-in libraries in the list of directories
-  lib-dirs (the module search path is searched as well).
+  lib-dirs (the module search path is searched as well). The libraries'
+  exports are computed once per cache; the .sld files read are kept
+  across caches until they change.
 Example:
   (make-import-cache '("src"))
 ```

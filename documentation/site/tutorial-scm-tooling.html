@@ -171,6 +171,7 @@ scm fmt --diff app.scm      # show what would change</code></pre>
 ;; prints: (define (f x) (if x 1 2))</code></pre>
 <ul>
 <li>Comments stay where they were; strings and docstrings are copied verbatim.</li>
+<li>Line endings stay as they are: a file whose lines end with CR LF (a Windows checkout) keeps them. <code>--line-endings lf</code> or <code>crlf</code>, or <code>line-endings</code> in <code>scm-tools.toml</code>, converts instead.</li>
 <li>A form that fits on one line goes on one line; <code>--keep-breaks</code> keeps the line breaks of the source and only redoes the indentation.</li>
 <li>Imports are sorted <code>(scheme …)</code>, <code>(srfi …)</code>, <code>(scm …)</code>, then the rest, unless reordering could change which binding a name gets.</li>
 <li>Every result is checked: it must read back to the same code, and formatting it again must change nothing. Otherwise the file is left alone.</li>

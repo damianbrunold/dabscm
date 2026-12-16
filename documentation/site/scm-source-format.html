@@ -55,6 +55,7 @@
 <li>comments stay where they are: end-of-line comments at the end of their line, others on lines of their own at the code's indentation; one blank line is kept wherever the source had one or more;</li>
 <li>strings, here-strings, block comments and atoms are copied verbatim and never split, so docstrings keep their layout; <code>[ ]</code> become <code>( )</code>.</li>
 </ul>
+<p>Line endings are kept: by default (<code>line-endings = "auto"</code>) every line ends like the first line of the file, with CR LF or LF, so a file checked out with CRLF on Windows is not rewritten just for its line terminators. <code>"lf"</code> and <code>"crlf"</code> convert instead. Line breaks inside strings and here-strings are part of their value and are never changed; block comments follow the chosen terminator. When a file would change only in its line terminators, <code>scm fmt</code> says so (<code>line endings only (CRLF -&gt; LF)</code>) instead of printing a diff of identical-looking lines.</p>
 <p>With <code>keep-breaks</code> (<code>scm fmt --keep-breaks</code>) the line breaks of the source are kept and only the indentation is redone; lines still too long are broken.</p>
 <p>Imports are grouped as <code>(scheme ...)</code>, <code>(srfi ...)</code> (numerically), <code>(scm ...)</code>, then everything else, each group sorted by library name; exports are sorted alphabetically. Comments in such a list split it into groups sorted separately. Because the last import of a name wins, the imports are only reordered when every name imported more than once denotes the same binding everywhere; otherwise the list is left as it is and a note says why (for example <code>string-hash comes from both (srfi 13) and (srfi 69)</code>).</p>
 <p>Every result is checked before it is used: it must read back to the same datums as the input and formatting it again must not change it. If either check fails, the formatter raises an "internal formatter error" and the file is not written.</p>
@@ -64,7 +65,7 @@ scm fmt --check .           # CI: list files that would change, exit 1 if any
 scm fmt --diff lib.sld      # unified diff instead of writing
 scm fmt --keep-breaks app.scm
 scm fmt - &lt; in.scm &gt; out.scm   # filter (editor integration)</code></pre>
-<p>Options: <code>--width N</code>, <code>--no-sort</code>, <code>--no-sort-imports</code>, <code>--no-sort-exports</code>, <code>--keep-brackets</code>, <code>--exclude GLOB</code>, <code>--quiet</code>. Settings come from the <code>[format]</code> table of <code>scm-tools.toml</code> (see <a href="scm-source.html">(scm source)</a>). Exit codes: 0 ok, 1 files would change (<code>--check</code>/<code>--diff</code>) or a file could not be read, 2 usage error, 3 internal formatter error.</p>
+<p>Options: <code>--width N</code>, <code>--no-sort</code>, <code>--no-sort-imports</code>, <code>--no-sort-exports</code>, <code>--keep-brackets</code>, <code>--line-endings auto|lf|crlf</code>, <code>--exclude GLOB</code>, <code>--quiet</code>. Settings come from the <code>[format]</code> table of <code>scm-tools.toml</code> (see <a href="scm-source.html">(scm source)</a>). Exit codes: 0 ok, 1 files would change (<code>--check</code>/<code>--diff</code>) or a file could not be read, 2 usage error, 3 internal formatter error.</p>
 <h2>Common uses</h2>
 <pre><code class="language-scheme">(import (scm source format))
 
@@ -110,9 +111,10 @@ Description: Returns the formatter options for the file path: the
   scm-tools.toml (see tools-config in (scm source)), overridden by the
   alist overrides. Keys: width (integer, 78), keep-breaks (#f),
   sort-imports (#t), sort-exports (#t), keep-brackets (#f), indent (an
-  alist of form name string to indent rule, see format-source-string)
-  and library-path (directories searched for the .sld files of imported
-  project libraries, relative paths taken from the config's directory).
+  alist of form name string to indent rule, see format-source-string),
+  library-path (directories searched for the .sld files of imported
+  project libraries, relative paths taken from the config's directory)
+  and line-endings (auto, lf or crlf; auto keeps the file's own).
 Example:
   (cdr (assq 'width (format-options "src/a.sld" '((width . 100)))))
     =&gt; 100</pre>
@@ -124,11 +126,14 @@ Library: (scm source format)
 Description: Formats the Scheme source text str and returns the new text.
   options is an alist (see format-options; missing keys take the
   defaults): width, keep-breaks, sort-imports, sort-exports,
-  keep-brackets, indent and library-path. indent adds or overrides
-  indentation rules: an alist of form name (string) to a number N (a body
-  form with N distinguished arguments, like Emacs scheme-indent-function)
-  or a symbol naming a built-in rule: define, lambda, let, do, receive,
-  cond, case, clauses, guard, rules, import or call.
+  keep-brackets, indent, library-path and line-endings. indent adds or
+  overrides indentation rules: an alist of form name (string) to a number
+  N (a body form with N distinguished arguments, like Emacs
+  scheme-indent-function) or a symbol naming a built-in rule: define,
+  lambda, let, do, receive, cond, case, clauses, guard, rules, import or
+  call. line-endings is auto (the default: lines end like the first line
+  of str, with CR LF or LF), lf or crlf; line breaks inside strings are
+  never changed.
   Raises an error with the position when str cannot be read, and an
   error starting "internal formatter error" when the result would not
   read back to the same datums or would change when formatted again.
