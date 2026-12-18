@@ -442,6 +442,90 @@
       (lambda (z)
         (test-equal #f (member "docProps/core.xml" (zip-entry-names z)))))))
 
+;; ── tables ──────────────────────────────────────────────────────────────
+
+(define (table-doc)
+  (let* ((doc (make-document))
+         (_ (paragraph-add-run! (document-add-paragraph! doc) "before"))
+         (t (document-add-table! doc 3 2)))
+    (table-set-header-rows! t 1)
+    (paragraph-add-run! (table-cell t 0 0) "Name")
+    (paragraph-add-run! (table-cell t 0 1) "Wert")
+    (paragraph-add-run! (table-cell t 1 0) "Anna")
+    (let ((rs (make-run-style)))
+      (rs 'set-bold #t)
+      (paragraph-add-styled-run! (table-cell t 1 1) "fett" rs))
+    (paragraph-add-run! (table-cell t 2 0) "Bruno")
+    (paragraph-add-run! (table-cell t 2 1) "zwei")
+    (paragraph-add-break! (table-cell t 2 1))
+    (paragraph-add-run! (table-cell t 2 1) "Zeilen")
+    (paragraph-add-run! (document-add-paragraph! doc) "after")
+    (values doc t)))
+
+(define (count-substr s sub)
+  (let loop ((i 0) (n 0))
+    (let ((j (string-contains s sub i)))
+      (if j (loop (+ j (string-length sub)) (+ n 1)) n))))
+
+(define (filter-text pred ps)
+  (let loop ((ps ps) (acc '()))
+    (cond ((null? ps) (reverse acc))
+          ((and (pred (car ps)) (not (string=? (paragraph-text (car ps)) "")))
+           (loop (cdr ps) (cons (paragraph-text (car ps)) acc)))
+          (else (loop (cdr ps) acc)))))
+
+(define (document-xml-of doc)
+  (let ((path (join-path (special-folder-temp) "test-scm-word-table.docx")))
+    (document-save doc path)
+    (call-with-input-zip path
+      (lambda (z)
+        (utf8->string (zip-read-entry-bytevector z "word/document.xml"))))))
+
+(test-group "table: structure"
+  (call-with-values table-doc
+    (lambda (doc t)
+      (let ((xml (document-xml-of doc)))
+        (test-assert "w:tbl" (string-contains xml "<w:tbl>"))
+        (test-equal "rows" 3 (count-substr xml "<w:tr>"))
+        (test-equal "cells" 6 (count-substr xml "<w:tc>"))
+        (test-equal "one header row" 1 (count-substr xml "<w:tblHeader/>"))
+        (test-equal "header shaded" 2 (count-substr xml "w:fill=\"E7E6E6\""))
+        (test-equal "equal columns" 2 (count-substr xml "<w:gridCol w:w=\"4513\"/>"))
+        (test-assert "bold run in a cell" (string-contains xml "<w:b/>"))
+        (test-assert "break in a cell" (string-contains xml "<w:br/>"))
+        (test-assert "table between the paragraphs"
+                     (< (string-contains xml "before")
+                        (string-contains xml "<w:tbl>")
+                        (string-contains xml "after")))))))
+
+(test-group "table: column widths"
+  (let* ((doc (make-document))
+         (t (document-add-table! doc 1 2)))
+    (table-set-column-widths! t '(100 250.5))
+    (let ((xml (document-xml-of doc)))
+      (test-assert "grid 100pt" (string-contains xml "<w:gridCol w:w=\"2000\"/>"))
+      (test-assert "grid 250.5pt" (string-contains xml "<w:gridCol w:w=\"5010\"/>"))
+      (test-assert "fixed width" (string-contains xml "<w:tblW w:w=\"7010\" w:type=\"dxa\"/>")))))
+
+(test-group "table: read back"
+  (call-with-values table-doc
+    (lambda (doc t)
+      (let* ((rd (read-document-from-bytevector (document-save-to-bytevector doc)))
+             (ps (document-paragraphs rd))
+             (in (filter-text (lambda (p) (paragraph-in-table? p)) ps))
+             (out (filter-text (lambda (p) (not (paragraph-in-table? p))) ps)))
+        (test-equal "cell texts" '("Name" "Wert" "Anna" "fett" "Bruno" "zwei\nZeilen")
+                    in)
+        (test-equal "body paragraphs" '("before" "after") out)))))
+
+(test-group "table: errors"
+  (let ((doc (make-document)))
+    (test-error "zero rows" (document-add-table! doc 0 2))
+    (let ((t (document-add-table! doc 2 2)))
+      (test-error "cell out of range" (table-cell t 2 0))
+      (test-error "widths count" (table-set-column-widths! t '(10)))
+      (test-error "header rows" (table-set-header-rows! t 3)))))
+
 (test-end "word")
 
 ;; updateFields (Word's "fields may refer to other files" prompt) only when a

@@ -211,7 +211,7 @@
 (map file-exists? (list (at "letter-ada.docx") (at "letter-alan.docx"))) ;; =&gt; (#t #t)</code></pre>
 <p><code>document-save-to-bytevector</code> gives the file as bytes, to attach it to an e-mail or send it as a download.</p>
 <h2 id="document-properties">Document properties</h2>
-<p><a class="xref" href="scm-ooxml-word.html#e13"><code>document-set-properties!</code></a> (and <a class="xref" href="scm-ooxml-excel.html#e22"><code>workbook-set-properties!</code></a> for Excel) sets what Word and Excel show under File › Info, and what search tools and document management index: title, subject, creator, keywords, description, category, and custom properties of your own, such as a classification:</p>
+<p><a class="xref" href="scm-ooxml-word.html#e14"><code>document-set-properties!</code></a> (and <a class="xref" href="scm-ooxml-excel.html#e22"><code>workbook-set-properties!</code></a> for Excel) sets what Word and Excel show under File › Info, and what search tools and document management index: title, subject, creator, keywords, description, category, and custom properties of your own, such as a classification:</p>
 <pre><code class="language-scheme">(import (scm zip) (scm ooxml docprops))
 (define (string-prefix-of? prefix s)
   (and (&lt;= (string-length prefix) (string-length s)) (string=? prefix (substring s 0 (string-length prefix)))))
@@ -228,7 +228,7 @@
 (filter (lambda (n) (string-prefix-of? "docProps/" n)) (zip-entry-names z))
 ;; =&gt; ("docProps/core.xml" "docProps/app.xml" "docProps/custom.xml")
 (close-input-zip z)</code></pre>
-<p><a class="xref" href="scm-ooxml-docprops.html"><code>(scm ooxml docprops)</code></a> writes these parts for both formats. A property list it does not accept (<a class="xref" href="scm-ooxml-docprops.html#e4"><code>docprops-valid?</code></a> is <code>#f</code>, for example an unknown key) is refused by <a class="xref" href="scm-ooxml-word.html#e13"><code>document-set-properties!</code></a> with an error.</p>
+<p><a class="xref" href="scm-ooxml-docprops.html"><code>(scm ooxml docprops)</code></a> writes these parts for both formats. A property list it does not accept (<a class="xref" href="scm-ooxml-docprops.html#e4"><code>docprops-valid?</code></a> is <code>#f</code>, for example an unknown key) is refused by <a class="xref" href="scm-ooxml-word.html#e14"><code>document-set-properties!</code></a> with an error.</p>
 <h2 id="reading">Reading</h2>
 <p><a class="xref" href="scm-ooxml-word-reader.html"><code>(scm ooxml word-reader)</code></a> gives the text and the structure of a document, for indexing, checking or converting:</p>
 <pre><code class="language-scheme">(define d (read-document (at "offer.docx")))

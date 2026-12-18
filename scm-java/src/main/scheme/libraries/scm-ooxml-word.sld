@@ -5,6 +5,7 @@
           document-add-named-style!
           document-add-page-break!
           document-add-paragraph!
+          document-add-table!
           document-add-table-of-contents!
           document-define-style!
           document-save
@@ -28,6 +29,9 @@
           paragraph-set-spacing!
           paragraph-set-style!
           paragraph-set-tab-stops!
+          table-cell
+          table-set-column-widths!
+          table-set-header-rows!
           register-color!
           resolve-color)
   (import (scheme base)
@@ -336,6 +340,141 @@ Example:
     (paragraph-add-run! p \"Page \")
     (paragraph-add-page-number! p))"
       (para-append-run! para (vector 'page-number)))
+
+    ;; ── Tables ──────────────────────────────────────────────────────────────
+    ;; (vector 'table rows cols cells column-widths header-rows)
+    ;;                1    2    3     4             5
+    ;; cells: a vector of rows*cols paragraphs (row-major), each a normal
+    ;; paragraph object, so runs, breaks, alignment etc. work as usual.
+
+    (define (document-add-table! doc rows cols)
+      "Syntax: (document-add-table! doc rows cols)
+Library: (scm ooxml word)
+Description: Adds a table with rows x cols cells to the document and returns
+it. The table spans the text width, with thin borders on every cell. Each
+cell holds one paragraph: get it with table-cell and fill it like any
+paragraph (paragraph-add-styled-run!, paragraph-add-break!,
+paragraph-set-alignment!, ...). Column widths are equal unless set with
+table-set-column-widths!; header rows (table-set-header-rows!) are shaded
+and repeat on every page.
+Example:
+  (let ((t (document-add-table! doc 2 2)))
+    (table-set-header-rows! t 1)
+    (paragraph-add-run! (table-cell t 0 0) \"Name\")
+    (paragraph-add-run! (table-cell t 1 0) \"Anna\"))"
+      (unless (and (exact-integer? rows) (> rows 0)
+                   (exact-integer? cols) (> cols 0))
+        (error "document-add-table!: rows and cols must be positive integers"
+               rows cols))
+      (let* ((n (* rows cols))
+             (cells (make-vector n #f)))
+        (let loop ((i 0))
+          (when (< i n)
+            (vector-set! cells i (make-para doc #f))
+            (loop (+ i 1))))
+        (let ((tbl (vector 'table rows cols cells #f 0)))
+          (doc-set-paragraphs! doc (append (doc-paragraphs doc) (list tbl)))
+          tbl)))
+
+    (define (table-cell tbl row col)
+      "Syntax: (table-cell table row col)
+Library: (scm ooxml word)
+Description: The paragraph of the cell at row, col (0-based) of a table
+from document-add-table!.
+Example:
+  (paragraph-add-run! (table-cell t 0 1) \"Wert\")"
+      (let ((rows (vector-ref tbl 1))
+            (cols (vector-ref tbl 2)))
+        (unless (and (exact-integer? row) (< -1 row rows)
+                     (exact-integer? col) (< -1 col cols))
+          (error "table-cell: no such cell" row col))
+        (vector-ref (vector-ref tbl 3) (+ (* row cols) col))))
+
+    (define (table-set-column-widths! tbl widths)
+      "Syntax: (table-set-column-widths! table widths)
+Library: (scm ooxml word)
+Description: Sets the column widths of a table in points, one number per
+column. Without it the columns share the text width equally.
+Example:
+  (table-set-column-widths! t '(120 330))"
+      (unless (and (list? widths)
+                   (= (length widths) (vector-ref tbl 2))
+                   (every-positive-number? widths))
+        (error "table-set-column-widths!: one positive width per column"
+               widths))
+      (vector-set! tbl 4 widths))
+
+    (define (every-positive-number? xs)
+      (or (null? xs)
+          (and (real? (car xs)) (> (car xs) 0)
+               (every-positive-number? (cdr xs)))))
+
+    (define (table-set-header-rows! tbl n)
+      "Syntax: (table-set-header-rows! table n)
+Library: (scm ooxml word)
+Description: Marks the first n rows as header rows: they are shaded and
+repeat at the top of every page the table spans.
+Example:
+  (table-set-header-rows! t 1)"
+      (unless (and (exact-integer? n) (<= 0 n (vector-ref tbl 1)))
+        (error "table-set-header-rows!: 0 <= n <= rows" n))
+      (vector-set! tbl 5 n))
+
+    ;; A4 text width with the default margins, in twips
+    (define table-text-width 9026)
+
+    (define (render-table port tbl)
+      (let* ((rows (vector-ref tbl 1))
+             (cols (vector-ref tbl 2))
+             (cells (vector-ref tbl 3))
+             (widths (let ((w (vector-ref tbl 4)))
+                       (if w
+                           (map (lambda (pt) (exact (round (* pt 20)))) w)
+                           (let ((each (quotient table-text-width cols)))
+                             (let loop ((i 0) (acc '()))
+                               (if (= i cols) acc
+                                   (loop (+ i 1) (cons each acc))))))))
+             (header-rows (vector-ref tbl 5))
+             (border (lambda (side)
+                       (format port
+                               "<w:~a w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"808080\"/>"
+                               side))))
+        (display "<w:tbl><w:tblPr>" port)
+        (if (vector-ref tbl 4)
+            (format port "<w:tblW w:w=\"~a\" w:type=\"dxa\"/>"
+                    (apply + widths))
+            (display "<w:tblW w:w=\"5000\" w:type=\"pct\"/>" port))
+        (display "<w:tblBorders>" port)
+        (for-each border '("top" "left" "bottom" "right" "insideH" "insideV"))
+        (display "</w:tblBorders>" port)
+        (display "<w:tblLayout w:type=\"fixed\"/>" port)
+        (display "<w:tblCellMar><w:left w:w=\"80\" w:type=\"dxa\"/><w:right w:w=\"80\" w:type=\"dxa\"/></w:tblCellMar>" port)
+        (display "</w:tblPr><w:tblGrid>" port)
+        (for-each (lambda (w) (format port "<w:gridCol w:w=\"~a\"/>" w))
+                  widths)
+        (display "</w:tblGrid>" port)
+        (let row-loop ((r 0))
+          (when (< r rows)
+            (display "<w:tr>" port)
+            (when (< r header-rows)
+              (display "<w:trPr><w:tblHeader/></w:trPr>" port))
+            (let col-loop ((c 0) (ws widths))
+              (when (< c cols)
+                (let ((para (vector-ref cells (+ (* r cols) c))))
+                  (format port "<w:tc><w:tcPr><w:tcW w:w=\"~a\" w:type=\"dxa\"/>"
+                          (car ws))
+                  (when (< r header-rows)
+                    (display "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"E7E6E6\"/>"
+                             port))
+                  (display "</w:tcPr><w:p>" port)
+                  (render-ppr port para)
+                  (for-each (lambda (run) (render-run port run))
+                            (para-runs para))
+                  (display "</w:p></w:tc>" port))
+                (col-loop (+ c 1) (cdr ws))))
+            (display "</w:tr>" port)
+            (row-loop (+ r 1))))
+        (display "</w:tbl>" port)))
 
     ;; ── Table of contents and index ─────────────────────────────────────────
 
@@ -881,6 +1020,7 @@ Example:
                                (for-each (lambda (run) (render-run port run))
                                          (para-runs elem))
                                (display "</w:p>" port))
+                              ((eq? tag 'table) (render-table port elem))
                               ((eq? tag 'toc) (render-toc-field port elem))
                               ((eq? tag 'index)
                                (render-index-field port elem)))))

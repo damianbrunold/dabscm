@@ -26,3 +26,16 @@ the flags `bold`, `italic`, `underline`. Headings come from
 
 Document properties (title, category, keywords, custom properties such as a
 classification) go into `docProps/` via `document-set-properties!`.
+
+Tables: `document-add-table!` adds a table with a given number of rows and
+columns; `table-cell` returns the paragraph of a cell, which takes runs, breaks
+and alignment like any paragraph. Columns share the text width unless
+`table-set-column-widths!` sets them (in points); `table-set-header-rows!`
+shades the first rows and repeats them on every page.
+
+```scheme
+(define t (document-add-table! doc 2 2))
+(table-set-header-rows! t 1)
+(paragraph-add-run! (table-cell t 0 0) "Name" bold)
+(paragraph-add-run! (table-cell t 1 0) "Anna")
+```

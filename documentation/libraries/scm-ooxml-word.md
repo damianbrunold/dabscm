@@ -31,6 +31,19 @@ the flags `bold`, `italic`, `underline`. Headings come from
 Document properties (title, category, keywords, custom properties such as a
 classification) go into `docProps/` via `document-set-properties!`.
 
+Tables: `document-add-table!` adds a table with a given number of rows and
+columns; `table-cell` returns the paragraph of a cell, which takes runs, breaks
+and alignment like any paragraph. Columns share the text width unless
+`table-set-column-widths!` sets them (in points); `table-set-header-rows!`
+shades the first rows and repeats them on every page.
+
+```scheme
+(define t (document-add-table! doc 2 2))
+(table-set-header-rows! t 1)
+(paragraph-add-run! (table-cell t 0 0) "Name" bold)
+(paragraph-add-run! (table-cell t 1 0) "Anna")
+```
+
 
 ## Exports
 
@@ -98,6 +111,25 @@ Example:
   (let* ((doc (make-document))
          (p (document-add-paragraph! doc "Heading1")))
     (paragraph-add-run! p "Title"))
+```
+
+### `document-add-table!`
+
+```
+Syntax: (document-add-table! doc rows cols)
+Library: (scm ooxml word)
+Description: Adds a table with rows x cols cells to the document and returns
+it. The table spans the text width, with thin borders on every cell. Each
+cell holds one paragraph: get it with table-cell and fill it like any
+paragraph (paragraph-add-styled-run!, paragraph-add-break!,
+paragraph-set-alignment!, ...). Column widths are equal unless set with
+table-set-column-widths!; header rows (table-set-header-rows!) are shaded
+and repeat on every page.
+Example:
+  (let ((t (document-add-table! doc 2 2)))
+    (table-set-header-rows! t 1)
+    (paragraph-add-run! (table-cell t 0 0) "Name")
+    (paragraph-add-run! (table-cell t 1 0) "Anna"))
 ```
 
 ### `document-add-table-of-contents!`
@@ -408,5 +440,38 @@ a string (returned as-is) or a named symbol (black, white, red, etc.).
 Example:
   (resolve-color 'red)       => "FFFF0000"
   (resolve-color "FFAABBCC") => "FFAABBCC"
+```
+
+### `table-cell`
+
+```
+Syntax: (table-cell table row col)
+Library: (scm ooxml word)
+Description: The paragraph of the cell at row, col (0-based) of a table
+from document-add-table!.
+Example:
+  (paragraph-add-run! (table-cell t 0 1) "Wert")
+```
+
+### `table-set-column-widths!`
+
+```
+Syntax: (table-set-column-widths! table widths)
+Library: (scm ooxml word)
+Description: Sets the column widths of a table in points, one number per
+column. Without it the columns share the text width equally.
+Example:
+  (table-set-column-widths! t '(120 330))
+```
+
+### `table-set-header-rows!`
+
+```
+Syntax: (table-set-header-rows! table n)
+Library: (scm ooxml word)
+Description: Marks the first n rows as header rows: they are shaded and
+repeat at the top of every page the table spans.
+Example:
+  (table-set-header-rows! t 1)
 ```
 
