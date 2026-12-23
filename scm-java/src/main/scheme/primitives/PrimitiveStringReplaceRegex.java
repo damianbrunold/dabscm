@@ -69,15 +69,17 @@ public class PrimitiveStringReplaceRegex extends Primitive {
         var s = new String(Value.asString(arguments[0]));
         var pattern = get(name(), new String(Value.asString(arguments[1])));
         var replace = new String(Value.asString(arguments[2]));
-        var matcher = pattern.matcher(s);
-        var result = new StringBuilder();
-        var last = 0;
-        while (matcher.find()) {
-            result.append(s, last, matcher.start());
-            result.append(expand(replace, matcher));
-            last = matcher.end();
-        }
-        result.append(s.substring(last));
-        return result.toString().toCharArray();
+        return RegexPatterns.run(() -> {
+            var matcher = pattern.matcher(s);
+            var result = new StringBuilder();
+            var last = 0;
+            while (matcher.find()) {
+                result.append(s, last, matcher.start());
+                result.append(expand(replace, matcher));
+                last = matcher.end();
+            }
+            result.append(s.substring(last));
+            return result.toString().toCharArray();
+        });
     }
 }

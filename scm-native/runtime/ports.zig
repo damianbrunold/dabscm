@@ -67,9 +67,9 @@ pub const Port = struct {
     /// flushed (64 KB at a time), as Java's DeflaterOutputStream
     zout: ?*@import("compress.zig").EntryDeflater = null,
     offset: ?u64 = null,
-    /// the first write to the file that failed (a full disk): text is lost,
-    /// so every later operation that writes, and close, reports it (see
-    /// prims_io.zig, checkWritten). Not for pipes, which set failed
+    /// a write to the file that failed (a full disk), until the operation
+    /// that caused it has reported it (prims_io.zig, checkWritten). Not for
+    /// pipes, which set failed
     write_error: ?anyerror = null,
     /// UTF-16 output: the byte order mark is written
     started: bool = false,

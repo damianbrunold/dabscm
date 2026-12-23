@@ -22,7 +22,9 @@
 //! terminators.
 //!
 //! The pattern is parsed into a tree and compiled to a program for a
-//! backtracking matcher over code points.
+//! backtracking matcher over code points. The choices left to try are on a
+//! stack of its own on the heap (Matcher.stack), so the length of the text
+//! does not matter for the program's stack.
 const std = @import("std");
 const chars = @import("chars.zig");
 
@@ -442,8 +444,14 @@ const Inst = union(enum) {
     any: bool,
     class: *const Class,
     split: struct { x: usize, y: usize }, // try x first
+    /// a repeated single character: the next instruction (char, any or
+    /// class) from min to max times; the program goes on after that
+    star: struct { min: usize, max: usize, lazy: bool },
     jmp: usize,
-    save: usize,
+    /// a group begins; its positions change when it ends, so a reference to
+    /// it from inside sees the last complete match, as in java.util.regex
+    open: usize,
+    close: usize,
     assertion: Assertion,
     backref: struct { n: usize, icase: bool },
     look: struct { start: usize, ahead: bool, negated: bool },
@@ -462,6 +470,9 @@ pub const Regex = struct {
     ngroups: usize, // capture groups, without the whole match
     nloops: usize, // loop registers
     anchored: bool, // starts with ^ (not multi-line) or \A
+    /// the star the pattern starts with, when a failed attempt says that
+    /// the starts within the characters it took fail too (see leadingStar)
+    lead: ?usize,
 };
 
 const Gen = struct {
@@ -496,7 +507,10 @@ const Gen = struct {
                 }
                 for (jumps.items) |j| g.prog.items[j] = .{ .jmp = g.here() };
             },
-            .repeat => |r| {
+            .repeat => |r| if (isSingle(r.node)) {
+                _ = try g.emit(.{ .star = .{ .min = r.min, .max = r.max orelse unlimited, .lazy = r.lazy } });
+                try g.gen(r.node);
+            } else {
                 for (0..r.min) |_| try g.gen(r.node);
                 if (r.max) |mx| {
                     // optional copies: each one may be skipped
@@ -530,9 +544,9 @@ const Gen = struct {
                 }
             },
             .group => |grp| {
-                if (grp.n > 0) _ = try g.emit(.{ .save = 2 * grp.n });
+                if (grp.n > 0) _ = try g.emit(.{ .open = grp.n });
                 try g.gen(grp.node);
-                if (grp.n > 0) _ = try g.emit(.{ .save = 2 * grp.n + 1 });
+                if (grp.n > 0) _ = try g.emit(.{ .close = grp.n });
             },
             .assertion => |a| _ = try g.emit(.{ .assertion = a }),
             .backref => |b| _ = try g.emit(.{ .backref = .{ .n = b.n, .icase = b.icase } }),
@@ -547,6 +561,32 @@ const Gen = struct {
         }
     }
 };
+
+const unlimited = std.math.maxInt(usize);
+
+/// Whether n compiles to one instruction that takes one character
+fn isSingle(n: *const Node) bool {
+    return switch (n.*) {
+        .char, .any, .class => true,
+        .seq => |items| items.len == 1 and isSingle(items[0]),
+        .group => |grp| grp.n == 0 and isSingle(grp.node),
+        else => false,
+    };
+}
+
+/// X*Y or X+Y that fails at i, X* reaching to e, has failed with Y at every
+/// position up to e; so it fails at the starts up to e as well, where X*
+/// reaches to e again. Without this, [^=]*= takes quadratic time in a text
+/// without =. Not with backreferences, as Y then depends on the start.
+fn leadingStar(prog: []const Inst) ?usize {
+    for (prog) |i| if (i == .backref) return null;
+    var pc: usize = 0;
+    while (prog[pc] == .open) pc += 1;
+    return switch (prog[pc]) {
+        .star => |st| if (st.min <= 1 and st.max == unlimited) pc else null,
+        else => null,
+    };
+}
 
 pub fn compile(pattern: []const u21) Error!Regex {
     syntax_error = null;
@@ -574,7 +614,7 @@ pub fn compile(pattern: []const u21) Error!Regex {
     }
     const first = g.prog.items[0];
     const anchored = first == .assertion and (first.assertion == .bol or first.assertion == .begin);
-    return .{ .prog = g.prog.items, .ngroups = p.ngroups, .nloops = g.nloops, .anchored = anchored };
+    return .{ .prog = g.prog.items, .ngroups = p.ngroups, .nloops = g.nloops, .anchored = anchored, .lead = leadingStar(g.prog.items) };
 }
 
 fn canBeEmpty(n: *const Node) bool {
@@ -647,64 +687,208 @@ fn inClass(cl: *const Class, ch: u21) bool {
     return hit != cl.negated;
 }
 
+/// An entry of the backtrack stack: a choice left to try, or the value a
+/// register had, to put back when an earlier choice is taken up
+const Entry = struct {
+    kind: enum(u32) {
+        choice, // go on at pc a, position b
+        greedy, // a star's end: go on at pc a, positions c down to b
+        lazy, // a lazy star at pc a: at position b, not beyond c
+        capture, // caps[a] was b
+        register, // registers[a] was b
+    },
+    a: u32,
+    b: u32,
+    c: u32 = 0,
+};
+
+const none = std.math.maxInt(u32); // a capture without a position
+
 const Matcher = struct {
     re: *const Regex,
     s: []const u21,
     caps: []?usize,
-    loops: []usize,
+    /// positions: of the loops (nloops), then where each group began
+    registers: []usize,
+    stack: std.ArrayList(Entry) = .empty,
     /// for lookbehind: the subprogram's match must end here
     end_at: ?usize = null,
     end_pos: usize = 0,
 
+    fn push(m: *Matcher, e: Entry) void {
+        m.stack.append(pa, e) catch @import("rt.zig").oom();
+    }
+
+    /// Remember a register's value before it changes; not needed when no
+    /// choice was made since it was last remembered (a look at the last few
+    /// entries, so that (a)* does not grow the stack)
+    fn remember(m: *Matcher, base: usize, e: Entry) void {
+        var i = m.stack.items.len;
+        const stop = @max(base, i -| 8);
+        while (i > stop) {
+            i -= 1;
+            const x = m.stack.items[i];
+            if (x.kind != .capture and x.kind != .register) break;
+            if (x.kind == e.kind and x.a == e.a) return;
+        }
+        m.push(e);
+    }
+
+    fn setRegister(m: *Matcher, base: usize, k: usize, pos: usize) void {
+        m.remember(base, .{ .kind = .register, .a = @intCast(k), .b = @intCast(m.registers[k]) });
+        m.registers[k] = pos;
+    }
+
+    fn setCapture(m: *Matcher, base: usize, k: usize, pos: usize) void {
+        m.remember(base, .{ .kind = .capture, .a = @intCast(k), .b = if (m.caps[k]) |c| @intCast(c) else none });
+        m.caps[k] = pos;
+    }
+
+    /// One character against a char, any or class instruction
+    fn single(inst: Inst, x: u21) bool {
+        return switch (inst) {
+            .char => |c| x == c.ch or (c.icase and (chars.foldcase(x) == chars.foldcase(c.ch) or chars.upcase(x) == chars.upcase(c.ch))),
+            .any => |all| all or !isLineTerminator(x),
+            .class => |cl| inClass(cl, x),
+            else => unreachable,
+        };
+    }
+
+    fn holds(m: *const Matcher, a: Assertion, pos: usize) bool {
+        return switch (a) {
+            .bol, .begin => pos == 0,
+            .eol, .end_or_final_newline => pos == m.s.len or (pos + 1 == m.s.len and isLineTerminator(m.s[pos])) or
+                (pos + 2 == m.s.len and m.s[pos] == '\r' and m.s[pos + 1] == '\n'),
+            .bol_multi => pos == 0 or (isLineTerminator(m.s[pos - 1]) and !(m.s[pos - 1] == '\r' and pos < m.s.len and m.s[pos] == '\n') and pos < m.s.len),
+            .eol_multi => pos == m.s.len or (isLineTerminator(m.s[pos]) and !(m.s[pos] == '\n' and pos > 0 and m.s[pos - 1] == '\r')),
+            .end_input => pos == m.s.len,
+            .word, .not_word => blk: {
+                const before = pos > 0 and isWord(m.s[pos - 1]);
+                const after = pos < m.s.len and isWord(m.s[pos]);
+                break :blk (before != after) == (a == .word);
+            },
+        };
+    }
+
+    /// Whether going on at pc, pos can succeed, as far as the next character
+    /// tells: a choice that fails at once is not worth remembering
+    fn possible(m: *const Matcher, pc0: usize, pos: usize) bool {
+        var pc = pc0;
+        while (true) {
+            switch (m.re.prog[pc]) {
+                .char, .any, .class => return pos < m.s.len and single(m.re.prog[pc], m.s[pos]),
+                .star => |st| return st.min == 0 or (pos < m.s.len and single(m.re.prog[pc + 1], m.s[pos])),
+                .open, .close, .loop_enter => pc += 1,
+                .jmp => |j| pc = j,
+                .assertion => |a| {
+                    if (!m.holds(a, pos)) return false;
+                    pc += 1;
+                },
+                else => return true,
+            }
+        }
+    }
+
+    /// Run the program from pc0 at pos0. The choices of a run are its own:
+    /// when it has matched, nothing goes back into it.
     fn run(m: *Matcher, pc0: usize, pos0: usize) bool {
+        const base = m.stack.items.len;
+        var pc = pc0;
+        var pos = pos0;
+        while (true) {
+            if (m.attempt(base, pc, pos)) {
+                m.stack.shrinkRetainingCapacity(base);
+                return true;
+            }
+            if (!m.backtrack(base, &pc, &pos)) return false;
+        }
+    }
+
+    /// Take up the last choice left; false if there is none
+    fn backtrack(m: *Matcher, base: usize, pc: *usize, pos: *usize) bool {
+        while (m.stack.items.len > base) {
+            const e = m.stack.pop().?;
+            switch (e.kind) {
+                .capture => m.caps[e.a] = if (e.b == none) null else e.b,
+                .register => m.registers[e.a] = e.b,
+                .choice => {
+                    pc.* = e.a;
+                    pos.* = e.b;
+                    return true;
+                },
+                .greedy => {
+                    var p: usize = e.c;
+                    while (p > e.b and !m.possible(e.a, p)) p -= 1;
+                    if (p > e.b) m.push(.{ .kind = .greedy, .a = e.a, .b = e.b, .c = @intCast(p - 1) });
+                    pc.* = e.a;
+                    pos.* = p;
+                    return true;
+                },
+                .lazy => {
+                    const one = m.re.prog[e.a + 1];
+                    var p: usize = e.b;
+                    while (p < e.c and single(one, m.s[p])) {
+                        p += 1;
+                        if (!m.possible(e.a + 2, p)) continue;
+                        if (p < e.c) m.push(.{ .kind = .lazy, .a = e.a, .b = @intCast(p), .c = e.c });
+                        pc.* = e.a + 2;
+                        pos.* = p;
+                        return true;
+                    }
+                },
+            }
+        }
+        return false;
+    }
+
+    /// Go on at pc0, pos0 until the program matches or fails
+    fn attempt(m: *Matcher, base: usize, pc0: usize, pos0: usize) bool {
         var pc = pc0;
         var pos = pos0;
         while (true) {
             switch (m.re.prog[pc]) {
-                .char => |c| {
-                    if (pos >= m.s.len) return false;
-                    const x = m.s[pos];
-                    if (x != c.ch and !(c.icase and (chars.foldcase(x) == chars.foldcase(c.ch) or chars.upcase(x) == chars.upcase(c.ch)))) return false;
-                    pos += 1;
-                    pc += 1;
-                },
-                .any => |all| {
-                    if (pos >= m.s.len or (!all and isLineTerminator(m.s[pos]))) return false;
-                    pos += 1;
-                    pc += 1;
-                },
-                .class => |cl| {
-                    if (pos >= m.s.len or !inClass(cl, m.s[pos])) return false;
+                .char, .any, .class => {
+                    if (pos >= m.s.len or !single(m.re.prog[pc], m.s[pos])) return false;
                     pos += 1;
                     pc += 1;
                 },
                 .split => |sp| {
-                    if (m.run(sp.x, pos)) return true;
-                    pc = sp.y;
+                    if (!m.possible(sp.x, pos)) {
+                        pc = sp.y;
+                    } else {
+                        if (m.possible(sp.y, pos)) m.push(.{ .kind = .choice, .a = @intCast(sp.y), .b = @intCast(pos) });
+                        pc = sp.x;
+                    }
+                },
+                .star => |st| {
+                    const one = m.re.prog[pc + 1];
+                    const limit = @min(m.s.len, pos +| st.max);
+                    const least = pos +| st.min;
+                    if (least > limit) return false;
+                    var p = pos;
+                    if (st.lazy) {
+                        while (p < least) : (p += 1) if (!single(one, m.s[p])) return false;
+                        if (p < limit) m.push(.{ .kind = .lazy, .a = @intCast(pc), .b = @intCast(p), .c = @intCast(limit) });
+                    } else {
+                        while (p < limit and single(one, m.s[p])) p += 1;
+                        if (p < least) return false;
+                        if (p > least) m.push(.{ .kind = .greedy, .a = @intCast(pc + 2), .b = @intCast(least), .c = @intCast(p - 1) });
+                    }
+                    pos = p;
+                    pc += 2;
                 },
                 .jmp => |j| pc = j,
-                .save => |n| {
-                    const old = m.caps[n];
-                    m.caps[n] = pos;
-                    if (m.run(pc + 1, pos)) return true;
-                    m.caps[n] = old;
-                    return false;
+                .open => |n| {
+                    m.setRegister(base, m.re.nloops + n, pos);
+                    pc += 1;
+                },
+                .close => |n| {
+                    m.setCapture(base, 2 * n, m.registers[m.re.nloops + n]);
+                    m.setCapture(base, 2 * n + 1, pos);
+                    pc += 1;
                 },
                 .assertion => |a| {
-                    const ok = switch (a) {
-                        .bol, .begin => pos == 0,
-                        .eol, .end_or_final_newline => pos == m.s.len or (pos + 1 == m.s.len and isLineTerminator(m.s[pos])) or
-                            (pos + 2 == m.s.len and m.s[pos] == '\r' and m.s[pos + 1] == '\n'),
-                        .bol_multi => pos == 0 or (isLineTerminator(m.s[pos - 1]) and !(m.s[pos - 1] == '\r' and pos < m.s.len and m.s[pos] == '\n') and pos < m.s.len),
-                        .eol_multi => pos == m.s.len or (isLineTerminator(m.s[pos]) and !(m.s[pos] == '\n' and pos > 0 and m.s[pos - 1] == '\r')),
-                        .end_input => pos == m.s.len,
-                        .word, .not_word => blk: {
-                            const before = pos > 0 and isWord(m.s[pos - 1]);
-                            const after = pos < m.s.len and isWord(m.s[pos]);
-                            break :blk (before != after) == (a == .word);
-                        },
-                    };
-                    if (!ok) return false;
+                    if (!m.holds(a, pos)) return false;
                     pc += 1;
                 },
                 .backref => |b| {
@@ -754,17 +938,14 @@ const Matcher = struct {
                     pc += 1;
                 },
                 .loop_enter => |k| {
-                    const old = m.loops[k];
-                    m.loops[k] = pos;
-                    if (m.run(pc + 1, pos)) return true;
-                    m.loops[k] = old;
-                    return false;
+                    m.setRegister(base, k, pos);
+                    pc += 1;
                 },
                 .loop_progress => |lp| {
-                    pc = if (pos == m.loops[lp.reg]) lp.exit else pc + 1;
+                    pc = if (pos == m.registers[lp.reg]) lp.exit else pc + 1;
                 },
                 .match => {
-                    if (m.end_at) |e| return pos == e;
+                    if (m.end_at) |e| if (pos != e) return false;
                     m.end_pos = pos;
                     return true;
                 },
@@ -776,18 +957,26 @@ const Matcher = struct {
 /// Search s from start; on success, caps (2 * (ngroups + 1) entries) holds
 /// the positions of the whole match and of each group
 pub fn search(re: *const Regex, s: []const u21, start: usize, caps: []?usize) bool {
-    var loop_buf: [64]usize = undefined;
-    const loops = if (re.nloops <= loop_buf.len) loop_buf[0..re.nloops] else pa.alloc(usize, re.nloops) catch return false;
-    var m = Matcher{ .re = re, .s = s, .caps = caps, .loops = loops };
+    if (s.len >= none) @import("rt.zig").oom(); // positions are 32 bits wide in an Entry
+    const n = re.nloops + re.ngroups + 1;
+    var buf: [64]usize = undefined;
+    const registers = if (n <= buf.len) buf[0..n] else pa.alloc(usize, n) catch @import("rt.zig").oom();
+    defer if (n > buf.len) pa.free(registers);
+    @memset(registers, 0);
+    var m = Matcher{ .re = re, .s = s, .caps = caps, .registers = registers };
+    defer m.stack.deinit(pa);
     var i = start;
     while (i <= s.len) : (i += 1) {
         @memset(caps, null);
-        if (m.run(0, i)) {
+        if (m.possible(0, i) and m.run(0, i)) {
             caps[0] = i;
             caps[1] = m.end_pos;
             return true;
         }
         if (re.anchored) return false;
+        if (re.lead) |pc| {
+            while (i < s.len and Matcher.single(re.prog[pc + 1], s[i])) i += 1;
+        }
     }
     return false;
 }

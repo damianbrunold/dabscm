@@ -61,4 +61,30 @@
   (test-error (regex-search "abc" "a" 4))
   (test-error (regex-search "abc" "(")))
 
+(test-group "regular expressions on long texts"
+  ;; a matcher that recurses for every repetition overflows the stack
+  (define n 200000)
+  (define as (make-string n #\a))
+  (define (whole s pattern)
+    (let ((m (regex-search s pattern)))
+      (and m (equal? (vector-ref m 0) (cons 0 (string-length s))))))
+  (test-assert (whole as "(?:a|b)*"))
+  (test-assert (whole as "^(a|b)*$"))
+  (test-assert (whole as "(a)*"))
+  (test-assert (whole as "(a*)*"))
+  (test-assert (whole as "(?:aa|a)+?$"))
+  (test-assert (whole as "(?::[^=]*)?(=?.*)$"))
+  (test-assert (whole (string-append "\"" as "\"") "\"((?:[^\"\\\\]|\\\\.)*)\""))
+  (test-equal (list as "a") (string-matches as "(a|b)*"))
+  (test-equal #f (regex-search as "(?:a|b)*c$" (- n 10)))
+  (test-equal "x-" (string-replace-all-regex (string-append as "-") "(?:a|b)+" "x"))
+  (test-equal '("" "-") (string-split (string-append as "-") "(?:a|b)+"))
+  ;; no = in it: not to be tried again from every position
+  (test-equal #f (regex-search (make-string 20000 #\a) "[^=]*=")))
+
+(test-group "a reference to a group from inside it"
+  ;; it means the last complete match of the group
+  (test-equal '#((0 . 4) (1 . 3)) (regex-search "aaab" "(a\\1?)*b?"))
+  (test-equal #f (regex-search "aa" "(a\\1)")))
+
 (test-end "scm-string")

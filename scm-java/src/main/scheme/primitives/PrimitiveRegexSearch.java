@@ -35,20 +35,18 @@ public class PrimitiveRegexSearch extends Primitive {
     public Object apply(SourcePos pos, Object[] arguments) {
         checkArgs(pos, arguments, 2, 3);
         String s = new String(Value.asString(arguments[0]));
-        Pattern pattern;
-        try {
-            pattern = PrimitiveStringMatchesCache.get(new String(Value.asString(arguments[1])));
-        } catch (PatternSyntaxException e) {
-            throw new SchemeError(pos, "regex-search: invalid pattern: ~a", e.getDescription());
-        }
+        Pattern pattern = PrimitiveStringMatchesCache.get(new String(Value.asString(arguments[1])));
         int start = arguments.length > 2 ? IntegerMath.toInt(arguments[2]) : 0;
         if (start < 0 || start > s.length())
             throw new SchemeError(pos, "regex-search: start ~a out of range", (long) start);
-        Matcher m = pattern.matcher(s);
-        m.useTransparentBounds(true);
-        m.useAnchoringBounds(false);
-        m.region(start, s.length());
-        if (!m.find()) return Value.F;
+        Matcher m = RegexPatterns.run(() -> {
+            Matcher x = pattern.matcher(s);
+            x.useTransparentBounds(true);
+            x.useAnchoringBounds(false);
+            x.region(start, s.length());
+            return x.find() ? x : null;
+        });
+        if (m == null) return Value.F;
         Object[] result = new Object[m.groupCount() + 1];
         for (int i = 0; i <= m.groupCount(); i++) {
             int gs = m.start(i);

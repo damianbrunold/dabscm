@@ -56,10 +56,13 @@ fn inPort(t: *Thread, i: usize) Err!*Port {
     return p;
 }
 
-/// Raise the error of a write to p's file that failed, now or earlier, as
-/// the JVM implementation (an I/O error, not a file-error?)
-pub fn checkWritten(t: *Thread, p: *const Port, who: []const u8) Err!void {
+/// Raise the error of a write to p's file that failed, as the JVM
+/// implementation (an I/O error, not a file-error?). Once: closing the port
+/// afterwards must not raise it again, as call-with-port does that while the
+/// error is on its way to its handler
+pub fn checkWritten(t: *Thread, p: *Port, who: []const u8) Err!void {
     const e = p.write_error orelse return;
+    p.write_error = null;
     const msg = std.fmt.allocPrint(pa, "{s}: io failure: {s}", .{ who, rt.os.writeErrorText(e) }) catch rt.oom();
     return raise(t, msg, &.{});
 }

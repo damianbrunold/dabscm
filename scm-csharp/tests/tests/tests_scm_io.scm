@@ -234,6 +234,19 @@
                            (let ((p (open-output-file "/dev/full" 'deflate)))
                              (display "abc" p)
                              (close-port p)))))
+    ;; these close the port while the error is on its way: no second error
+    (test-equal "caught once, after the cleanup"
+                '(caught cleanup)
+                (let ((log '()))
+                  (guard (e (#t (set! log (cons 'caught log))))
+                    (guard (e (#t (set! log (cons 'cleanup log)) (raise e)))
+                      (call-with-port (open-binary-output-file "/dev/full")
+                        (lambda (p) (write-bytevector (make-bytevector 200000 1) p)))))
+                  log))
+    (test-assert "in call-with-output-file, text longer than the buffer"
+                 (fails? (lambda ()
+                           (call-with-output-file "/dev/full"
+                             (lambda (p) (write-string long p))))))
     (test-assert "the port is closed all the same"
                  (let ((p (open-output-file "/dev/full")))
                    (display "abc" p)

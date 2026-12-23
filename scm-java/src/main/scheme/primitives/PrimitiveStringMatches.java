@@ -38,8 +38,11 @@ public class PrimitiveStringMatches extends Primitive {
         checkArgs(pos, arguments, 2, 2);
         var s = new String(Value.asString(arguments[0]));
         var pattern = get(name(), new String(Value.asString(arguments[1])));
-        var matcher = pattern.matcher(s);
-        if (matcher.find()) {
+        var matcher = RegexPatterns.run(() -> {
+            var m = pattern.matcher(s);
+            return m.find() ? m : null;
+        });
+        if (matcher != null) {
             var groups = new Object[matcher.groupCount() + 1];
             for (var i = 0; i <= matcher.groupCount(); i++) {
                 String g = matcher.group(i);
