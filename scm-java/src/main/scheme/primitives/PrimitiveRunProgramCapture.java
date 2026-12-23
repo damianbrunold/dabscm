@@ -62,14 +62,6 @@ public class PrimitiveRunProgramCapture extends Primitive {
 
             Process proc = pb.start();
 
-            if (stdinText != null) {
-                OutputStream os = proc.getOutputStream();
-                os.write(stdinText.getBytes(StandardCharsets.UTF_8));
-                os.close();
-            } else {
-                proc.getOutputStream().close();
-            }
-
             StringBuilder stdoutBuf = new StringBuilder();
             StringBuilder stderrBuf = new StringBuilder();
 
@@ -77,6 +69,17 @@ public class PrimitiveRunProgramCapture extends Primitive {
             Thread tErr = new Thread(() -> drain(proc.getErrorStream(), stderrBuf));
             tOut.start();
             tErr.start();
+
+            if (stdinText != null) {
+                // on a thread of its own: the child may read slowly, or
+                // write output it waits on us to take
+                byte[] input = stdinText.getBytes(StandardCharsets.UTF_8);
+                Thread tIn = new Thread(() -> feed(proc.getOutputStream(), input));
+                tIn.setDaemon(true); // does not outlive the program
+                tIn.start();
+            } else {
+                proc.getOutputStream().close();
+            }
 
             int exit = proc.waitFor();
             tOut.join();
@@ -89,6 +92,13 @@ public class PrimitiveRunProgramCapture extends Primitive {
             return result;
         } catch (Exception e) {
             return Value.F;
+        }
+    }
+
+    private static void feed(OutputStream os, byte[] input) {
+        try (os) {
+            os.write(input);
+        } catch (Exception ignored) { // a child that does not read it all
         }
     }
 

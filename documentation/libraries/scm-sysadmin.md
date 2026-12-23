@@ -1207,10 +1207,12 @@ Example:
 ```
 Syntax: (readlink path)
 Library: (scm fs)
-Description: Returns the target of the symbolic link at path as a string,
-  or #f if path is not a symlink or cannot be read. Uses native readlink.
+Description: Returns the target of the symbolic link at path as a string, as
+  the link holds it (often relative to the link's directory), or #f if path is
+  not a symlink or cannot be read. The same as read-symlink; real-path gives
+  the absolute path with every link resolved.
 Example:
-  (readlink "/usr/local/bin/python") => "/usr/bin/python3"
+  (readlink "/usr/local/bin/python") => "../bin/python3"
 ```
 
 ### `rm`

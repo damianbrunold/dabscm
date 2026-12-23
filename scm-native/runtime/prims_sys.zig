@@ -915,6 +915,7 @@ fn copyBinaryPort(t: *Thread) Err!Word {
         out.write(b);
         out.flush();
         if (out.failed) break; // the reader is gone
+        try @import("prims_io.zig").checkWritten(t, out, "%copy-binary-port");
         total += @intCast(b.len);
     }
     return fix(total);
@@ -1409,10 +1410,10 @@ fn zipExtractEntry(t: *Thread) Err!Word {
                 o.too_large = true;
                 return false;
             }
-            if (!os.writeFile(o.f, bytes)) {
+            os.writeFile(o.f, bytes) catch {
                 o.failed = true;
                 return false;
-            }
+            };
             return true;
         }
     };

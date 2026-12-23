@@ -74,6 +74,12 @@
       (test-equal #t (path-exists? dangling))
       (test-equal "nonexistent-target" (read-symlink dangling)))))
 
+(test-group "readlink gives the target as the link holds it"
+  (when symlink-supported?
+    (test-equal "file.txt" (readlink link-path)))
+  (test-equal #f (readlink (join-path test-base "file.txt")))
+  (test-equal #f (readlink (join-path test-base "missing"))))
+
 (test-group "read-symlink on non-link"
   (test-equal #f (read-symlink (join-path test-base "file.txt"))))
 

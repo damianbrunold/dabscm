@@ -243,7 +243,7 @@ pub const Writer = struct {
     fn spill(w: *Writer) Error!void {
         const f = w.file orelse return;
         if (w.out.items.len == 0) return;
-        if (!os.writeFile(f, w.out.items)) return error.WriteFailed;
+        os.writeFile(f, w.out.items) catch return error.WriteFailed;
         w.written += w.out.items.len;
         w.out.clearRetainingCapacity();
     }

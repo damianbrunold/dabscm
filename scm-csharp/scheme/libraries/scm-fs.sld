@@ -287,17 +287,13 @@ Example:
     (define (readlink path)
       "Syntax: (readlink path)
 Library: (scm fs)
-Description: Returns the target of the symbolic link at path as a string,
-  or #f if path is not a symlink or cannot be read. Uses native readlink.
+Description: Returns the target of the symbolic link at path as a string, as
+  the link holds it (often relative to the link's directory), or #f if path is
+  not a symlink or cannot be read. The same as read-symlink; real-path gives
+  the absolute path with every link resolved.
 Example:
-  (readlink \"/usr/local/bin/python\") => \"/usr/bin/python3\""
-      (let ((native (which "readlink")))
-        (if native
-            (let ((r (%run-capture (list native "-f" path))))
-              (if (and (pair? r) (zero? (car r)))
-                  (%strip-newline (cadr r))
-                  #f))
-            #f)))
+  (readlink \"/usr/local/bin/python\") => \"../bin/python3\""
+      (read-symlink path))
 
     (define (stat path)
       "Syntax: (stat path)

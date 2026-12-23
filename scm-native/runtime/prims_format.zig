@@ -218,6 +218,7 @@ fn formatImpl(t: *Thread) Err!Word {
     const port = if (dest == rt.TRUE) ports.current(t, .output_port) else ports.get(dest) orelse return P.argTypeError(t);
     port.write(out.items);
     if (out.items.len > 0 and out.items[out.items.len - 1] == '\n') port.flush();
+    try @import("prims_io.zig").checkWritten(t, port, "format");
     return rt.UNSPEC;
 }
 pub const @"%format" = WN("format", formatImpl, 2, std.math.maxInt(u64));

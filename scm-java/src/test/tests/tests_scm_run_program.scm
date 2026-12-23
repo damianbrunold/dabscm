@@ -177,6 +177,18 @@
         (test-equal "new group" 0 (process-wait (start-program leader '((new-group #t)))))
         (test-equal "else the caller's group" 1 (process-wait (start-program leader))))))
 
+(test-group "run-program/capture with a long input"
+  (unless windows?
+    (let ((text (make-string 1000000 #\a)))
+      ;; the child writes before it has read everything: feeding it first and
+      ;; reading its output after that would block both
+      (test-assert "all of it comes back"
+                   (let ((r (run-program/capture '("cat") (list (list 'stdin text)))))
+                     (and r (= (car r) 0) (string=? (cadr r) text))))
+      (test-equal "a child that does not read it" '(3 "x" "")
+                  (run-program/capture '("sh" "-c" "printf x; exit 3")
+                                       (list (list 'stdin text)))))))
+
 (test-group "interrupts"
   (test-equal "the mode at the start" 'default (set-interrupt-handler! 'record))
   (test-equal "nothing recorded" #f (take-interrupt!))

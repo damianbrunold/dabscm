@@ -56,6 +56,14 @@ fn inPort(t: *Thread, i: usize) Err!*Port {
     return p;
 }
 
+/// Raise the error of a write to p's file that failed, now or earlier, as
+/// the JVM implementation (an I/O error, not a file-error?)
+pub fn checkWritten(t: *Thread, p: *const Port, who: []const u8) Err!void {
+    const e = p.write_error orelse return;
+    const msg = std.fmt.allocPrint(pa, "{s}: io failure: {s}", .{ who, rt.os.writeErrorText(e) }) catch rt.oom();
+    return raise(t, msg, &.{});
+}
+
 // --- writing ---------------------------------------------------------------------
 
 fn out(p: *Port, w: Word, write: bool) void {
@@ -70,26 +78,36 @@ fn outMode(p: *Port, w: Word, write: bool, shared: bool) void {
 }
 
 fn writeImpl(t: *Thread) Err!Word {
-    out(try outPort(t, 1), arg(t, 0), true);
+    const p = try outPort(t, 1);
+    out(p, arg(t, 0), true);
+    try checkWritten(t, p, "write");
     return rt.UNSPEC;
 }
 fn writeSharedImpl(t: *Thread) Err!Word {
-    outMode(try outPort(t, 1), arg(t, 0), true, true);
+    const p = try outPort(t, 1);
+    outMode(p, arg(t, 0), true, true);
+    try checkWritten(t, p, "write-shared");
     return rt.UNSPEC;
 }
 fn displayImpl(t: *Thread) Err!Word {
-    out(try outPort(t, 1), arg(t, 0), false);
+    const p = try outPort(t, 1);
+    out(p, arg(t, 0), false);
+    try checkWritten(t, p, "display");
     return rt.UNSPEC;
 }
 fn newlineImpl(t: *Thread) Err!Word {
-    (try outPort(t, 0)).write("\n");
+    const p = try outPort(t, 0);
+    p.write("\n");
+    try checkWritten(t, p, "newline");
     return rt.UNSPEC;
 }
 fn writeChar(t: *Thread) Err!Word {
     var buf: std.ArrayList(u8) = .empty;
     defer buf.deinit(pa);
     data.appendCp(&buf, try P.charArg(t, 0));
-    (try outPort(t, 1)).write(buf.items);
+    const p = try outPort(t, 1);
+    p.write(buf.items);
+    try checkWritten(t, p, "write-char");
     return rt.UNSPEC;
 }
 fn writeString(t: *Thread) Err!Word {
@@ -103,6 +121,7 @@ fn writeString(t: *Thread) Err!Word {
     defer buf.deinit(pa);
     for (start..end) |i| data.appendCp(&buf, data.stringRef(s, i));
     p.write(buf.items);
+    try checkWritten(t, p, "write-string");
     return rt.UNSPEC;
 }
 // The port operations are not leaf primitives (WD): on a socket port (or
@@ -121,7 +140,9 @@ fn writeU8(t: *Thread) Err!Word {
     const b = arg(t, 0);
     if (!rt.isFix(b) or unfix(b) < 0 or unfix(b) > 255) return raise(t, "write-u8: not a byte", &.{b});
     const byte = [1]u8{@intCast(unfix(b))};
-    (try outPort(t, 1)).write(&byte);
+    const p = try outPort(t, 1);
+    p.write(&byte);
+    try checkWritten(t, p, "write-u8");
     return rt.UNSPEC;
 }
 pub const @"%write-u8" = WN("write-u8", writeU8, 1, 2);
@@ -133,13 +154,17 @@ fn writeBytevector(t: *Thread) Err!Word {
     const start: usize = if (t.argc > 2) try P.count(t, arg(t, 2)) else 0;
     const end: usize = if (t.argc > 3) try P.count(t, arg(t, 3)) else len;
     if (start > end or end > len) return raise(t, "write-bytevector: index out of range", &.{});
-    (try outPort(t, 1)).write(data.bvBytes(bv)[start..end]);
+    const p = try outPort(t, 1);
+    p.write(data.bvBytes(bv)[start..end]);
+    try checkWritten(t, p, "write-bytevector");
     return rt.UNSPEC;
 }
 pub const @"%write-bytevector" = WN("write-bytevector", writeBytevector, 1, 4);
 
 fn flushOutputPort(t: *Thread) Err!Word {
-    (try outPort(t, 0)).flush();
+    const p = try outPort(t, 0);
+    p.flush();
+    try checkWritten(t, p, "flush-output-port");
     return rt.UNSPEC;
 }
 pub const @"%flush-output-port" = WN("flush-output-port", flushOutputPort, 0, 1);
@@ -389,7 +414,10 @@ pub const @"%open-output-file" = WN("open-output-file", openOutputFile, 1, 4);
 pub const @"%open-binary-output-file" = WN("open-binary-output-file", openBinaryOutputFile, 1, 2);
 
 fn closePort(t: *Thread) Err!Word {
-    (try portArg(t, 0)).close();
+    const p = try portArg(t, 0);
+    if (!p.open) return rt.UNSPEC;
+    p.close(); // the file is closed even if the last write fails
+    try checkWritten(t, p, "close-output-port");
     return rt.UNSPEC;
 }
 pub const @"%close-input-port" = WN("close-input-port", closePort, 1, 1);

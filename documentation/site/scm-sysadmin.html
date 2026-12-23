@@ -1200,10 +1200,12 @@ Example:
   <div class="entry-name">readlink</div>
   <pre class="entry-doc">Syntax: (readlink path)
 Library: (scm fs)
-Description: Returns the target of the symbolic link at path as a string,
-  or #f if path is not a symlink or cannot be read. Uses native readlink.
+Description: Returns the target of the symbolic link at path as a string, as
+  the link holds it (often relative to the link's directory), or #f if path is
+  not a symlink or cannot be read. The same as read-symlink; real-path gives
+  the absolute path with every link resolved.
 Example:
-  (readlink "/usr/local/bin/python") =&gt; "/usr/bin/python3"</pre>
+  (readlink "/usr/local/bin/python") =&gt; "../bin/python3"</pre>
 </div>
 <div class="entry" id="e95" data-name="rm">
   <div class="entry-name">rm</div>

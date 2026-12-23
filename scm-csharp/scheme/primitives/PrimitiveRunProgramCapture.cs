@@ -72,8 +72,14 @@ public class PrimitiveRunProgramCapture : Primitive
 
             if (stdinText != null)
             {
-                process.StandardInput.Write(stdinText);
-                process.StandardInput.Close();
+                try
+                {
+                    process.StandardInput.Write(stdinText);
+                    process.StandardInput.Close();
+                }
+                catch (IOException) // a child that does not read it all
+                {
+                }
             }
 
             string stdoutText = stdoutTask.GetAwaiter().GetResult();

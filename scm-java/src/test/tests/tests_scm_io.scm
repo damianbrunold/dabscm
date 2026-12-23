@@ -203,4 +203,41 @@
                   (read (open-input-string deep))
                   'not-caught))))
 
+(test-group "a write that fails is an error"
+  ;; /dev/full: every write says that the disk is full
+  (define (fails? thunk) (guard (e (#t (error-object? e))) (thunk) #f))
+  (define long (make-string 200000 #\a))
+  (when (path-exists? "/dev/full")
+    (test-assert "text longer than the buffer"
+                 (fails? (lambda ()
+                           (let ((p (open-output-file "/dev/full"))) (write-string long p)))))
+    (test-assert "flush"
+                 (fails? (lambda ()
+                           (let ((p (open-output-file "/dev/full")))
+                             (display "abc" p)
+                             (flush-output-port p)))))
+    (test-assert "close"
+                 (fails? (lambda ()
+                           (let ((p (open-output-file "/dev/full")))
+                             (display "abc" p)
+                             (close-port p)))))
+    (test-assert "call-with-output-file"
+                 (fails? (lambda ()
+                           (call-with-output-file "/dev/full" (lambda (p) (write 'abc p))))))
+    (test-assert "bytes"
+                 (fails? (lambda ()
+                           (let ((p (open-binary-output-file "/dev/full")))
+                             (write-bytevector (make-bytevector 200000 1) p)
+                             (close-port p)))))
+    (test-assert "deflate"
+                 (fails? (lambda ()
+                           (let ((p (open-output-file "/dev/full" 'deflate)))
+                             (display "abc" p)
+                             (close-port p)))))
+    (test-assert "the port is closed all the same"
+                 (let ((p (open-output-file "/dev/full")))
+                   (display "abc" p)
+                   (fails? (lambda () (close-port p)))
+                   (not (output-port-open? p))))))
+
 (test-end "scm-io")

@@ -167,14 +167,26 @@ pub fn openAppend(path: []const u8) ?struct { file: File, len: u64 } {
     return .{ .file = f, .len = n };
 }
 
-pub fn writeFileAt(f: File, bytes: []const u8, offset: u64) bool {
-    f.writePositionalAll(io, bytes, offset) catch return false;
-    return true;
+pub fn writeFileAt(f: File, bytes: []const u8, offset: u64) anyerror!void {
+    try f.writePositionalAll(io, bytes, offset);
 }
 
-pub fn writeFile(f: File, bytes: []const u8) bool {
-    f.writeStreamingAll(io, bytes) catch return false;
-    return true;
+pub fn writeFile(f: File, bytes: []const u8) anyerror!void {
+    try f.writeStreamingAll(io, bytes);
+}
+
+/// A failed write in the operating system's words, as Java's IOException
+pub fn writeErrorText(e: anyerror) []const u8 {
+    return switch (e) {
+        error.NoSpaceLeft => "No space left on device",
+        error.DiskQuota => "Disk quota exceeded",
+        error.FileTooBig => "File too large",
+        error.InputOutput => "Input/output error",
+        error.BrokenPipe => "Broken pipe",
+        error.AccessDenied => "Permission denied",
+        error.PermissionDenied => "Operation not permitted",
+        else => @errorName(e),
+    };
 }
 
 pub fn closeFile(f: File) void {

@@ -592,7 +592,8 @@ native `scmc`.
   that uses it, and its object is shared.
 - **The Zig command line does not cache,** so `build/objects/` holds the objects under the
   hash of everything that goes into them. The driver builds them in parallel, one process
-  per core.
+  per core. Each object (and generated source) is written under a name of its own and then
+  renamed, so several `scmc` can share the directory: none sees another's half-written file.
 - **A module of more than 4 MB of Zig is split** (`compiler/scm-native-split.sld`) into parts of
   about 2 MB, compiled in parallel: LLVM's time grows faster than the size of a module (8.7 s
   per MB at 3 MB, 24 s per MB at 15 MB). The functions go into the parts in their order; a

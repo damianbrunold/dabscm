@@ -67,6 +67,10 @@ pub const Port = struct {
     /// flushed (64 KB at a time), as Java's DeflaterOutputStream
     zout: ?*@import("compress.zig").EntryDeflater = null,
     offset: ?u64 = null,
+    /// the first write to the file that failed (a full disk): text is lost,
+    /// so every later operation that writes, and close, reports it (see
+    /// prims_io.zig, checkWritten). Not for pipes, which set failed
+    write_error: ?anyerror = null,
     /// UTF-16 output: the byte order mark is written
     started: bool = false,
     /// the collection epoch in which a major collection last reached the
@@ -292,13 +296,19 @@ pub const Port = struct {
         if (p.pipe) {
             os.blockingBegin();
             defer os.blockingEnd();
-            if (!os.writeFile(f, bytes)) p.failed = true;
+            os.writeFile(f, bytes) catch {
+                p.failed = true;
+            };
             return;
         }
         if (p.offset) |o| {
-            _ = os.writeFileAt(f, bytes, o);
+            os.writeFileAt(f, bytes, o) catch |e| return p.writeFailed(e);
             p.offset = o + bytes.len;
-        } else _ = os.writeFile(f, bytes);
+        } else os.writeFile(f, bytes) catch |e| p.writeFailed(e);
+    }
+
+    fn writeFailed(p: *Port, e: anyerror) void {
+        if (p.write_error == null) p.write_error = e;
     }
 
     /// A DEFLATE port: the rest of its text, and the end of the stream
