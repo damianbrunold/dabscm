@@ -118,6 +118,74 @@
                           (prog
                            "(cond-expand ((library (scheme base)) (display 1)) (else (nope)))")))))
 
+;; guile is never a feature here, so the else clause applies
+(test-group "definitions in a cond-expand"
+  (define guile-or
+    "(cond-expand (guile (define a 0) (define b 0)) (else (define a 1)))")
+  (test-equal '() (rules (prog guile-or "(display a)")))
+  ;; b exists on another implementation only: no error
+  (test-equal '() (rules (prog guile-or "(display (+ a b))")))
+  (test-equal '(unbound-identifier)
+              (rules (prog guile-or "(display (+ a c))")))
+  (test-equal '()
+              (rules (prog "(define (f) (cond-expand (else (define q 1))) q)"
+                           "(f)")))
+  (test-assert (has? 'definition-context
+                     (prog "(display (cond-expand (else (define q 1) q)))"))))
+
+(test-group "cond-expand among the declarations of a library"
+  (define (lib . body)
+    (string-append
+     "(define-library (a b)\n  (export f)\n  (import (scheme base))\n"
+     "  (cond-expand\n    (guile (import (guile) (only (srfi 1) fold))\n     (begin (define (g) (gg)) (define (h) (k))))\n"
+     "    (else (import (scheme write)) (begin (define (g) (display 1)))))\n"
+     "  (begin "
+     (apply string-append body)
+     "))\n"))
+  (test-equal '()
+              (rules (lib
+                      "(define (k) 1) (define (f) (g) (h) (fold + 0 '()))")))
+  (test-equal '(unbound-identifier)
+              (rules (lib "(define (k) 1) (define (f) (g) (nope))")))
+  (test-equal '(unused-definition)
+              (rules (lib "(define (u) 1) (define (f) (g))")))
+  (test-equal '(export-undefined) (rules (lib "(g)")))
+  (test-assert (has? 'unbound-identifier
+                     "(define-library (a b)\n  (export f)\n  (import (scheme base))\n  (cond-expand (else (begin (define (f) (nope))))))\n"))
+  (test-assert (has? 'malformed-form
+                     "(define-library (a b)\n  (import (scheme base))\n  (cond-expand 1))\n")))
+
+(test-group "imported libraries with cond-expand or include"
+  (let ((dir (mktempdir)))
+    (define (write-lib name text)
+      (call-with-output-file (join-path dir name)
+        (lambda (p) (write-string text p))))
+    (define (check . body)
+      (rules (apply prog "(import (t ce) (t inc))" body)
+             (list (list 'library-path dir) '(disable unused-import))))
+    (write-lib "t-ce.sld"
+               "(define-library (t ce)
+  (import (scheme base))
+  (cond-expand (guile (export only-guile) (import (guile)))
+               (else (export only-else (rename in out))))
+  (cond-expand (guile (begin (define (f) 1) (define-syntax m (syntax-rules ()))))
+               (else (begin (define (f) 2) (define (in) 3) (define only-else 4))))
+  (export f m))")
+    (write-lib "t-inc.sld"
+               "(define-library (t inc) (import (scheme base)) (export i) (include \"x.scm\"))")
+    (write-lib "t-decl.sld"
+               "(define-library (t decl) (include-library-declarations \"y.scm\"))")
+    (test-equal '()
+                (check "(f)" "(out)" "(display only-else)"
+                       "(display only-guile)"))
+    ;; i and m may be macros: what is in them is not looked into
+    (test-equal '() (check "(i whatever)" "(m whatever)"))
+    (test-equal '(unbound-identifier) (check "(nope)"))
+    (test-equal '(unbound-identifier) (check "(in)"))
+    ;; these can add exports
+    (test-equal '() (check "(import (t decl))" "(nope)"))
+    (delete-directory dir)))
+
 (test-group "arity and form shapes"
   (test-equal '(arity-mismatch)
               (rules (prog "(define (g a b) (+ a b))" "(display (g 1))")))

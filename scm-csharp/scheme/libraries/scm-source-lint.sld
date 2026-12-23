@@ -603,6 +603,8 @@ Example:
              (lib-name #f)
              (exports '()) ; list of (visible internal node)
              (library? #f)
+             (lib-decls '()) ; the library's, see splice-decls
+             (elsewhere (make-hash-table eq?)) ; see note-elsewhere!
              (reported (make-hash-table eq?))
              (cache (make-import-cache (append
                                         (opt opts 'library-path '())
@@ -702,6 +704,8 @@ Example:
                   ((pair? r) (mark-import-used! (cdr r) name) r)
                   (else (when
                             (and complete?
+                                 (not (hash-table-ref/default elsewhere
+                                                              name #f))
                                  (not (memq name auxiliary-keywords))
                                  (not (memq name core-forms))
                                  (not (and (pair? call?)
@@ -730,8 +734,9 @@ Example:
             (else #t)))
 
         (define (import-kind entries)
-          ;; syntax if the name is imported as a macro/core form
-          (if (any? (lambda (e) (eq? (import-binding-kind (cdr e)) 'syntax))
+          ;; syntax if the name is imported as a macro/core form, or may be
+          (if (any? (lambda (e)
+                      (memq (import-binding-kind (cdr e)) '(syntax unknown)))
                     entries)
               'syntax
               'value))
@@ -851,6 +856,11 @@ Example:
                            (collect-definitions! (cdr (code-items f))
                                                  frame
                                                  top?))
+                          ((cond-expand)
+                           (let-values (((forms others)
+                                         (cond-expand-parts f)))
+                             (collect-definitions! forms frame top?)
+                             (note-elsewhere! others)))
                           (else
                            ;; a configured definer macro defines the name
                            ;; given as its first argument
@@ -872,6 +882,56 @@ Example:
                     forms))
 
         (define definers (opt opts 'definers '()))
+
+        ;; The clause of a cond-expand that applies on this implementation
+        ;; -> (values its forms, the forms of all the others)
+        (define (cond-expand-parts node)
+          (let loop ((cs (cdr (code-items node)))
+                     (chosen #f)
+                     (others '()))
+            (if (null? cs)
+                (values (or chosen '()) others)
+                (let
+                    ((ci (if (list-node? (car cs))
+                             (code-items (car cs))
+                             '())))
+                  (cond ((null? ci) (loop (cdr cs) chosen others))
+                        ((and (not chosen)
+                              (feature-match? (cst->datum (car ci))))
+                         (loop (cdr cs) (cdr ci) others))
+                        (else (loop (cdr cs)
+                                    chosen
+                                    (append others (cdr ci)))))))))
+
+        ;; Names that forms or declarations of a clause for another
+        ;; implementation define or import: not reported as unbound, as a
+        ;; file for that implementation may use them.
+        (define (note-elsewhere! forms)
+          (define (note! name) (hash-table-set! elsewhere name #t))
+          (for-each (lambda (f)
+                      (case (and (list-node? f) (head-symbol f))
+                        ((define define-values
+                           define-record-type
+                           define-syntax)
+                         (for-each (lambda (nb) (note! (car nb)))
+                                   (definition-names f)))
+                        ((begin) (note-elsewhere! (cdr (code-items f))))
+                        ((cond-expand)
+                         (let-values (((forms others) (cond-expand-parts f)))
+                           (note-elsewhere! forms)
+                           (note-elsewhere! others)))
+                        ((import)
+                         (for-each (lambda (set)
+                                     (for-each
+                                      (lambda (b)
+                                        (note! (import-binding-name b)))
+                                      (or
+                                       (import-set-bindings (cst->datum set)
+                                                            cache)
+                                       '())))
+                                   (cdr (code-items f))))
+                        (else #f)))
+                    forms))
 
         ;; the name node of (definer name ...) or (definer (name . args) ...)
         (define (definer-name f)
@@ -1052,6 +1112,11 @@ Example:
                    ;; a splicing begin in a body
                    (for-each (lambda (f) (walk-form f env #t))
                              (cdr (code-items node))))
+                  ((and body? h
+                        (eq? h 'cond-expand)
+                        (not (resolve-local-or-def h env)))
+                   ;; its forms may be definitions too
+                   (walk-cond-expand (cdr (code-items node)) env #t))
                   (else (walk-expr node env)))))
 
         (define (resolve-local-or-def name env)
@@ -1445,14 +1510,14 @@ Example:
                (walk-exprs args env))
               ((delay delay-force make-promise) (walk-exprs args env))
               ((include include-ci) (set! complete? #f))
-              ((cond-expand) (walk-cond-expand args env))
+              ((cond-expand) (walk-cond-expand args env #f))
               ((define-library import export) #t)
               (else (walk-exprs args env)))))
 
         ;; The clause that applies on this implementation (by its
         ;; features) is checked; the others may use names that only exist
         ;; elsewhere, so they are not looked into.
-        (define (walk-cond-expand clauses env)
+        (define (walk-cond-expand clauses env body?)
           (let loop ((cs clauses) (matched? #f))
             (unless (null? cs)
               (let* ((c (car cs))
@@ -1462,7 +1527,9 @@ Example:
                        (loop (cdr cs) matched?))
                       ((and (not matched?)
                             (feature-match? (cst->datum (car ci))))
-                       (walk-seq (cdr ci) env)
+                       (if body?
+                           (walk-body-forms (cdr ci) env)
+                           (walk-seq (cdr ci) env))
                        (loop (cdr cs) #t))
                       (else (for-each (lambda (k) (opaque! k env)) (cdr ci))
                             (loop (cdr cs) matched?)))))))
@@ -2327,7 +2394,7 @@ Example:
                     imports))
 
         (define (library-body-forms decls)
-          ;; collects the begin bodies; handles includes and cond-expand
+          ;; collects the begin bodies; handles includes
           (let loop ((ds decls) (acc '()))
             (if (null? ds)
                 acc
@@ -2339,8 +2406,26 @@ Example:
                     ((include include-ci include-library-declarations)
                      (set! complete? #f)
                      (loop (cdr ds) acc))
-                    ((cond-expand) (set! complete? #f) (loop (cdr ds) acc))
                     (else (loop (cdr ds) acc)))))))
+
+        ;; The declarations with those of the clause that applies in place of
+        ;; each cond-expand -> (values declarations, those of other clauses)
+        (define (splice-decls decls)
+          (let loop ((ds decls) (acc '()) (others '()))
+            (cond ((null? ds) (values (reverse acc) others))
+                  ((eq? (head-symbol (car ds)) 'cond-expand)
+                   (for-each (lambda (c)
+                               (unless
+                                   (and (list-node? c) (pair? (code-items c)))
+                                 (report! 'malformed-form
+                                          c
+                                          "bad cond-expand clause")))
+                             (cdr (code-items (car ds))))
+                   (let-values (((chosen rest) (cond-expand-parts (car ds))))
+                     (loop (append chosen (cdr ds))
+                           acc
+                           (append others rest))))
+                  (else (loop (cdr ds) (cons (car ds) acc) others)))))
 
         (define (check-library-file-name! node)
           (when (and lib-name (string-suffix? ".sld" file))
@@ -2354,9 +2439,14 @@ Example:
                                         expected))))))
 
         (define (analyze-library! lib)
-          (let* ((items (code-items lib))
-                 (decls (if (>= (length items) 2) (cddr items) '())))
+          (let*-values (((items) (code-items lib))
+                        ((decls others)
+                         (splice-decls (if (>= (length items) 2)
+                                           (cddr items)
+                                           '()))))
             (set! library? #t)
+            (set! lib-decls decls)
+            (note-elsewhere! others)
             (set! lib-name
                   (and (>= (length items) 2) (cst->datum (cadr items))))
             (check-library-file-name! (if (>= (length items) 2)
@@ -2418,7 +2508,9 @@ Example:
                                   (cond
                                    ((binding? r) (set-b-used! r 'exported))
                                    ((pair? r) (mark-import-used! (cdr r) int))
-                                   (complete?
+                                   ((and complete?
+                                         (not (hash-table-ref/default elsewhere
+                                                                      int #f)))
                                     (report!
                                      'export-undefined
                                      (caddr ex)
@@ -2427,6 +2519,11 @@ Example:
                                       " is exported but not defined")))))
                                 #t)))
                         exports)
+              ;; what the other clauses mention counts as used
+              (for-each (lambda (d)
+                          (unless (eq? (head-symbol d) 'import)
+                            (opaque! d '())))
+                        others)
               (check-docstrings! body))))
 
         (define (analyze-program! forms)
@@ -2644,11 +2741,7 @@ Example:
                                    " is defined but neither exported nor used")))))
             (check-predicate-naming! (if
                                       lib
-                                      (library-body-forms
-                                       (let ((items (code-items lib)))
-                                         (if (>= (length items) 2)
-                                             (cddr items)
-                                             '())))
+                                      (library-body-forms lib-decls)
                                       forms))))))
 
     ;; Whether node contains a list headed by one of the symbols.

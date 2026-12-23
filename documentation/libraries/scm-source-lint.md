@@ -14,11 +14,15 @@ directory), and the file's own definitions.
 
 Uses of macros the linter does not know are not looked into: every
 identifier in them counts as used and none is reported as unbound, so they
-cause no false positives. When an imported library cannot be resolved, or
-the file includes, loads or requires other files, unbound identifiers are
-not reported. The names the compiler inlines (`car`, `cadr`, `+`,
-`vector-ref`, ...) count as bound in call position without an import, as
-they are at run time.
+cause no false positives. Of a `cond-expand`, among a library's declarations
+as well as in code, the clause that applies to the implementation running the
+linter is checked; what the other clauses define is not reported as unbound.
+An imported library is taken to export what any of its clauses exports.
+
+When an imported library cannot be resolved, or the file includes, loads or
+requires other files, unbound identifiers are not reported. The names the
+compiler inlines (`car`, `cadr`, `+`, `vector-ref`, ...) count as bound in
+call position without an import, as they are at run time.
 
 Findings are printed as `file:line:column: severity: [rule] message`.
 Run `scm lint --list-rules` for the full list. The main groups are:

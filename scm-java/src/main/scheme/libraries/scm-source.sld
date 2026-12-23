@@ -949,89 +949,84 @@ Example:
                       (eq? (caar forms) 'define-library)
                       (static-bindings-of name (cddar forms) cache)))))))
 
+    ;; The exports as far as the declarations tell. Which clause of a
+    ;; cond-expand applies depends on the implementation, so the exports of
+    ;; all of them count: nothing one implementation has is missing. A file
+    ;; that is included has definitions, which a kind depends on, but no
+    ;; exports; only include-library-declarations can hide some.
     (define (static-bindings-of name decls cache)
-      (let loop
-          ((ds decls)
-           (exports '())
-           (imports '())
-           (defs '())
-           (macros '())
-           (ok? #t))
-        (cond ((not ok?) #f)
-              ((null? ds)
-               (let
-                   ((imported (map (lambda (s) (import-set-bindings s cache))
-                                   imports)))
-                 (map (lambda (e)
-                        (let ((visible (car e))
-                              (orig (cdr e)))
-                          (cond ((memq orig macros)
-                                 (vector visible name orig 'syntax))
-                                ((memq orig defs)
-                                 (vector visible name orig 'value))
-                                (else
-                                 ;; a re-export: take it from the imports
-                                 (let find ((ts imported))
-                                   (cond
-                                    ((null? ts)
-                                     (vector visible name orig 'unknown))
-                                    ((and
-                                      (car ts)
-                                      (let scan ((bs (car ts)))
-                                        (cond
-                                         ((null? bs) #f)
-                                         ((eq? (vector-ref (car bs) 0) orig)
-                                          (car bs))
-                                         (else (scan (cdr bs))))))
-                                     =>
-                                     (lambda (b)
-                                       (vector visible
-                                               (vector-ref b 1)
-                                               (vector-ref b 2)
-                                               (vector-ref b 3))))
-                                    (else (find (cdr ts)))))))))
-                      exports)))
-              ((not (pair? (car ds)))
-               (loop (cdr ds) exports imports defs macros ok?))
-              (else (case (caar ds)
-                      ((export)
-                       (loop (cdr ds)
-                             (append exports
-                                     (map
-                                      (lambda (e)
-                                        (if
-                                         (and (pair? e) (eq? (car e) 'rename))
-                                         (cons (caddr e) (cadr e))
-                                         (cons e e)))
-                                      (cdar ds)))
-                             imports
-                             defs
-                             macros
-                             ok?))
-                      ((import)
-                       (loop (cdr ds)
-                             exports
-                             (append imports (cdar ds))
-                             defs
-                             macros
-                             ok?))
-                      ((begin)
-                       (let-values (((d m) (body-definitions (cdar ds))))
-                         (loop (cdr ds)
-                               exports
-                               imports
-                               (append d defs)
-                               (append m macros)
-                               ok?)))
-                      ((include include-ci include-library-declarations
-                                cond-expand)
-                       (loop (cdr ds) exports imports defs macros #f))
-                      (else (loop (cdr ds)
-                                  exports
-                                  imports
-                                  defs
-                                  macros
-                                  ok?)))))))
+      (let ((exports '()) ; (visible . internal), last first
+            (imports '())
+            (defs '())
+            (macros '())
+            (clause-imports '()) ; in a clause of a cond-expand
+            (complete? #t))
+        (define (add-export! e)
+          (let
+              ((e (if (and (pair? e) (eq? (car e) 'rename))
+                      (cons (caddr e) (cadr e))
+                      (cons e e))))
+            ;; several clauses may export the same name
+            (unless (assq (car e) exports) (set! exports (cons e exports)))))
+        (define (scan! ds clause?)
+          (for-each (lambda (d)
+                      (when (pair? d)
+                        (case (car d)
+                          ((export) (for-each add-export! (cdr d)))
+                          ((import)
+                           (if clause?
+                               (set! clause-imports
+                                     (append clause-imports (cdr d)))
+                               (set! imports (append imports (cdr d)))))
+                          ((begin)
+                           (let-values (((d m) (body-definitions (cdr d))))
+                             (set! defs (append d defs))
+                             (set! macros (append m macros))))
+                          ((cond-expand)
+                           (for-each (lambda (clause)
+                                       (when (pair? clause)
+                                         (scan! (cdr clause) #t)))
+                                     (cdr d)))
+                          ((include-library-declarations) (set! complete? #f))
+                          (else #f))))
+                    ds))
+        (define (bindings-of sets)
+          (map (lambda (s) (or (import-set-bindings s cache) '())) sets))
+        (define (find-binding name tables)
+          (let loop ((ts tables))
+            (cond ((null? ts) #f)
+                  ((let scan ((bs (car ts)))
+                     (cond ((null? bs) #f)
+                           ((eq? (vector-ref (car bs) 0) name) (car bs))
+                           (else (scan (cdr bs))))))
+                  (else (loop (cdr ts))))))
+        (scan! decls #f)
+        (and complete?
+             (let ((imported (bindings-of imports))
+                   (clause-imported (bindings-of clause-imports)))
+               (map (lambda (e)
+                      (let* ((visible (car e))
+                             (orig (cdr e))
+                             (in-clause (find-binding orig clause-imported)))
+                        (cond ((or (memq orig macros)
+                                   (and
+                                    in-clause
+                                    (eq? (vector-ref in-clause 3) 'syntax)))
+                               (vector visible name orig 'syntax))
+                              ;; which library it is from depends on the clause
+                              (in-clause (vector visible name orig 'unknown))
+                              ((memq orig defs)
+                               (vector visible name orig 'value))
+                              ;; a re-export: take it from the imports
+                              ((find-binding orig imported)
+                               =>
+                               (lambda (b)
+                                 (vector visible
+                                         (vector-ref b 1)
+                                         (vector-ref b 2)
+                                         (vector-ref b 3))))
+                              (else (vector visible name orig 'unknown)))))
+                    (reverse exports))))))
 
     ;; Names defined by a body's top-level forms -> (values defs macros).
     (define (body-definitions forms)
@@ -1052,6 +1047,16 @@ Example:
                                macros)))
                     ((begin)
                      (let-values (((d m) (body-definitions (cdr f))))
+                       (loop (cdr fs) (append d defs) (append m macros))))
+                    ((cond-expand)
+                     ;; the definitions of every clause
+                     (let-values
+                         (((d m)
+                           (body-definitions
+                            (apply append
+                                   (map
+                                    (lambda (c) (if (pair? c) (cdr c) '()))
+                                    (cdr f))))))
                        (loop (cdr fs) (append d defs) (append m macros))))
                     (else (loop (cdr fs) defs macros))))))))
 
