@@ -15,7 +15,7 @@ public class PrimitiveSetFileModificationTime extends Primitive {
     public String info() {
         return "Syntax: (set-file-modification-time! path millis)\n" +
                "Library: (scm fs)\n" +
-               "Description: Sets the last-modification time of the file or directory at path to millis (milliseconds since the Unix epoch, UTC). Returns unspecified on success, #f on failure. The unit matches the value returned by file-modification-timestamp.\n" +
+               "Description: Sets the last-modification time of the file or directory at path to millis (milliseconds since the Unix epoch, UTC). Raises a file error on failure. The unit matches the value returned by file-modification-timestamp.\n" +
                "Example:\n" +
                "  (set-file-modification-time! \"dir\" (file-modification-timestamp \"src\"))";
     }
@@ -29,7 +29,7 @@ public class PrimitiveSetFileModificationTime extends Primitive {
             Files.setLastModifiedTime(LongPath.of(path), FileTime.fromMillis(millis));
             return new Values();
         } catch (Exception e) {
-            return Value.F;
+            throw FileErrors.of(pos, name(), e, path);
         }
     }
 }

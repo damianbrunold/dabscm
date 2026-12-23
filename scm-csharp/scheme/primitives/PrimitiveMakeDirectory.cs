@@ -12,7 +12,7 @@ public class PrimitiveMakeDirectory : Primitive
         return
             "Syntax: (make-directory path)\n" +
             "Library: (scm fs)\n" +
-            "Description: Creates the directory named by path, including all intermediate directories.\n" +
+            "Description: Creates the directory named by path, including all intermediate directories. Does nothing if it exists. Raises a file error if it cannot be created.\n" +
             "Example:\n" +
             "  (make-directory \"/tmp/new/dir\")";
     }
@@ -20,8 +20,16 @@ public class PrimitiveMakeDirectory : Primitive
     public override object Apply(SourcePos? pos, object[] arguments)
     {
         CheckArgs(pos, arguments, 1, 1);
-        var path = LongPath.Wlp(new String(Value.AsString(arguments[0])));
-        Directory.CreateDirectory(path);
-        return new Values();
+        var path = new String(Value.AsString(arguments[0]));
+        try
+        {
+            // "", the directory part of a plain file name, is the current one
+            if (path != "") Directory.CreateDirectory(LongPath.Wlp(path));
+            return new Values();
+        }
+        catch (Exception e)
+        {
+            throw FileErrors.Of(pos, Name(), e, path);
+        }
     }
 }

@@ -182,13 +182,19 @@ Example:
                               (else (string-append acc path-sep next)))
                         (cdr rest)))))))
 
+    ;; the command says on standard error what is wrong
+    (define (%run-or-fail who args path)
+      (unless (eqv? (%run-program args) 0) (error (%string-append who ": failed") path))
+      #t)
+
     (define (touch path . opts)
       "Syntax: (touch path [option ...])
 Library: (scm fs)
 Description: Creates path as an empty file if it does not exist. When path
   already exists and a native touch command is available on PATH, its
   modification time is updated. Option 'no-create (-c) skips creation of
-  missing files. Returns #t on success, #f otherwise.
+  missing files and returns #f then, else the value is #t. Raises an error
+  on failure.
 Example:
   (touch \"/tmp/foo\")"
       (let ((exists? (file-exists? path)))
@@ -197,9 +203,7 @@ Example:
                (let ((p (%open-output-file path))) (%close-output-port p))
                #t)
               (else (let ((native (which "touch")))
-                      (if native
-                          (zero? (%run-program (list native path)))
-                          #t))))))
+                      (if native (%run-or-fail "touch" (list native path) path) #t))))))
 
     (define (chmod path mode . opts)
       "Syntax: (chmod path mode [option ...])
@@ -208,7 +212,8 @@ Description: Changes file mode bits. mode is an integer (#o755), an octal
   string (e.g. \"755\") or a symbolic spec (\"u+x\"). A numeric mode on
   one path is set in the process (set-file-mode!); a symbolic one or the
   option 'recursive (-R) runs the chmod command. On Windows this is a
-  best-effort no-op when no native chmod is available.
+  best-effort no-op when no native chmod is available. Returns #t, or #f if
+  it did nothing; raises an error on failure.
 Example:
   (chmod \"script.sh\" \"755\")
   (chmod \"dir\" \"700\" 'recursive)"
@@ -226,7 +231,7 @@ Example:
                    (args (if (%has-flag? opts 'recursive)
                              (list native "-R" mode-str path)
                              (list native mode-str path))))
-              (zero? (%run-program args))))
+              (%run-or-fail "chmod" args path)))
          (else (if (%windows?) #f (error "chmod: native chmod not found"))))))
 
     ;; mode as an integer if it is one or an octal string, else #f
@@ -244,7 +249,8 @@ Example:
 Library: (scm fs)
 Description: Changes the owner (and optionally group) of path. owner is a
   string like \"user\" or \"user:group\". Options: 'recursive (-R).
-  Returns #t on success, #f otherwise. Best-effort no-op on Windows.
+  Returns #t; raises an error on failure. Best-effort no-op on Windows,
+  where it returns #f.
 Example:
   (chown \"file\" \"alice:staff\")"
       (let ((native (which "chown")))
@@ -253,7 +259,7 @@ Example:
                 ((args (if (%has-flag? opts 'recursive)
                            (list native "-R" owner path)
                            (list native owner path))))
-              (zero? (%run-program args)))
+              (%run-or-fail "chown" args path))
             (if (%windows?) #f (error "chown: native chown not found")))))
 
     (define (ln target name . opts)
@@ -261,7 +267,8 @@ Example:
 Library: (scm fs)
 Description: Creates a link at name pointing to target. Options:
   'symbolic (-s) creates a symbolic link, otherwise a hard link;
-  'force (-f) replaces an existing destination.
+  'force (-f) replaces an existing destination. Returns #t; raises an error
+  on failure.
 Example:
   (ln \"/usr/bin/python3\" \"/usr/local/bin/python\" 'symbolic 'force)"
       (let ((native (which "ln")))
@@ -274,14 +281,14 @@ Example:
                              (append args '("-f"))
                              args))
                    (args (append args (list target name))))
-              (zero? (%run-program args)))
+              (%run-or-fail "ln" args name))
             (if (%windows?)
                 (let ((sym? (%has-flag? opts 'symbolic)))
-                  (zero? (%run-program (if
-                                        sym?
-                                        (list "cmd" "/c" "mklink" name target)
-                                        (list "cmd" "/c" "mklink" "/H" name
-                                              target)))))
+                  (%run-or-fail "ln"
+                                (if sym?
+                                    (list "cmd" "/c" "mklink" name target)
+                                    (list "cmd" "/c" "mklink" "/H" name target))
+                                name))
                 (error "ln: native ln not found")))))
 
     (define (readlink path)
@@ -370,7 +377,9 @@ Example:
   (rm \"build\" 'recursive 'force)"
       (let ((force? (%has-flag? opts 'force))
             (recursive? (%has-flag? opts 'recursive)))
-        (cond ((directory-exists? path)
+        ;; of a link, the link itself, also if it points nowhere
+        (cond ((file-symlink? path) (delete-file path))
+              ((directory-exists? path)
                (if recursive?
                    (delete-directory path)
                    (if force?
@@ -383,7 +392,8 @@ Example:
     (define (cp src dst . opts)
       "Syntax: (cp src dst [option ...])
 Library: (scm fs)
-Description: Copies src to dst. Options: 'recursive (-r) to copy a directory.
+Description: Copies src to dst. Options: 'recursive (-r) to copy a directory;
+  the symbolic links in it are copied as links.
   When src is a directory and 'recursive is not given, signals an error.
 Example:
   (cp \"a.txt\" \"b.txt\")
@@ -404,5 +414,6 @@ Example:
   (mv \"old.txt\" \"new.txt\")"
       opts
       (cond ((directory-exists? src) (move-directory src dst))
-            ((file-exists? src) (move-file src dst))
+            ;; a link that points nowhere, too
+            ((path-exists? src) (move-file src dst))
             (else (error "mv: no such file or directory" src))))))

@@ -67,12 +67,13 @@ fn fileMode(t: *Thread) Err!Word {
 }
 pub const @"%file-mode" = WN("file-mode", fileMode, 1, 1);
 
-/// (set-file-mode! path mode): chmod in the process; #f on Windows or failure
+/// (set-file-mode! path mode): chmod in the process; #f on Windows
 fn setFileMode(t: *Thread) Err!Word {
     const p = try pathArg(t, 0);
     const m = arg(t, 1);
     if (!rt.isFix(m) or rt.unfix(m) < 0 or rt.unfix(m) > 0o7777) return P.argTypeError(t);
-    return rt.boolean(os.setFileMode(p, @intCast(rt.unfix(m))));
+    const done = os.setFileMode(p, @intCast(rt.unfix(m))) catch |e| return P.fileFailed(t, "set-file-mode!", e, &.{arg(t, 0)});
+    return rt.boolean(done);
 }
 pub const @"%set-file-mode!" = WN("set-file-mode!", setFileMode, 2, 2);
 
@@ -159,13 +160,14 @@ fn fileSize(t: *Thread) Err!Word {
 pub const @"%file-size" = WN("file-size", fileSize, 1, 1);
 
 fn makeDirectory(t: *Thread) Err!Word {
-    if (!os.makeDirectory(try pathArg(t, 0))) return P.raise(t, "make-directory: cannot create directory", &.{arg(t, 0)});
+    os.makeDirectory(try pathArg(t, 0)) catch |e| return P.fileFailed(t, "make-directory", e, &.{arg(t, 0)});
     return rt.UNSPEC;
 }
 pub const @"%make-directory" = WN("make-directory", makeDirectory, 1, 1);
 
 fn deleteDirectory(t: *Thread) Err!Word {
-    return if (os.deleteTree(try pathArg(t, 0))) rt.UNSPEC else rt.FALSE;
+    os.deleteTree(try pathArg(t, 0)) catch |e| return P.fileFailed(t, "delete-directory", e, &.{arg(t, 0)});
+    return rt.UNSPEC;
 }
 pub const @"%delete-directory" = WN("delete-directory", deleteDirectory, 1, 1);
 

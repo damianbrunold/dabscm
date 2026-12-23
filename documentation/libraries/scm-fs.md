@@ -32,7 +32,20 @@ Working with files and directories:
 ```
 
 `current-directory` / `cd` manage the working directory; `chmod`, `chown`,
-`copy-directory`, and `delete-directory` round out the toolkit.
+`copy-directory`, and `delete-directory` round out the toolkit. `copy-directory`
+copies the symbolic links in a directory as links, and `delete-directory` deletes
+them without following them.
+
+An operation that changes something raises an error if it fails; for the ones
+that run no other program it is a file error, with the paths as irritants. A
+query gives `#f` for what does not exist:
+
+```scheme
+(file-size "no-such-file")     ;; => #f
+(guard (e ((file-error? e) (error-object-message e)))
+  (copy-file "no-such-file" "b.txt"))
+                               ;; => "copy-file: No such file or directory"
+```
 
 
 ## Exports
@@ -76,7 +89,8 @@ Description: Changes file mode bits. mode is an integer (#o755), an octal
   string (e.g. "755") or a symbolic spec ("u+x"). A numeric mode on
   one path is set in the process (set-file-mode!); a symbolic one or the
   option 'recursive (-R) runs the chmod command. On Windows this is a
-  best-effort no-op when no native chmod is available.
+  best-effort no-op when no native chmod is available. Returns #t, or #f if
+  it did nothing; raises an error on failure.
 Example:
   (chmod "script.sh" "755")
   (chmod "dir" "700" 'recursive)
@@ -89,7 +103,8 @@ Syntax: (chown path owner [option ...])
 Library: (scm fs)
 Description: Changes the owner (and optionally group) of path. owner is a
   string like "user" or "user:group". Options: 'recursive (-R).
-  Returns #t on success, #f otherwise. Best-effort no-op on Windows.
+  Returns #t; raises an error on failure. Best-effort no-op on Windows,
+  where it returns #f.
 Example:
   (chown "file" "alice:staff")
 ```
@@ -99,7 +114,7 @@ Example:
 ```
 Syntax: (copy-directory src dest)
 Library: (scm fs)
-Description: Recursively copies the directory at src to dest. Returns unspecified on success, #f on failure.
+Description: Recursively copies the contents of the directory at src to dest, which is created if it does not exist; files that exist there are replaced. Symbolic links are copied as links, with the same target, not followed (src itself may be a link to a directory). Raises a file error, and stops, if something cannot be copied or dest is within src.
 Example:
   (copy-directory "/src/dir" "/dst/dir")
 ```
@@ -109,7 +124,7 @@ Example:
 ```
 Syntax: (copy-file src dest)
 Library: (scm fs)
-Description: Copies the file at src to dest, overwriting dest if it exists. Returns unspecified on success, #f on failure.
+Description: Copies the file at src to dest, overwriting dest if it exists. Raises a file error on failure.
 Example:
   (copy-file "data.txt" "backup.txt")
 ```
@@ -119,7 +134,8 @@ Example:
 ```
 Syntax: (cp src dst [option ...])
 Library: (scm fs)
-Description: Copies src to dst. Options: 'recursive (-r) to copy a directory.
+Description: Copies src to dst. Options: 'recursive (-r) to copy a directory;
+  the symbolic links in it are copied as links.
   When src is a directory and 'recursive is not given, signals an error.
 Example:
   (cp "a.txt" "b.txt")
@@ -141,7 +157,7 @@ Example:
 ```
 Syntax: (delete-directory dir)
 Library: (scm fs)
-Description: Recursively deletes the directory at dir. Returns unspecified on success, #f on failure.
+Description: Recursively deletes the directory at dir. Symbolic links are deleted, not followed. Raises a file error if dir does not exist, is not a directory or cannot be deleted.
 Example:
   (delete-directory "/tmp/old-dir")
 ```
@@ -151,7 +167,7 @@ Example:
 ```
 Syntax: (delete-file filename)
 Library: (scheme file)
-Description: Deletes the named file. Returns unspecified if successful, #f if the file could not be deleted.
+Description: Deletes the named file; of a symbolic link, the link itself. Raises a file error if the file does not exist or cannot be deleted.
 Example:
   (delete-file "temp.txt")
 ```
@@ -322,7 +338,8 @@ Syntax: (ln target name [option ...])
 Library: (scm fs)
 Description: Creates a link at name pointing to target. Options:
   'symbolic (-s) creates a symbolic link, otherwise a hard link;
-  'force (-f) replaces an existing destination.
+  'force (-f) replaces an existing destination. Returns #t; raises an error
+  on failure.
 Example:
   (ln "/usr/bin/python3" "/usr/local/bin/python" 'symbolic 'force)
 ```
@@ -332,7 +349,7 @@ Example:
 ```
 Syntax: (make-directory path)
 Library: (scm fs)
-Description: Creates the directory named by path, including all intermediate directories.
+Description: Creates the directory named by path, including all intermediate directories. Does nothing if it exists. Raises a file error if it cannot be created.
 Example:
   (make-directory "/tmp/new/dir")
 ```
@@ -342,7 +359,7 @@ Example:
 ```
 Syntax: (make-symlink target linkpath)
 Library: (scm fs)
-Description: Creates a symbolic link at linkpath whose target is the string target, stored verbatim (target need not exist). Does not replace an existing linkpath. Returns unspecified on success, #f on failure. On Windows, requires symlink-creation privilege (Developer Mode or elevation).
+Description: Creates a symbolic link at linkpath whose target is the string target, stored verbatim (target need not exist). Does not replace an existing linkpath. Raises a file error on failure. On Windows, requires symlink-creation privilege (Developer Mode or elevation).
 Example:
   (make-symlink "../bin/python3" "/usr/local/bin/python")
 ```
@@ -375,7 +392,7 @@ Example:
 ```
 Syntax: (move-directory src dest)
 Library: (scm fs)
-Description: Moves (renames) the directory from src to dest. Returns unspecified on success, #f on failure.
+Description: Moves (renames) the directory from src to dest. Raises a file error on failure.
 Example:
   (move-directory "/tmp/old" "/tmp/new")
 ```
@@ -385,7 +402,7 @@ Example:
 ```
 Syntax: (move-file src dest)
 Library: (scm fs)
-Description: Moves (renames) the file from src to dest, overwriting dest if it exists. Returns unspecified on success, #f on failure.
+Description: Moves (renames) the file from src to dest, overwriting dest if it exists. Raises a file error on failure.
 Example:
   (move-file "old.txt" "new.txt")
 ```
@@ -476,7 +493,8 @@ Example:
 Syntax: (set-file-mode! path mode)
 Library: (scm fs)
 Description: Sets the permission bits of path to the integer mode, in the
-  process (no chmod program). Returns #t, or #f on Windows or failure.
+  process (no chmod program). Returns #t, or #f on Windows.
+  Raises a file error on failure.
 Example:
   (set-file-mode! "script.sh" #o755) => #t
 ```
@@ -486,7 +504,7 @@ Example:
 ```
 Syntax: (set-file-modification-time! path millis)
 Library: (scm fs)
-Description: Sets the last-modification time of the file or directory at path to millis (milliseconds since the Unix epoch, UTC). Returns unspecified on success, #f on failure. The unit matches the value returned by file-modification-timestamp.
+Description: Sets the last-modification time of the file or directory at path to millis (milliseconds since the Unix epoch, UTC). Raises a file error on failure. The unit matches the value returned by file-modification-timestamp.
 Example:
   (set-file-modification-time! "dir" (file-modification-timestamp "src"))
 ```
@@ -550,7 +568,8 @@ Library: (scm fs)
 Description: Creates path as an empty file if it does not exist. When path
   already exists and a native touch command is available on PATH, its
   modification time is updated. Option 'no-create (-c) skips creation of
-  missing files. Returns #t on success, #f otherwise.
+  missing files and returns #f then, else the value is #t. Raises an error
+  on failure.
 Example:
   (touch "/tmp/foo")
 ```

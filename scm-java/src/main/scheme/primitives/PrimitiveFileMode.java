@@ -33,7 +33,8 @@ public class PrimitiveFileMode extends Primitive {
                 return "Syntax: (set-file-mode! path mode)\n" +
                        "Library: (scm fs)\n" +
                        "Description: Sets the permission bits of path to the integer mode, in the\n" +
-                       "  process (no chmod program). Returns #t, or #f on Windows or failure.\n" +
+                       "  process (no chmod program). Returns #t, or #f on Windows.\n" +
+                       "  Raises a file error on failure.\n" +
                        "Example:\n" +
                        "  (set-file-mode! \"script.sh\" #o755) => #t";
             default:
@@ -80,7 +81,11 @@ public class PrimitiveFileMode extends Primitive {
             }
         } catch (SchemeError e) {
             throw e;
-        } catch (UnsupportedOperationException | java.io.IOException | SecurityException e) {
+        } catch (UnsupportedOperationException e) {
+            return Value.F; // Windows
+        } catch (java.io.IOException | SecurityException e) {
+            if (name.equals("set-file-mode!"))
+                throw FileErrors.of(pos, name, e, new String(Value.asString(arguments[0])));
             return Value.F;
         }
     }

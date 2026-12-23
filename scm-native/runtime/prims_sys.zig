@@ -500,46 +500,97 @@ pub const @"%file-modification-timestamp" = WN("file-modification-timestamp", fi
 fn setFileModificationTime(t: *Thread) Err!Word {
     const path = try textArg(t, 0);
     const ms = try intArg(t, 1);
-    return if (os.setModificationTime(path, @as(i128, ms) * 1_000_000)) rt.UNSPEC else rt.FALSE;
+    if (!os.setModificationTime(path, @as(i128, ms) * 1_000_000)) {
+        const e = if (os.kindOf(path, true) == null) error.FileNotFound else error.AccessDenied;
+        return P.fileFailed(t, "set-file-modification-time!", e, &.{arg(t, 0)});
+    }
+    return rt.UNSPEC;
 }
 pub const @"%set-file-modification-time!" = WN("set-file-modification-time!", setFileModificationTime, 2, 2);
 
 fn copyFile(t: *Thread) Err!Word {
-    return if (os.copyFile(try textArg(t, 0), try textArg(t, 1))) rt.UNSPEC else rt.FALSE;
+    os.copyFile(try textArg(t, 0), try textArg(t, 1)) catch |e| return P.fileFailed(t, "copy-file", e, &.{ arg(t, 0), arg(t, 1) });
+    return rt.UNSPEC;
 }
 pub const @"%copy-file" = WN("copy-file", copyFile, 2, 2);
 
-/// files first, then the subdirectories (as the JVM implementation)
-fn copyTree(src: []const u8, dst: []const u8) bool {
-    if (os.kindOf(src, true) != .directory) return true;
-    if (!os.fileExists(dst) and !os.makeDirectory(dst)) return false;
-    const entries = os.listDirectory(src) orelse return false;
-    for (entries) |e| {
+/// The paths a copy failed with
+const FailedCopy = struct { src: []const u8 = "", dst: []const u8 = "" };
+
+/// Files and links first, then the subdirectories (as the JVM implementation)
+fn copyContents(src: []const u8, dst: []const u8, failed: *FailedCopy) anyerror!void {
+    const entries = os.listDirectory(src) orelse {
+        failed.* = .{ .src = src, .dst = dst };
+        return error.AccessDenied;
+    };
+    for ([_]bool{ false, true }) |directories| for (entries) |e| {
         const s = std.fs.path.join(pa, &.{ src, e.name }) catch rt.oom();
-        if (os.kindOf(s, true) == .directory) continue;
-        if (!os.copyFile(s, std.fs.path.join(pa, &.{ dst, e.name }) catch rt.oom())) return false;
+        const kind = os.kindOf(s, false);
+        if ((kind == .directory) != directories) {
+            pa.free(s);
+            continue;
+        }
+        const d = std.fs.path.join(pa, &.{ dst, e.name }) catch rt.oom();
+        copyEntry(s, d, kind) catch |err| {
+            failed.* = .{ .src = s, .dst = d };
+            return err;
+        };
+        if (directories) try copyContents(s, d, failed);
+        pa.free(s);
+        pa.free(d);
+    };
+}
+
+fn copyEntry(src: []const u8, dst: []const u8, kind: ?os.EntryKind) !void {
+    switch (kind orelse return error.FileNotFound) {
+        .file => {
+            if (os.kindOf(dst, false) == .directory) return error.IsDir;
+            try os.copyFile(src, dst);
+        },
+        .symlink => try os.copyLink(src, dst),
+        .directory => {
+            // not through a link, which may lead anywhere, also into src
+            if (os.kindOf(dst, false)) |k| if (k != .directory) return error.PathAlreadyExists;
+            try os.makeDirectory(dst);
+        },
+        .other => return error.SpecialFile,
     }
-    for (entries) |e| {
-        const s = std.fs.path.join(pa, &.{ src, e.name }) catch rt.oom();
-        if (os.kindOf(s, true) != .directory) continue;
-        if (!copyTree(s, std.fs.path.join(pa, &.{ dst, e.name }) catch rt.oom())) return false;
-    }
-    return true;
 }
 
 fn copyDirectory(t: *Thread) Err!Word {
-    return if (copyTree(try textArg(t, 0), try textArg(t, 1))) rt.UNSPEC else rt.FALSE;
+    const src = try textArg(t, 0);
+    const dst = try textArg(t, 1);
+    const who = "copy-directory";
+    const kind = os.kindOf(src, true) orelse return P.fileFailed(t, who, error.FileNotFound, &.{arg(t, 0)});
+    if (kind != .directory) return P.fileFailed(t, who, error.NotDir, &.{arg(t, 0)});
+    if (os.isWithin(dst, src)) return P.fileFailed(t, who, error.IntoItself, &.{ arg(t, 0), arg(t, 1) });
+    os.makeDirectory(dst) catch |e| return P.fileFailed(t, who, e, &.{ arg(t, 0), arg(t, 1) });
+    var failed: FailedCopy = .{};
+    copyContents(src, dst, &failed) catch |e| {
+        t.reserve(data.stringWords(failed.src.len, true) + data.stringWords(failed.dst.len, true));
+        const s = data.heapStringUtf8(t, failed.src);
+        return P.fileFailed(t, who, e, &.{ s, data.heapStringUtf8(t, failed.dst) });
+    };
+    return rt.UNSPEC;
 }
 pub const @"%copy-directory" = WN("copy-directory", copyDirectory, 2, 2);
 
+fn move(t: *Thread, who: []const u8) Err!Word {
+    os.move(try textArg(t, 0), try textArg(t, 1)) catch |e| return P.fileFailed(t, who, e, &.{ arg(t, 0), arg(t, 1) });
+    return rt.UNSPEC;
+}
 fn moveFile(t: *Thread) Err!Word {
-    return if (os.rename(try textArg(t, 0), try textArg(t, 1))) rt.UNSPEC else rt.FALSE;
+    return move(t, "move-file");
+}
+fn moveDirectory(t: *Thread) Err!Word {
+    return move(t, "move-directory");
 }
 pub const @"%move-file" = WN("move-file", moveFile, 2, 2);
-pub const @"%move-directory" = WN("move-directory", moveFile, 2, 2);
+pub const @"%move-directory" = WN("move-directory", moveDirectory, 2, 2);
 
 fn makeSymlink(t: *Thread) Err!Word {
-    return if (os.symlink(try textArg(t, 0), try textArg(t, 1))) rt.UNSPEC else rt.FALSE;
+    os.symlink(try textArg(t, 0), try textArg(t, 1)) catch |e| return P.fileFailed(t, "make-symlink", e, &.{ arg(t, 0), arg(t, 1) });
+    return rt.UNSPEC;
 }
 pub const @"%make-symlink" = WN("make-symlink", makeSymlink, 2, 2);
 

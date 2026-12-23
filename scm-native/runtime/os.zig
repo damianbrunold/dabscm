@@ -185,6 +185,18 @@ pub fn writeErrorText(e: anyerror) []const u8 {
         error.BrokenPipe => "Broken pipe",
         error.AccessDenied => "Permission denied",
         error.PermissionDenied => "Operation not permitted",
+        error.FileNotFound => "No such file or directory",
+        error.PathAlreadyExists => "File exists",
+        error.NotDir => "Not a directory",
+        error.IsDir => "Is a directory",
+        error.DirNotEmpty => "Directory not empty",
+        error.ReadOnlyFileSystem => "Read-only file system",
+        error.SymLinkLoop => "Too many levels of symbolic links",
+        error.NameTooLong => "File name too long",
+        error.CrossDevice => "Invalid cross-device link",
+        error.FileBusy => "Device or resource busy",
+        error.IntoItself => "Cannot copy a directory into itself",
+        error.SpecialFile => "Not a regular file",
         else => @errorName(e),
     };
 }
@@ -267,21 +279,24 @@ pub fn fileMode(path: []const u8) ?u32 {
     return @intCast(st.permissions.toMode() & 0o7777);
 }
 
-/// chmod in the process; false on Windows or failure
-pub fn setFileMode(path: []const u8, mode: u32) bool {
+/// chmod in the process; false on Windows
+pub fn setFileMode(path: []const u8, mode: u32) !bool {
     if (is_windows) return false;
-    std.Io.Dir.cwd().setFilePermissions(io, path, .fromMode(@intCast(mode)), .{}) catch return false;
+    try std.Io.Dir.cwd().setFilePermissions(io, path, .fromMode(@intCast(mode)), .{});
     return true;
 }
 
-pub fn makeDirectory(path: []const u8) bool {
-    std.Io.Dir.cwd().createDirPath(io, path) catch return false;
-    return true;
+/// Create the directory path and those above it; "" is the current one
+pub fn makeDirectory(path: []const u8) !void {
+    if (path.len == 0 or kindOf(path, true) == .directory) return;
+    try std.Io.Dir.cwd().createDirPath(io, path);
 }
 
-pub fn deleteTree(path: []const u8) bool {
-    std.Io.Dir.cwd().deleteTree(io, path) catch return false;
-    return true;
+/// Delete the directory path and all in it; of a link to one, the link
+pub fn deleteTree(path: []const u8) !void {
+    if (kindOf(path, false) == null) return error.FileNotFound;
+    if (kindOf(path, true)) |k| if (k != .directory) return error.NotDir;
+    try std.Io.Dir.cwd().deleteTree(io, path);
 }
 
 pub const DirEntry = struct { name: []const u8, kind: EntryKind };
@@ -685,23 +700,59 @@ pub fn setModificationTime(path: []const u8, ns: i128) bool {
 
 /// Copy a file, replacing dst, keeping the permissions and the
 /// modification time (as Java's COPY_ATTRIBUTES)
-pub fn copyFile(src: []const u8, dst: []const u8) bool {
+pub fn copyFile(src: []const u8, dst: []const u8) !void {
     const cwd = std.Io.Dir.cwd();
+    if (kindOf(src, true) == .directory) return error.IsDir;
     const mtime = modificationTime(src);
-    cwd.copyFile(src, cwd, dst, io, .{}) catch return false;
+    try cwd.copyFile(src, cwd, dst, io, .{});
     if (mtime) |m| _ = setModificationTime(dst, m);
-    return true;
 }
 
-pub fn rename(src: []const u8, dst: []const u8) bool {
+/// Copy the link src itself, replacing a file or link dst
+pub fn copyLink(src: []const u8, dst: []const u8) !void {
+    const target = readLink(src) orelse return error.FileNotFound;
+    defer pa.free(target);
+    if (kindOf(dst, false)) |k| {
+        if (k == .directory) return error.IsDir;
+        try std.Io.Dir.cwd().deleteFile(io, dst);
+    }
+    const flags: std.Io.Dir.SymLinkFlags = .{ .is_directory = kindOf(src, true) == .directory };
+    try std.Io.Dir.cwd().symLink(io, target, dst, flags);
+}
+
+/// Rename src to dst; to another file system, a file or link is copied
+pub fn move(src: []const u8, dst: []const u8) !void {
     const cwd = std.Io.Dir.cwd();
-    cwd.rename(src, cwd, dst, io) catch return false;
-    return true;
+    cwd.rename(src, cwd, dst, io) catch |e| {
+        if (e != error.CrossDevice) return e;
+        switch (kindOf(src, false) orelse return error.FileNotFound) {
+            .file => try copyFile(src, dst),
+            .symlink => try copyLink(src, dst),
+            else => return e,
+        }
+        try cwd.deleteFile(io, src);
+    };
 }
 
-pub fn symlink(target: []const u8, link: []const u8) bool {
-    std.Io.Dir.cwd().symLink(io, target, link, .{}) catch return false;
-    return true;
+pub fn symlink(target: []const u8, link: []const u8) !void {
+    try std.Io.Dir.cwd().symLink(io, target, link, .{});
+}
+
+/// Whether path, which need not exist, is the directory dir or in it
+pub fn isWithin(path: []const u8, dir: []const u8) bool {
+    const top = realPath(dir) orelse return false;
+    defer pa.free(top);
+    const cwd = currentDirectory();
+    const full = std.fs.path.resolve(pa, &.{ cwd, path }) catch return false;
+    defer pa.free(full);
+    var p: []const u8 = full;
+    const real = while (true) {
+        if (realPath(p)) |r| break r;
+        p = std.fs.path.dirname(p) orelse return false;
+    };
+    defer pa.free(real);
+    if (!std.mem.startsWith(u8, real, top)) return false;
+    return real.len == top.len or std.fs.path.isSep(real[top.len]) or std.fs.path.isSep(top[top.len - 1]);
 }
 
 pub fn readLink(path: []const u8) ?[]const u8 {

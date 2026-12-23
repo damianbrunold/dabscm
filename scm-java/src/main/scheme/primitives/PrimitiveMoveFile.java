@@ -2,8 +2,11 @@ package scheme.primitives;
 
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-
-import scheme.*;
+import scheme.LongPath;
+import scheme.Primitive;
+import scheme.SourcePos;
+import scheme.Value;
+import scheme.Values;
 
 public class PrimitiveMoveFile extends Primitive {
     @Override
@@ -15,7 +18,7 @@ public class PrimitiveMoveFile extends Primitive {
     public String info() {
         return "Syntax: (move-file src dest)\n" +
                "Library: (scm fs)\n" +
-               "Description: Moves (renames) the file from src to dest, overwriting dest if it exists. Returns unspecified on success, #f on failure.\n" +
+               "Description: Moves (renames) the file from src to dest, overwriting dest if it exists. Raises a file error on failure.\n" +
                "Example:\n" +
                "  (move-file \"old.txt\" \"new.txt\")";
     }
@@ -29,7 +32,7 @@ public class PrimitiveMoveFile extends Primitive {
             Files.move(LongPath.of(src), LongPath.of(dst), StandardCopyOption.REPLACE_EXISTING);
             return new Values();
         } catch (Exception e) {
-            return Value.F;
+            throw FileErrors.of(pos, name(), e, src, dst);
         }
     }
 }

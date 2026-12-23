@@ -28,4 +28,17 @@ Working with files and directories:
 ```
 
 `current-directory` / `cd` manage the working directory; `chmod`, `chown`,
-`copy-directory`, and `delete-directory` round out the toolkit.
+`copy-directory`, and `delete-directory` round out the toolkit. `copy-directory`
+copies the symbolic links in a directory as links, and `delete-directory` deletes
+them without following them.
+
+An operation that changes something raises an error if it fails; for the ones
+that run no other program it is a file error, with the paths as irritants. A
+query gives `#f` for what does not exist:
+
+```scheme
+(file-size "no-such-file")     ;; => #f
+(guard (e ((file-error? e) (error-object-message e)))
+  (copy-file "no-such-file" "b.txt"))
+                               ;; => "copy-file: No such file or directory"
+```

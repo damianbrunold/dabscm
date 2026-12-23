@@ -15,7 +15,7 @@ public class PrimitiveMakeSymlink extends Primitive {
     public String info() {
         return "Syntax: (make-symlink target linkpath)\n" +
                "Library: (scm fs)\n" +
-               "Description: Creates a symbolic link at linkpath whose target is the string target, stored verbatim (target need not exist). Does not replace an existing linkpath. Returns unspecified on success, #f on failure. On Windows, requires symlink-creation privilege (Developer Mode or elevation).\n" +
+               "Description: Creates a symbolic link at linkpath whose target is the string target, stored verbatim (target need not exist). Does not replace an existing linkpath. Raises a file error on failure. On Windows, requires symlink-creation privilege (Developer Mode or elevation).\n" +
                "Example:\n" +
                "  (make-symlink \"../bin/python3\" \"/usr/local/bin/python\")";
     }
@@ -30,7 +30,7 @@ public class PrimitiveMakeSymlink extends Primitive {
             Files.createSymbolicLink(LongPath.of(link), Paths.get(target));
             return new Values();
         } catch (Exception e) {
-            return Value.F;
+            throw FileErrors.of(pos, name(), e, target, link);
         }
     }
 }

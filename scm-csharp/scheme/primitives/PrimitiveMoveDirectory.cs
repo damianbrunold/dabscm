@@ -12,7 +12,7 @@ public class PrimitiveMoveDirectory : Primitive
         return
             "Syntax: (move-directory src dest)\n" +
             "Library: (scm fs)\n" +
-            "Description: Moves (renames) the directory from src to dest. Returns unspecified on success, #f on failure.\n" +
+            "Description: Moves (renames) the directory from src to dest. Raises a file error on failure.\n" +
             "Example:\n" +
             "  (move-directory \"/tmp/old\" \"/tmp/new\")";
     }
@@ -20,16 +20,16 @@ public class PrimitiveMoveDirectory : Primitive
     public override object Apply(SourcePos? pos, object[] arguments)
     {
         CheckArgs(pos, arguments, 2, 2);
-        var src = LongPath.Wlp(new String(Value.AsString(arguments[0])));
-        var dst = LongPath.Wlp(new String(Value.AsString(arguments[1])));
+        var src = new String(Value.AsString(arguments[0]));
+        var dst = new String(Value.AsString(arguments[1]));
         try
         {
-            Directory.Move(src, dst);
+            Directory.Move(LongPath.Wlp(src), LongPath.Wlp(dst));
             return new Values();
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            return Value.F;
+            throw FileErrors.Of(pos, Name(), e, src, dst);
         }
     }
 }

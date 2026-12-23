@@ -12,7 +12,7 @@ public class PrimitiveDeleteFile : Primitive
         return
             "Syntax: (delete-file filename)\n" +
             "Library: (scheme file)\n" +
-            "Description: Deletes the named file. Returns unspecified if successful, #f if the file could not be deleted.\n" +
+            "Description: Deletes the named file; of a symbolic link, the link itself. Raises a file error if the file does not exist or cannot be deleted.\n" +
             "Example:\n" +
             "  (delete-file \"temp.txt\")";
     }
@@ -24,6 +24,11 @@ public class PrimitiveDeleteFile : Primitive
         var file = LongPath.Wlp(raw);
         try
         {
+            if (FileErrors.LinkTarget(file) != null)
+            {
+                FileErrors.DeleteLink(file);
+                return new Values();
+            }
             if (!File.Exists(file))
                 throw new SchemeError(pos, new FileErrorObject("delete-file: file does not exist: " + raw, new object[] { Value.AsString(arguments[0]) }));
             File.Delete(file);

@@ -25,7 +25,8 @@ public class PrimitiveFileMode : Primitive
             "Syntax: (set-file-mode! path mode)\n" +
             "Library: (scm fs)\n" +
             "Description: Sets the permission bits of path to the integer mode, in the\n" +
-            "  process (no chmod program). Returns #t, or #f on Windows or failure.\n" +
+            "  process (no chmod program). Returns #t, or #f on Windows.\n" +
+            "  Raises a file error on failure.\n" +
             "Example:\n" +
             "  (set-file-mode! \"script.sh\" #o755) => #t",
         _ =>
@@ -67,13 +68,15 @@ public class PrimitiveFileMode : Primitive
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is PlatformNotSupportedException)
         {
+            if (name == "set-file-mode!")
+                throw FileErrors.Of(pos, name, e, new String(Value.AsString(arguments[0])));
             return Value.F;
         }
     }
 
     // each component's symbolic link resolved, from the root down, with . and ..
     // applied to the resolved path (as realpath(3))
-    static string? RealPath(string path)
+    internal static string? RealPath(string path)
     {
         string full = Path.GetFullPath(path);
         if (!Path.Exists(full)) return null;

@@ -24,6 +24,14 @@ pub fn raise(t: *Thread, msg: []const u8, irritants: []const Word) Err {
     return error.Scheme;
 }
 
+/// The file error (file-error?) of an operation on files that failed: the
+/// message "copy-file: No such file or directory", the paths as irritants
+pub fn fileFailed(t: *Thread, who: []const u8, e: anyerror, paths: []const Word) Err {
+    const msg = std.fmt.allocPrint(std.heap.c_allocator, "{s}: {s}", .{ who, rt.os.writeErrorText(e) }) catch rt.oom();
+    _ = rt.failKind(t, rt.ErrorKind.file, msg, paths);
+    return error.Scheme;
+}
+
 /// t.reserve for an object whose size the caller chose (make-vector, …):
 /// one larger than rt.maxObjectWords is an "out of memory" error
 pub fn reserveObject(t: *Thread, who: []const u8, words: usize) Err!void {

@@ -251,7 +251,7 @@
     ;; tmp becomes file. On Windows that fails while another compilation reads
     ;; file, which then has the same content (its name has the content's hash)
     (define (publish! tmp file)
-      (unless (move-file tmp file)
+      (unless (guard (e (#t #f)) (move-file tmp file) #t)
         (try-delete! tmp)
         (unless (file-exists? file) (error "scmc: cannot create" file))))
 

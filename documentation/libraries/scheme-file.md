@@ -114,7 +114,7 @@ Example:
 ```
 Syntax: (delete-file filename)
 Library: (scheme file)
-Description: Deletes the named file. Returns unspecified if successful, #f if the file could not be deleted.
+Description: Deletes the named file; of a symbolic link, the link itself. Raises a file error if the file does not exist or cannot be deleted.
 Example:
   (delete-file "temp.txt")
 ```

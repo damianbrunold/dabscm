@@ -252,6 +252,9 @@ Example:
 
     (define (suffixed path n) (string-append path "." (number->string n)))
 
+    ;; what cannot be renamed stays: logging goes on in the same file
+    (define (try-move from to) (guard (e (else #f)) (move-file from to)))
+
     (define (rotate-by-size! f)
       (let ((path (log-file-path f))
             (keep (log-file-keep f)))
@@ -261,9 +264,9 @@ Example:
         (let loop ((i (- keep 1)))
           (when (>= i 1)
             (when (file-exists? (suffixed path i))
-              (move-file (suffixed path i) (suffixed path (+ i 1))))
+              (try-move (suffixed path i) (suffixed path (+ i 1))))
             (loop (- i 1))))
-        (if (> keep 0) (move-file path (suffixed path 1)) (delete-file path))
+        (if (> keep 0) (try-move path (suffixed path 1)) (delete-file path))
         (set-log-file-port! f (open-output-file path 'append))))
 
     (define (rotate-by-day! f)
@@ -272,10 +275,10 @@ Example:
         (close-port (log-file-port f))
         (if (file-exists? dated)
             ;; already rotated once today (a restart): keep both
-            (move-file path
-                       (string-append dated "."
-                                      (number->string (current-seconds))))
-            (move-file path dated))
+            (try-move path
+                      (string-append dated "."
+                                     (number->string (current-seconds))))
+            (try-move path dated))
         ;; old files beyond keep go
         (let* ((dir (or (directory-name path) "."))
                (base (string-append (file-name-of path) "."))
