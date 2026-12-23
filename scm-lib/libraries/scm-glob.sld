@@ -182,10 +182,16 @@ Example:
 
     ;; --- Filesystem traversal ---
 
+    ;; a search leaves out the directories it may not read
+    (define (%files dir)
+      (guard (e ((file-error? e) '())) (directory-files dir)))
+    (define (%directories dir)
+      (guard (e ((file-error? e) '())) (directory-directories dir)))
+
     (define (%all-entries dir)
       "Returns a list of (name . type) pairs where type is 'file or 'dir."
-      (append (map (lambda (f) (cons f 'file)) (directory-files dir))
-              (map (lambda (d) (cons d 'dir)) (directory-directories dir))))
+      (append (map (lambda (f) (cons f 'file)) (%files dir))
+              (map (lambda (d) (cons d 'dir)) (%directories dir))))
 
     (define (%segment-pattern-allows-dots? seg)
       "Returns #t if the segment pattern explicitly starts with a dot."
@@ -193,7 +199,7 @@ Example:
 
     (define (%collect-dirs-recursive dir include-dots?)
       "Collect dir and all subdirectories recursively. Returns list of paths."
-      (let ((subdirs (directory-directories dir)))
+      (let ((subdirs (%directories dir)))
         (let
             ((filtered (if include-dots?
                            subdirs

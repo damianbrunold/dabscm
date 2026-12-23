@@ -404,6 +404,7 @@ Example:
 Syntax: (directory-directories dirname)
 Library: (scm fs)
 Description: Returns a list of subdirectory names (not full paths) in the directory dirname.
+  A file error if the directory does not exist or cannot be read.
 Example:
   (directory-directories "/usr") => ("bin" "lib" "share" ...)
 ```
@@ -427,6 +428,7 @@ Library: (scm fs)
 Description: Returns a list of the names (not full paths) of the files in the
   directory dirname, without its subdirectories (directory-entries lists
   both).
+  A file error if the directory does not exist or cannot be read.
 Example:
   (directory-files "/tmp") => ("file1.txt" "file2.txt" ...)
 ```

@@ -106,6 +106,8 @@
 
     ;; Files under dir as sorted "/"-joined relative paths.
     (define (tree-files dir)
+      (if (directory-exists? dir) (tree-files-in dir) '()))
+    (define (tree-files-in dir)
       (sort-strings (let walk ((rel ""))
                       (let ((os (if (string=? rel "")
                                     dir
@@ -122,6 +124,10 @@
                                  (lambda (d)
                                    (if (skip-name? d) '() (walk (join d))))
                                  (directory-directories os)))))))
+
+    ;; The names of the files in dir, none if there is no such directory
+    (define (files-in dir)
+      (if (directory-exists? dir) (directory-files dir) '()))
 
     (define (sort-strings l) (sort l string<?))
 
@@ -625,8 +631,7 @@ Example:
                                       (and (string-suffix? ".scm" f)
                                            (not (member f bin-exclude))))
                                     (sort-strings
-                                     (directory-files
-                                      (join-path dir "bin")))))
+                                     (files-in (join-path dir "bin")))))
                (programs (if native?
                              (compile-native-programs
                               dir
@@ -731,7 +736,7 @@ Example:
                                  (lambda (f)
                                    (or (string-suffix? ".service" f)
                                        (string-suffix? ".timer" f)))
-                                 (sort-strings (directory-files units-dir)))))
+                                 (sort-strings (files-in units-dir)))))
                (doc (string-append "usr/share/doc/" pkg "/"))
                (doc-files (append (list
                                    (from
@@ -759,8 +764,7 @@ Example:
                                    (sort-strings
                                     (filter
                                      (lambda (f) (string-suffix? ".example" f))
-                                     (directory-files
-                                      (join-path dir "deploy")))))))
+                                     (files-in (join-path dir "deploy")))))))
                (runtime-files (append (if
                                        native?
                                        (list

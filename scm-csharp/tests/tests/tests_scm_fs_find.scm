@@ -3,6 +3,8 @@
         (srfi 132)
         (scm fs)
         (scm fs-find)
+        (scm glob)
+        (scm source)
         (scm test))
 
 (test-runner-factory scm-test-runner)
@@ -57,6 +59,25 @@
   (test-equal '(1 2 3) (xargs (lambda (x) x) '(1 2 3)))
   (test-equal '(2 2 1)
               (xargs (lambda (b) (length b)) '(a b c d e) '(batch-size . 2))))
+
+;; a search leaves out what it may not read (root may, Windows has no modes)
+(test-group "unreadable directories"
+  (let ((locked (string-append base "/locked")))
+    (make-directory locked)
+    (touch (string-append locked "/e.txt"))
+    (set-file-mode! locked 0)
+    (when (guard (e ((file-error? e) #t)) (directory-files locked) #f)
+      (test-equal '("a.txt" "c.txt")
+                  (basenames (find-file base '(name . "*.txt"))))
+      (test-equal 0 (du base 'apparent-size))
+      (test-assert (string? (tree base)))
+      (test-equal '("a.txt" "c.txt")
+                  (basenames (glob (string-append base "/**/*.txt"))))
+      (test-equal '() (collect-source-files (list base))))
+    (set-file-mode! locked #o755))
+  (let ((missing (string-append base "/missing")))
+    (test-equal '() (find-file missing))
+    (test-equal '() (glob (string-append missing "/*")))))
 
 (rm base 'recursive)
 

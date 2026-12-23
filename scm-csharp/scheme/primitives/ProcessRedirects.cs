@@ -107,6 +107,50 @@ internal sealed class ProcessRedirects
             sp.stderrPort = InputPort(proc.StandardError.BaseStream, "stderr", "{process stderr}");
     }
 
+    // stdout and stderr go to one place, in the order they are written. .NET
+    // makes a pipe for each and what is read from two pipes has lost its
+    // order, so on POSIX a sh sends stderr to stdout's pipe and then becomes
+    // the program (exec: the pid stays). Null on Windows, where the two are
+    // joined as they come, and for a program not found (the start reports it).
+    public static (string, List<string>)? OnePipeCommand(string cmd, List<string> args)
+    {
+        if (OperatingSystem.IsWindows()) return null;
+        var path = Resolve(cmd);
+        if (path == null) return null;
+        var all = new List<string> { "-c", "exec \"$0\" \"$@\" 2>&1", path };
+        all.AddRange(args);
+        return ("/bin/sh", all);
+    }
+
+    // The file Process.Start would run for cmd: relative to the current
+    // directory (not the child's), else from PATH
+    private static string? Resolve(string cmd)
+    {
+        if (cmd.Length == 0) return null;
+        var here = Path.GetFullPath(cmd);
+        if (IsExecutable(here)) return here;
+        if (cmd.Contains('/')) return null;
+        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
+        {
+            if (dir.Length == 0) continue;
+            var f = Path.GetFullPath(Path.Combine(dir, cmd));
+            if (IsExecutable(f)) return f;
+        }
+        return null;
+    }
+
+    private static bool IsExecutable(string path)
+    {
+        const UnixFileMode x = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+        return !OperatingSystem.IsWindows() && File.Exists(path) && (File.GetUnixFileMode(path) & x) != 0;
+    }
+
+    // 'stderr 'stdout
+    public bool JoinsStderr => stderrToStdout;
+
+    // The program was started by OnePipeCommand: its stderr is in stdout's pipe
+    public void StderrIsJoined() => stderrToStdout = false;
+
     // start-program's 'log-file takes stdout and stderr
     public void DropOutput()
     {

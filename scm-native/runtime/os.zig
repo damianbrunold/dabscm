@@ -302,12 +302,12 @@ pub fn deleteTree(path: []const u8) !void {
 pub const DirEntry = struct { name: []const u8, kind: EntryKind };
 
 /// The entries of a directory (names allocated with the page allocator)
-pub fn listDirectory(path: []const u8) ?[]DirEntry {
-    var dir = std.Io.Dir.cwd().openDir(io, path, .{ .iterate = true }) catch return null;
+pub fn listDirectory(path: []const u8) ![]DirEntry {
+    var dir = try std.Io.Dir.cwd().openDir(io, path, .{ .iterate = true });
     defer dir.close(io);
     var list: std.ArrayList(DirEntry) = .empty;
     var it = dir.iterate();
-    while (it.next(io) catch null) |e| {
+    while (try it.next(io)) |e| {
         const kind: EntryKind = switch (e.kind) {
             .file => .file,
             .directory => .directory,
@@ -1214,7 +1214,7 @@ pub fn listProcesses() []i64 {
     if (is_windows) return w32.listProcesses();
     if (is_macos) return mac.listProcesses();
     var list: std.ArrayList(i64) = .empty;
-    const entries = listDirectory("/proc") orelse return list.items;
+    const entries = listDirectory("/proc") catch return list.items;
     for (entries) |e| {
         const n = std.fmt.parseInt(i64, e.name, 10) catch continue;
         list.append(pa, n) catch break;

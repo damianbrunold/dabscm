@@ -612,9 +612,12 @@ Example:
   (collect-source-files '(\"src\" \"main.scm\") '(\"*-generated.sld\"))
     => (\"src/a.sld\" \"src/sub/b.scm\" \"main.scm\")"
       (let ((excludes (if (pair? maybe-excludes) (car maybe-excludes) '())))
+        ;; a search leaves out the directories it may not read
+        (define (names list-names dir)
+          (guard (e ((file-error? e) '())) (list-names dir)))
         (define (walk dir rel acc)
-          (let* ((files (list-sort-strings (directory-files dir)))
-                 (dirs (list-sort-strings (directory-directories dir)))
+          (let* ((files (list-sort-strings (names directory-files dir)))
+                 (dirs (list-sort-strings (names directory-directories dir)))
                  (acc (let loop ((fs files) (acc acc))
                         (if (null? fs)
                             acc

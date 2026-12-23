@@ -104,7 +104,7 @@
 (touch "/tmp/marker")
 (delete-file "b.txt")</code></pre>
 <p><a class="xref" href="#e8"><code>current-directory</code></a> / <a class="xref" href="#e2"><code>cd</code></a> manage the working directory; <a class="xref" href="#e3"><code>chmod</code></a>, <a class="xref" href="#e4"><code>chown</code></a>, <a class="xref" href="#e5"><code>copy-directory</code></a>, and <a class="xref" href="#e9"><code>delete-directory</code></a> round out the toolkit. <a class="xref" href="#e5"><code>copy-directory</code></a> copies the symbolic links in a directory as links, and <a class="xref" href="#e9"><code>delete-directory</code></a> deletes them without following them.</p>
-<p>An operation that changes something raises an error if it fails; for the ones that run no other program it is a file error, with the paths as irritants. A query gives <code>#f</code> for what does not exist:</p>
+<p>An operation that changes something raises an error if it fails; for the ones that run no other program it is a file error, with the paths as irritants. So does listing a directory (<a class="xref" href="#e14"><code>directory-files</code></a>, <a class="xref" href="#e11"><code>directory-directories</code></a>, <a class="xref" href="#e12"><code>directory-entries</code></a>) that does not exist or cannot be read. A query gives <code>#f</code> for what does not exist:</p>
 <pre><code class="language-scheme">(file-size "no-such-file")     ;; =&gt; #f
 (guard (e ((file-error? e) (error-object-message e)))
   (copy-file "no-such-file" "b.txt"))
@@ -218,6 +218,7 @@ Example:
   <pre class="entry-doc">Syntax: (directory-directories dirname)
 Library: (scm fs)
 Description: Returns a list of subdirectory names (not full paths) in the directory dirname.
+  A file error if the directory does not exist or cannot be read.
 Example:
   (directory-directories "/usr") =&gt; ("bin" "lib" "share" ...)</pre>
 </div>
@@ -226,6 +227,7 @@ Example:
   <pre class="entry-doc">Syntax: (directory-entries dirname)
 Library: (scm fs)
 Description: Returns a list of (name . type) pairs for the entries in dirname, where name is the entry name (not a full path) and type is one of the symbols file, directory, or symlink. Symlinks are reported as symlink regardless of what they point to (they are not followed).
+  A file error if the directory does not exist or cannot be read.
 Example:
   (directory-entries "/tmp") =&gt; (("a.txt" . file) ("sub" . directory) ("link" . symlink) ...)</pre>
 </div>
@@ -245,6 +247,7 @@ Library: (scm fs)
 Description: Returns a list of the names (not full paths) of the files in the
   directory dirname, without its subdirectories (directory-entries lists
   both).
+  A file error if the directory does not exist or cannot be read.
 Example:
   (directory-files "/tmp") =&gt; ("file1.txt" "file2.txt" ...)</pre>
 </div>

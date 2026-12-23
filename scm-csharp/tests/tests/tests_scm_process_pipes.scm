@@ -4,6 +4,7 @@
 ;; yes), so they are skipped on Windows.
 
 (import (scheme base)
+        (scheme file)
         (scheme time)
         (srfi 18)
         (scm system)
@@ -60,6 +61,31 @@
                          '((stdout pipe) (stderr stdout)))))
     (test-equal '("out" "err") (read-lines (process-stdout p)))
     (test-equal 0 (process-wait p)))
+  ;; in the order written, also in a file and a log
+  (let* ((script "for i in 1 2 3 4 5 6 7 8 9; do echo $i; echo e$i >&2; done")
+         (command (list "sh" "-c" script "it's" "a b"))
+         (lines '("1" "e1" "2" "e2" "3" "e3" "4" "e4" "5" "e5" "6" "e6" "7"
+                  "e7" "8" "e8" "9" "e9"))
+         (file "tests-process-order.txt")
+         (file-lines (lambda () (call-with-input-file file read-lines))))
+    (do ((k 0 (+ k 1))) ((= k 10))
+      (let ((p (start-program command '((stdout pipe) (stderr stdout)))))
+        (test-equal lines (read-lines (process-stdout p)))
+        (process-wait p)))
+    (test-equal 0 (run-program command `((stdout ,file) (stderr stdout))))
+    (test-equal lines (file-lines))
+    (process-wait (start-program command `((log-file ,file))))
+    (test-equal lines (file-lines))
+    (delete-file file))
+  ;; the arguments and the exit code pass unchanged; a program not found
+  (let
+      ((p (start-program '("sh" "-c" "echo \"$0|$1|$2\" >&2; exit 7" "it's"
+                                "a  b" "$x*")
+                         '((stdout pipe) (stderr stdout)))))
+    (test-equal '("it's|a  b|$x*") (read-lines (process-stdout p)))
+    (test-equal 7 (process-wait p)))
+  (test-error (start-program '("no-such-program-x")
+                             '((stdout pipe) (stderr stdout))))
 
   ;; text is UTF-8 both ways; 'binary makes all pipes or the ones named binary
   (let

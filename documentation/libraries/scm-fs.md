@@ -37,8 +37,10 @@ copies the symbolic links in a directory as links, and `delete-directory` delete
 them without following them.
 
 An operation that changes something raises an error if it fails; for the ones
-that run no other program it is a file error, with the paths as irritants. A
-query gives `#f` for what does not exist:
+that run no other program it is a file error, with the paths as irritants.
+So does listing a directory (`directory-files`, `directory-directories`,
+`directory-entries`) that does not exist or cannot be read. A query gives `#f` for
+what does not exist:
 
 ```scheme
 (file-size "no-such-file")     ;; => #f
@@ -178,6 +180,7 @@ Example:
 Syntax: (directory-directories dirname)
 Library: (scm fs)
 Description: Returns a list of subdirectory names (not full paths) in the directory dirname.
+  A file error if the directory does not exist or cannot be read.
 Example:
   (directory-directories "/usr") => ("bin" "lib" "share" ...)
 ```
@@ -188,6 +191,7 @@ Example:
 Syntax: (directory-entries dirname)
 Library: (scm fs)
 Description: Returns a list of (name . type) pairs for the entries in dirname, where name is the entry name (not a full path) and type is one of the symbols file, directory, or symlink. Symlinks are reported as symlink regardless of what they point to (they are not followed).
+  A file error if the directory does not exist or cannot be read.
 Example:
   (directory-entries "/tmp") => (("a.txt" . file) ("sub" . directory) ("link" . symlink) ...)
 ```
@@ -211,6 +215,7 @@ Library: (scm fs)
 Description: Returns a list of the names (not full paths) of the files in the
   directory dirname, without its subdirectories (directory-entries lists
   both).
+  A file error if the directory does not exist or cannot be read.
 Example:
   (directory-files "/tmp") => ("file1.txt" "file2.txt" ...)
 ```

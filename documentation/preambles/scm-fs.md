@@ -33,8 +33,10 @@ copies the symbolic links in a directory as links, and `delete-directory` delete
 them without following them.
 
 An operation that changes something raises an error if it fails; for the ones
-that run no other program it is a file error, with the paths as irritants. A
-query gives `#f` for what does not exist:
+that run no other program it is a file error, with the paths as irritants.
+So does listing a directory (`directory-files`, `directory-directories`,
+`directory-entries`) that does not exist or cannot be read. A query gives `#f` for
+what does not exist:
 
 ```scheme
 (file-size "no-such-file")     ;; => #f

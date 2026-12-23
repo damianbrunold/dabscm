@@ -13,6 +13,7 @@ public class PrimitiveDirectoryDirectories : Primitive
             "Syntax: (directory-directories dirname)\n" +
             "Library: (scm fs)\n" +
             "Description: Returns a list of subdirectory names (not full paths) in the directory dirname.\n" +
+            "  A file error if the directory does not exist or cannot be read.\n" +
             "Example:\n" +
             "  (directory-directories \"/usr\") => (\"bin\" \"lib\" \"share\" ...)";
     }
@@ -20,8 +21,8 @@ public class PrimitiveDirectoryDirectories : Primitive
     public override object Apply(SourcePos? pos, object[] arguments)
     {
         CheckArgs(pos, arguments, 1, 1);
-        var di = new DirectoryInfo(LongPath.Wlp(new String(Value.AsString(arguments[0]))));
-        var dirs = di.GetDirectories();
+        var dir = LongPath.Wlp(new String(Value.AsString(arguments[0])));
+        var dirs = FileErrors.Listing(pos, Name(), dir, di => di.GetDirectories());
         object result = Value.NIL;
         for (int i = dirs.Length - 1; i >= 0; i--)
         {

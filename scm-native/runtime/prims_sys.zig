@@ -519,9 +519,9 @@ const FailedCopy = struct { src: []const u8 = "", dst: []const u8 = "" };
 
 /// Files and links first, then the subdirectories (as the JVM implementation)
 fn copyContents(src: []const u8, dst: []const u8, failed: *FailedCopy) anyerror!void {
-    const entries = os.listDirectory(src) orelse {
+    const entries = os.listDirectory(src) catch |err| {
         failed.* = .{ .src = src, .dst = dst };
-        return error.AccessDenied;
+        return err;
     };
     for ([_]bool{ false, true }) |directories| for (entries) |e| {
         const s = std.fs.path.join(pa, &.{ src, e.name }) catch rt.oom();

@@ -34,6 +34,20 @@ static class FileErrors
         return i > 0 ? e.Message.Substring(0, i) : e.Message;
     }
 
+    /// <summary>What list gets from the directory at path, or a file error.</summary>
+    public static T[] Listing<T>(SourcePos? pos, string who, string path, Func<DirectoryInfo, T[]> list)
+    {
+        try
+        {
+            return list(new DirectoryInfo(path));
+        }
+        catch (Exception e)
+        {
+            if (File.Exists(path)) throw Of(pos, who, NotDirectory, path);
+            throw Of(pos, who, e, path);
+        }
+    }
+
     /// <summary>The target of the symbolic link at path, or null if it is none.</summary>
     public static string? LinkTarget(string path)
     {

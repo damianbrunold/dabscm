@@ -18,6 +18,7 @@ public class PrimitiveDirectoryDirectories extends Primitive {
         return "Syntax: (directory-directories dirname)\n" +
                "Library: (scm fs)\n" +
                "Description: Returns a list of subdirectory names (not full paths) in the directory dirname.\n" +
+               "  A file error if the directory does not exist or cannot be read.\n" +
                "Example:\n" +
                "  (directory-directories \"/usr\") => (\"bin\" \"lib\" \"share\" ...)";
     }
@@ -35,7 +36,7 @@ public class PrimitiveDirectoryDirectories extends Primitive {
                 result = new Pair(entries.get(i).getFileName().toString().toCharArray(), result);
             }
         } catch (Exception e) {
-            // null/NPE on non-directory before; return empty list instead.
+            throw FileErrors.of(pos, name(), e, dir);
         }
         return result;
     }

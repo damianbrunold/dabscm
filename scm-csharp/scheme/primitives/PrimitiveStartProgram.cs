@@ -56,11 +56,21 @@ public class PrimitiveStartProgram : Primitive
                 && !PrimitiveGetProperty.GetProperty(options, "new-group", Value.F).Equals(Value.F);
             if (newGroup && !OperatingSystem.IsWindows())
                 (cmd, args) = ProcessRedirects.NewGroupCommand(cmd, args);
+            var redirects = ProcessRedirects.Parse(options);
+            bool toLog = options != Value.NIL
+                && !PrimitiveGetProperty.GetProperty(options, "log-file", Value.F).Equals(Value.F);
+            bool onePipe = false;
+            if ((toLog || redirects.JoinsStderr)
+                && ProcessRedirects.OnePipeCommand(cmd, args) is var (sh, shArgs))
+            {
+                (cmd, args) = (sh, shArgs);
+                onePipe = true;
+                redirects.StderrIsJoined();
+            }
             var psi = ProcUtil.CreateStartInfo(cmd, args);
             psi.UseShellExecute = false;
             if (newGroup && OperatingSystem.IsWindows())
                 psi.CreateNewProcessGroup = true;
-            var redirects = ProcessRedirects.Parse(options);
             // Mirror the JDK: suppress a console window only when we have no
             // console ourselves. With one, the child shares it and so receives
             // Ctrl+C / Ctrl+Break like the rest of the console group — as child
@@ -89,7 +99,7 @@ public class PrimitiveStartProgram : Primitive
                 {
                     logfile = new String(Value.AsString(logfileVal));
                     psi.RedirectStandardOutput = true;
-                    psi.RedirectStandardError = true;
+                    psi.RedirectStandardError = !onePipe;
                 }
 
                 ProcessEnvUtil.Apply(psi, options);
@@ -136,7 +146,7 @@ public class PrimitiveStartProgram : Primitive
             if (logfile != null)
             {
                 proc.BeginOutputReadLine();
-                proc.BeginErrorReadLine();
+                if (!onePipe) proc.BeginErrorReadLine();
                 readingStarted.Set();
             }
             redirects.Start(proc);

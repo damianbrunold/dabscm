@@ -15,6 +15,7 @@ public class PrimitiveDirectoryFiles : Primitive
             "Description: Returns a list of the names (not full paths) of the files in the\n" +
             "  directory dirname, without its subdirectories (directory-entries lists\n" +
             "  both).\n" +
+            "  A file error if the directory does not exist or cannot be read.\n" +
             "Example:\n" +
             "  (directory-files \"/tmp\") => (\"file1.txt\" \"file2.txt\" ...)";
     }
@@ -22,8 +23,8 @@ public class PrimitiveDirectoryFiles : Primitive
     public override object Apply(SourcePos? pos, object[] arguments)
     {
         CheckArgs(pos, arguments, 1, 1);
-        var di = new DirectoryInfo(LongPath.Wlp(new String(Value.AsString(arguments[0]))));
-        var files = di.GetFiles();
+        var dir = LongPath.Wlp(new String(Value.AsString(arguments[0])));
+        var files = FileErrors.Listing(pos, Name(), dir, di => di.GetFiles());
         object result = Value.NIL;
         for (int i = files.Length - 1; i >= 0; i--)
         {

@@ -53,8 +53,14 @@ public class PrimitiveRunProgram : Primitive
             }
 
             var process = new Process();
-            process.StartInfo = ProcUtil.CreateStartInfo(cmd, args);
             var redirects = ProcessRedirects.Parse(options);
+            if (redirects.JoinsStderr
+                && ProcessRedirects.OnePipeCommand(cmd, args) is var (sh, shArgs))
+            {
+                (cmd, args) = (sh, shArgs);
+                redirects.StderrIsJoined();
+            }
+            process.StartInfo = ProcUtil.CreateStartInfo(cmd, args);
             redirects.Apply(process.StartInfo);
 
             if (options != Value.NIL)

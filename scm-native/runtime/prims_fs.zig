@@ -172,7 +172,11 @@ fn deleteDirectory(t: *Thread) Err!Word {
 pub const @"%delete-directory" = WN("delete-directory", deleteDirectory, 1, 1);
 
 fn listing(t: *Thread, comptime which: enum { files, directories, entries }) Err!Word {
-    const entries = os.listDirectory(try pathArg(t, 0)) orelse return P.raise(t, "cannot read directory", &.{arg(t, 0)});
+    const entries = os.listDirectory(try pathArg(t, 0)) catch |e| return P.fileFailed(t, switch (which) {
+        .files => "directory-files",
+        .directories => "directory-directories",
+        .entries => "directory-entries",
+    }, e, &.{arg(t, 0)});
     var total: usize = 0;
     for (entries) |e| total += data.stringWords(e.name.len, true) + 6;
     t.reserve(total);

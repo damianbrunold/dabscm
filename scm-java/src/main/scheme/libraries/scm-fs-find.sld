@@ -32,18 +32,24 @@
             (string-append dir name)
             (string-append dir path-sep name))))
 
+    ;; a search leaves out the directories it may not read
+    (define (%files dir)
+      (guard (e ((file-error? e) '())) (directory-files dir)))
+    (define (%directories dir)
+      (guard (e ((file-error? e) '())) (directory-directories dir)))
+
     (define (%walk root)
       "Yields a list of (path type) pairs reachable from root.
 type is one of 'file or 'directory. root itself is included."
       (let walk ((p root) (acc '()))
         (cond ((directory-exists? p)
                (let* ((acc (cons (list p 'directory) acc))
-                      (subs (directory-files p))
+                      (subs (%files p))
                       (acc (fold (lambda (n a)
                                    (cons (list (%join p n) 'file) a))
                                  acc
                                  subs))
-                      (dirs (directory-directories p)))
+                      (dirs (%directories p)))
                  (fold (lambda (d a) (walk (%join p d) a)) acc dirs)))
               ((file-exists? p) (cons (list p 'file) acc))
               (else acc))))
@@ -123,14 +129,14 @@ Example:
                      0)))
               (else (let walk ((p path) (acc 0))
                       (cond ((directory-exists? p)
-                             (let* ((files (directory-files p))
+                             (let* ((files (%files p))
                                     (acc
                                      (fold
                                       (lambda (n a)
                                         (+ a (file-size (%join p n))))
                                       acc
                                       files))
-                                    (dirs (directory-directories p)))
+                                    (dirs (%directories p)))
                                (fold (lambda (d a) (walk (%join p d) a))
                                      acc
                                      dirs)))
@@ -227,9 +233,9 @@ Example:
           (let* ((files (if dirs-only?
                             '()
                             (map (lambda (n) (cons n #f))
-                                 (directory-files dir))))
+                                 (%files dir))))
                  (dirs (map (lambda (n) (cons n #t))
-                            (directory-directories dir)))
+                            (%directories dir)))
                  (all (append files dirs))
                  (cmp (lambda (a b) (string<? (car a) (car b)))))
             (sort-by cmp all)))

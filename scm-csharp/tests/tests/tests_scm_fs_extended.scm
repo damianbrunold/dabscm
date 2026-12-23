@@ -85,6 +85,25 @@
   (test-equal "bar" (normalized-path "./foo/../bar"))
   (test-equal "sub" (normalized-path "sub")))
 
+(test-group "listing a directory that is none"
+  (let ((failure (lambda (list-names path)
+                   (guard (e ((file-error? e)
+                              (cons (error-object-message e)
+                                    (error-object-irritants e))))
+                     (list-names path))))
+        (missing (string-append base "/missing"))
+        (file (string-append base "/plain")))
+    (touch file)
+    (for-each
+     (lambda (list-names name)
+       (test-equal (list (string-append name ": No such file or directory")
+                         missing)
+                   (failure list-names missing))
+       (test-equal (list (string-append name ": Not a directory") file)
+                   (failure list-names file)))
+     (list directory-files directory-directories directory-entries)
+     '("directory-files" "directory-directories" "directory-entries"))))
+
 (rm base 'recursive)
 
 (test-end "scm-fs-extended")

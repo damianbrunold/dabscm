@@ -17,6 +17,7 @@ public class PrimitiveDirectoryEntries extends Primitive {
         return "Syntax: (directory-entries dirname)\n" +
                "Library: (scm fs)\n" +
                "Description: Returns a list of (name . type) pairs for the entries in dirname, where name is the entry name (not a full path) and type is one of the symbols file, directory, or symlink. Symlinks are reported as symlink regardless of what they point to (they are not followed).\n" +
+               "  A file error if the directory does not exist or cannot be read.\n" +
                "Example:\n" +
                "  (directory-entries \"/tmp\") => ((\"a.txt\" . file) (\"sub\" . directory) (\"link\" . symlink) ...)";
     }
@@ -41,7 +42,7 @@ public class PrimitiveDirectoryEntries extends Primitive {
             }
             return result;
         } catch (Exception e) {
-            return result;
+            throw FileErrors.of(pos, name(), e, dir);
         }
     }
 }

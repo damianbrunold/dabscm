@@ -20,6 +20,7 @@ public class PrimitiveDirectoryFiles extends Primitive {
                "Description: Returns a list of the names (not full paths) of the files in the\n" +
                "  directory dirname, without its subdirectories (directory-entries lists\n" +
                "  both).\n" +
+               "  A file error if the directory does not exist or cannot be read.\n" +
                "Example:\n" +
                "  (directory-files \"/tmp\") => (\"file1.txt\" \"file2.txt\" ...)";
     }
@@ -37,8 +38,7 @@ public class PrimitiveDirectoryFiles extends Primitive {
                 result = new Pair(entries.get(i).getFileName().toString().toCharArray(), result);
             }
         } catch (Exception e) {
-            // listFiles() returned null (and NPE'd) on a non-directory before;
-            // return an empty list instead.
+            throw FileErrors.of(pos, name(), e, dir);
         }
         return result;
     }
