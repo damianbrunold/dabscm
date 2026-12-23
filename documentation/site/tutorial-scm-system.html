@@ -220,7 +220,7 @@
 <h2 id="odds-and-ends">Odds and ends</h2>
 <pre><code class="language-scheme">(string-length (uuidgen))                         ;; =&gt; 36
 (sleep 0.01)</code></pre>
-<p><code>ps</code>, <code>pgrep</code> and <code>pkill</code> list and signal processes; <code>watch</code> runs a thunk repeatedly with a delay; <a class="xref" href="scm-system.html#e28"><code>set-interrupt-handler!</code></a> reacts to Ctrl+C, for interactive programs that poll with <a class="xref" href="scm-system.html#e44"><code>take-interrupt!</code></a>.</p>
+<p><code>ps</code>, <code>pgrep</code> and <code>pkill</code> list and signal processes; <code>watch</code> runs a thunk repeatedly with a delay; <a class="xref" href="scm-system.html#e28"><code>set-interrupt-handler!</code></a> reacts to Ctrl+C, for interactive programs that poll with <a class="xref" href="scm-system.html#e45"><code>take-interrupt!</code></a>.</p>
 <h2 id="scm-sysadmin-one-import-for-scripts">(scm sysadmin): one import for scripts</h2>
 <p><a class="xref" href="scm-sysadmin.html"><code>(scm sysadmin)</code></a> re-exports the procedures system scripts typically need: files and paths (<a class="xref" href="scm-fs.html"><code>(scm fs)</code></a>), finding (<a class="xref" href="scm-fs-find.html"><code>(scm fs-find)</code></a>), text tools (<a class="xref" href="scm-text.html"><code>(scm text)</code></a>), archives, remote copies (<code>curl</code>, <code>rsync</code>, <code>scp</code>, <code>ssh</code>, <code>wget</code>), processes, dates, logging, hashing and JSON reading. One import, and a script reads like a shell script:</p>
 <pre><code class="language-scheme no-test">(import (scheme base) (scm sysadmin))

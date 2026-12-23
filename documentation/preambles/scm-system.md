@@ -51,6 +51,20 @@ sends a signal by name:
 (kill (current-pid) 'hup)
 ```
 
+A program that sets up the terminal (raw mode, the alternate screen) puts it
+in order before Ctrl+Z stops it, and sets it up again after `fg`:
+
+```scheme
+(set-signal-handler! 'tstp
+  (lambda (sig)
+    (leave-screen!)
+    (suspend-program)          ;; stops here; goes on after fg
+    (enter-screen!)))
+```
+
+In raw mode Ctrl+Z arrives as a key: the program then calls the same procedure
+when it reads it.
+
 `run-parallel` maps a procedure over inputs using threads:
 
 ```scheme

@@ -39,6 +39,7 @@
           sleep
           start-pipeline
           start-program
+          suspend-program
           sys-machine-name
           sys-num-cpu-cores
           sys-os-version
@@ -86,7 +87,8 @@
 
     (define %signal-handler-set! (%primitive "%signal-handler-set!"))
     (define %signal-wait (%primitive "%signal-wait"))
-    (define signal-names '(int term hup usr1 usr2))
+    (define suspend-program (%primitive "suspend-program"))
+    (define signal-names '(int term hup usr1 usr2 tstp cont))
     (define signal-handlers '()) ; (signal . handler)
     (define signal-mutex (make-mutex 'signals))
     (define signal-thread #f)
@@ -123,7 +125,9 @@
       "Syntax: (set-signal-handler! signal handler)
 Library: (scm system)
 Description: Sets what a signal does. signal is 'term (systemd's stop,
-  kill), 'hup (reload), 'usr1, 'usr2 or 'int (Ctrl+C). handler is a
+  kill), 'hup (reload), 'usr1, 'usr2, 'int (Ctrl+C), 'tstp (Ctrl+Z: with a
+  handler the program goes on until it calls suspend-program) or 'cont (it
+  was continued after a stop, by the shell's fg or bg). handler is a
   procedure of one argument, the signal, or 'ignore, or 'default (what the
   signal did at the start: most end the program). A procedure runs on a
   thread of its own, one signal after the other, while the program goes on;
@@ -137,7 +141,7 @@ Example:
   (set-signal-handler! 'usr1 'ignore)"
       (unless (memq sig signal-names)
         (error
-         "set-signal-handler!: expected 'int, 'term, 'hup, 'usr1 or 'usr2"
+         "set-signal-handler!: expected 'int, 'term, 'hup, 'usr1, 'usr2, 'tstp or 'cont"
          sig))
       (unless (or (procedure? handler) (memq handler '(default ignore)))
         (error

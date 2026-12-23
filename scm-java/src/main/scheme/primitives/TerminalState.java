@@ -29,8 +29,7 @@ final class TerminalState {
             Object signal = signalClass.getConstructor(String.class).newInstance("WINCH");
             InvocationHandler ih = (Object proxy, Method method, Object[] args) -> {
                 if (method.getName().equals("handle")) {
-                    cachedSize = null;
-                    resizeCount.incrementAndGet();
+                    resized();
                     return null;
                 }
                 if (method.getName().equals("hashCode")) return System.identityHashCode(proxy);
@@ -46,6 +45,12 @@ final class TerminalState {
             installed = false;
         }
         return installed;
+    }
+
+    /** The size of the terminal has changed, or may have. */
+    static void resized() {
+        cachedSize = null;
+        resizeCount.incrementAndGet();
     }
 
     static boolean resizeTracked() {

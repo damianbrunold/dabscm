@@ -1604,8 +1604,9 @@ pub fn takeInterrupt() bool {
 // --- set-signal-handler! ------------------------------------------------------------
 
 /// The signals of set-signal-handler!, in the order of its names
-/// (int term hup usr1 usr2)
-const handled_signals = [_]std.posix.SIG{ .INT, .TERM, .HUP, .USR1, .USR2 };
+/// (int term hup usr1 usr2 tstp cont)
+const handled_signals = [_]std.posix.SIG{ .INT, .TERM, .HUP, .USR1, .USR2, .TSTP, .CONT };
+const tstp_index = 5;
 /// 0 default, 1 ignore, 2 catch
 var signal_modes: [handled_signals.len]std.atomic.Value(u8) = @splat(.init(0));
 var signal_saved: [handled_signals.len]?std.posix.Sigaction = @splat(null);
@@ -1613,10 +1614,19 @@ var signal_saved: [handled_signals.len]?std.posix.Sigaction = @splat(null);
 /// end does not block), signalWait reads it
 var signal_pipe = [2]std.c.fd_t{ -1, -1 };
 var signal_lock: std.Io.Mutex = .init;
+/// TSTP: how many arrived, and whether one is queued that still counts (none
+/// from before the program was stopped and continued)
+var stop_requests: std.atomic.Value(u32) = .init(0);
+var stop_queued: std.atomic.Value(bool) = .init(false);
 
 fn onSignal(sig: std.posix.SIG) callconv(.c) void {
     for (handled_signals, 0..) |s, i| if (s == sig) {
-        if (signal_modes[i].load(.monotonic) != 2) return;
+        const caught = signal_modes[i].load(.monotonic) == 2;
+        if (i == tstp_index) {
+            if (caught) stop_queued.store(true, .monotonic);
+            _ = stop_requests.fetchAdd(1, .monotonic);
+        }
+        if (!caught) return;
         const saved = std.c._errno().*;
         const b = [1]u8{@intCast(i)};
         _ = std.c.write(signal_pipe[1], &b, 1);
@@ -1633,6 +1643,10 @@ pub fn setSignalMode(i: usize, mode: u8) bool {
     if (is_windows) return false;
     signal_lock.lockUncancelable(io);
     defer signal_lock.unlock(io);
+    return setSignalModeLocked(i, mode);
+}
+
+fn setSignalModeLocked(i: usize, mode: u8) bool {
     if (signal_pipe[0] < 0) {
         var fds: [2]std.c.fd_t = undefined;
         if (std.c.pipe(&fds) != 0) return false;
@@ -1680,9 +1694,36 @@ pub fn signalWait(timeout_ms: i64) ?usize {
         if (r < 0 and std.c._errno().* == @intFromEnum(std.c.E.INTR)) continue;
         if (r <= 0) return null;
         var b: [1]u8 = undefined;
-        if (std.c.read(signal_pipe[0], &b, 1) == 1) return b[0];
-        return null;
+        if (std.c.read(signal_pipe[0], &b, 1) != 1) return null;
+        if (b[0] == tstp_index and !stop_queued.swap(false, .monotonic)) continue;
+        return b[0];
     }
+}
+
+/// Stop the process group, this process last and by the signal's default
+/// action: only that lets the system drop it where no shell could continue
+/// the program. raise sends it to this thread, so that it has taken effect,
+/// and the program was continued, when it returns. False on Windows
+pub fn suspendProgram() bool {
+    if (is_windows) return false;
+    signal_lock.lockUncancelable(io);
+    defer signal_lock.unlock(io);
+    const before = signal_modes[tstp_index].load(.monotonic);
+    if (!setSignalModeLocked(tstp_index, 1)) return false;
+    blockingBegin();
+    defer blockingEnd();
+    const seen = stop_requests.load(.monotonic);
+    _ = std.c.kill(0, .TSTP);
+    // ours is dropped, but must have come
+    var i: usize = 0;
+    while (i < 1000 and stop_requests.load(.monotonic) == seen) : (i += 1) sleepMs(2);
+    _ = setSignalModeLocked(tstp_index, 0);
+    _ = std.c.raise(.TSTP);
+    stop_queued.store(false, .monotonic);
+    if (before != 0) _ = setSignalModeLocked(tstp_index, before);
+    // the size of the terminal may have changed meanwhile
+    _ = std.c.raise(.WINCH);
+    return true;
 }
 
 /// Send a signal by name (kill's symbols) to pid; false if it does not
@@ -1692,8 +1733,8 @@ pub fn sendSignal(target: i64, name: []const u8) bool {
         if (std.mem.eql(u8, name, "term") or std.mem.eql(u8, name, "kill")) return w32.terminate(target);
         return false;
     }
-    const names = [_][]const u8{ "term", "kill", "int", "hup", "quit", "usr1", "usr2", "stop", "cont" };
-    const sigs = [_]std.posix.SIG{ .TERM, .KILL, .INT, .HUP, .QUIT, .USR1, .USR2, .STOP, .CONT };
+    const names = [_][]const u8{ "term", "kill", "int", "hup", "quit", "usr1", "usr2", "stop", "tstp", "cont" };
+    const sigs = [_]std.posix.SIG{ .TERM, .KILL, .INT, .HUP, .QUIT, .USR1, .USR2, .STOP, .TSTP, .CONT };
     for (names, sigs) |n, sig| if (std.mem.eql(u8, n, name)) return std.c.kill(@intCast(target), sig) == 0;
     return false;
 }

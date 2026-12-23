@@ -2,7 +2,7 @@ package scheme.primitives;
 import scheme.*;
 
 public class PrimitiveKill extends Primitive {
-    static final String[] SIGNALS = { "term", "kill", "int", "hup", "quit", "usr1", "usr2", "stop", "cont" };
+    static final String[] SIGNALS = { "term", "kill", "int", "hup", "quit", "usr1", "usr2", "stop", "tstp", "cont" };
 
     // Java sends only TERM and KILL to another process: the others go
     // through kill(1), or sun.misc.Signal.raise for this process
@@ -39,7 +39,7 @@ public class PrimitiveKill extends Primitive {
                "  pid. With force? = #f (default) requests a normal termination\n" +
                "  (SIGTERM on Unix); with force? = #t kills forcefully (SIGKILL on Unix).\n" +
                "  A symbol instead sends that signal: 'term, 'kill, 'int, 'hup, 'quit,\n" +
-               "  'usr1, 'usr2, 'stop or 'cont (on Windows only 'term and 'kill).\n" +
+               "  'usr1, 'usr2, 'stop, 'tstp or 'cont (on Windows only 'term and 'kill).\n" +
                "  Returns #t if the request was delivered, #f if the process does not\n" +
                "  exist or the caller lacks permission to signal it.\n" +
                "Example:\n" +

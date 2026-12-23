@@ -16,7 +16,7 @@ public class PrimitiveKill : Primitive
         "  graceful kill for console processes so the call falls back to a forceful\n" +
         "  kill. With force? = #t always kills forcefully (SIGKILL on Unix).\n" +
         "  A symbol instead sends that signal: 'term, 'kill, 'int, 'hup, 'quit,\n" +
-        "  'usr1, 'usr2, 'stop or 'cont (on Windows only 'term and 'kill).\n" +
+        "  'usr1, 'usr2, 'stop, 'tstp or 'cont (on Windows only 'term and 'kill).\n" +
         "  Returns #t if the request was delivered, #f if the process does not exist\n" +
         "  or the caller lacks permission to signal it.\n" +
         "Example:\n" +
@@ -42,7 +42,7 @@ public class PrimitiveKill : Primitive
             {
                 "term" => SIGTERM, "kill" => SIGKILL, "int" => 2, "hup" => 1, "quit" => 3,
                 "usr1" => bsd ? 30 : 10, "usr2" => bsd ? 31 : 12,
-                "stop" => bsd ? 17 : 19, "cont" => bsd ? 19 : 18,
+                "stop" => bsd ? 17 : 19, "cont" => bsd ? 19 : 18, "tstp" => bsd ? 18 : 20,
                 _ => throw new SchemeError(pos, "kill: unknown signal: " + sig)
             };
         }

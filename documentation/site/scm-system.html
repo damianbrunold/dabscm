@@ -59,17 +59,18 @@
   <a href="#e33" data-name="sleep">sleep</a>
   <a href="#e34" data-name="start-pipeline">start-pipeline</a>
   <a href="#e35" data-name="start-program">start-program</a>
-  <a href="#e36" data-name="sys-machine-name">sys-machine-name</a>
-  <a href="#e37" data-name="sys-num-cpu-cores">sys-num-cpu-cores</a>
-  <a href="#e38" data-name="sys-os-version">sys-os-version</a>
-  <a href="#e39" data-name="sys-platform">sys-platform</a>
-  <a href="#e40" data-name="sys-scm-command">sys-scm-command</a>
-  <a href="#e41" data-name="sys-scm-technology">sys-scm-technology</a>
-  <a href="#e42" data-name="sys-scm-version">sys-scm-version</a>
-  <a href="#e43" data-name="sys-user-name">sys-user-name</a>
-  <a href="#e44" data-name="take-interrupt!">take-interrupt!</a>
-  <a href="#e45" data-name="uuidgen">uuidgen</a>
-  <a href="#e46" data-name="watch">watch</a>
+  <a href="#e36" data-name="suspend-program">suspend-program</a>
+  <a href="#e37" data-name="sys-machine-name">sys-machine-name</a>
+  <a href="#e38" data-name="sys-num-cpu-cores">sys-num-cpu-cores</a>
+  <a href="#e39" data-name="sys-os-version">sys-os-version</a>
+  <a href="#e40" data-name="sys-platform">sys-platform</a>
+  <a href="#e41" data-name="sys-scm-command">sys-scm-command</a>
+  <a href="#e42" data-name="sys-scm-technology">sys-scm-technology</a>
+  <a href="#e43" data-name="sys-scm-version">sys-scm-version</a>
+  <a href="#e44" data-name="sys-user-name">sys-user-name</a>
+  <a href="#e45" data-name="take-interrupt!">take-interrupt!</a>
+  <a href="#e46" data-name="uuidgen">uuidgen</a>
+  <a href="#e47" data-name="watch">watch</a>
 </nav>
 
 <main>
@@ -114,12 +115,19 @@
 <pre><code class="language-scheme">(set-signal-handler! 'hup (lambda (sig) (reload-config!)))
 (set-signal-handler! 'term (lambda (sig) (save-state!) (exit 0)))
 (kill (current-pid) 'hup)</code></pre>
+<p>A program that sets up the terminal (raw mode, the alternate screen) puts it in order before Ctrl+Z stops it, and sets it up again after <code>fg</code>:</p>
+<pre><code class="language-scheme">(set-signal-handler! 'tstp
+  (lambda (sig)
+    (leave-screen!)
+    (suspend-program)          ;; stops here; goes on after fg
+    (enter-screen!)))</code></pre>
+<p>In raw mode Ctrl+Z arrives as a key: the program then calls the same procedure when it reads it.</p>
 <p><a class="xref" href="#e23"><code>run-parallel</code></a> maps a procedure over inputs using threads:</p>
 <pre><code class="language-scheme">(run-parallel (lambda (x) (* x x)) '(1 2 3 4))   ;; =&gt; (1 4 9 16)</code></pre>
 <p><a class="xref" href="#e5"><code>getopt</code></a> parses command-line option lists; see also the higher-level <a class="xref" href="scm-args.html"><code>(scm args)</code></a>.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">47 bindings</p>
+<p class="export-count">48 bindings</p>
 
 <div class="entry" id="e0" data-name="call-with-process-lines">
   <div class="entry-name">call-with-process-lines</div>
@@ -202,7 +210,7 @@ Description: Sends a termination request to the process with the given
   pid. With force? = #f (default) requests a normal termination
   (SIGTERM on Unix); with force? = #t kills forcefully (SIGKILL on Unix).
   A symbol instead sends that signal: 'term, 'kill, 'int, 'hup, 'quit,
-  'usr1, 'usr2, 'stop or 'cont (on Windows only 'term and 'kill).
+  'usr1, 'usr2, 'stop, 'tstp or 'cont (on Windows only 'term and 'kill).
   Returns #t if the request was delivered, #f if the process does not
   exist or the caller lacks permission to signal it.
 Example:
@@ -431,7 +439,9 @@ Example:
   <pre class="entry-doc">Syntax: (set-signal-handler! signal handler)
 Library: (scm system)
 Description: Sets what a signal does. signal is 'term (systemd's stop,
-  kill), 'hup (reload), 'usr1, 'usr2 or 'int (Ctrl+C). handler is a
+  kill), 'hup (reload), 'usr1, 'usr2, 'int (Ctrl+C), 'tstp (Ctrl+Z: with a
+  handler the program goes on until it calls suspend-program) or 'cont (it
+  was continued after a stop, by the shell's fg or bg). handler is a
   procedure of one argument, the signal, or 'ignore, or 'default (what the
   signal did at the start: most end the program). A procedure runs on a
   thread of its own, one signal after the other, while the program goes on;
@@ -510,7 +520,23 @@ Example:
   (process-kill p)
   (process-wait p)</pre>
 </div>
-<div class="entry" id="e36" data-name="sys-machine-name">
+<div class="entry" id="e36" data-name="suspend-program">
+  <div class="entry-name">suspend-program</div>
+  <pre class="entry-doc">Syntax: (suspend-program)
+Library: (scm system)
+Description: Stops the program, as Ctrl+Z at the terminal does: the shell shows its
+  prompt again, and its command fg continues the program. Then suspend-program
+  returns #t. The whole job stops (the process group: also the program that
+  started this one, such as git, and those in the same pipeline). A handler for
+  'tstp is not called for it, one for 'cont is. A program in raw mode or on the
+  alternate screen restores the terminal before and sets it up again after,
+  asking for its size, which may have changed. Returns #t at once where no shell
+  could continue the program, and #f on Windows.
+Example:
+  (set-signal-handler! 'tstp
+    (lambda (sig) (terminal-raw! #f) (suspend-program) (terminal-raw! #t)))</pre>
+</div>
+<div class="entry" id="e37" data-name="sys-machine-name">
   <div class="entry-name">sys-machine-name</div>
   <pre class="entry-doc">Syntax: (sys-machine-name)
 Library: (scm system)
@@ -518,7 +544,7 @@ Description: Returns the hostname of the current machine as a string.
 Example:
   (sys-machine-name) =&gt; "myhost"</pre>
 </div>
-<div class="entry" id="e37" data-name="sys-num-cpu-cores">
+<div class="entry" id="e38" data-name="sys-num-cpu-cores">
   <div class="entry-name">sys-num-cpu-cores</div>
   <pre class="entry-doc">Syntax: (sys-num-cpu-cores)
 Library: (scm system)
@@ -526,7 +552,7 @@ Description: Returns the number of logical CPU cores available to the current pr
 Example:
   (sys-num-cpu-cores) =&gt; 8</pre>
 </div>
-<div class="entry" id="e38" data-name="sys-os-version">
+<div class="entry" id="e39" data-name="sys-os-version">
   <div class="entry-name">sys-os-version</div>
   <pre class="entry-doc">Syntax: (sys-os-version)
 Library: (scm system)
@@ -534,7 +560,7 @@ Description: Returns a list describing the operating system: (platform version-s
 Example:
   (sys-os-version) =&gt; (linux "Unix 5.15.0.0" 5 15 "")</pre>
 </div>
-<div class="entry" id="e39" data-name="sys-platform">
+<div class="entry" id="e40" data-name="sys-platform">
   <div class="entry-name">sys-platform</div>
   <pre class="entry-doc">Syntax: (sys-platform)
 Library: (scm system)
@@ -542,7 +568,7 @@ Description: Returns a symbol identifying the current operating system platform:
 Example:
   (sys-platform) =&gt; linux</pre>
 </div>
-<div class="entry" id="e40" data-name="sys-scm-command">
+<div class="entry" id="e41" data-name="sys-scm-command">
   <div class="entry-name">sys-scm-command</div>
   <pre class="entry-doc">Syntax: (sys-scm-command)
 Library: (scm system)
@@ -551,7 +577,7 @@ Example:
   (sys-scm-command) =&gt; ("/usr/lib/jvm/java-21/bin/java" "-jar" "/opt/dabscm/scm.jar")
   (run-program (append (sys-scm-command) (list "build.scm")))</pre>
 </div>
-<div class="entry" id="e41" data-name="sys-scm-technology">
+<div class="entry" id="e42" data-name="sys-scm-technology">
   <div class="entry-name">sys-scm-technology</div>
   <pre class="entry-doc">Syntax: (sys-scm-technology)
 Library: (scm system)
@@ -559,7 +585,7 @@ Description: Returns a symbol identifying the SCM implementation technology: csh
 Example:
   (sys-scm-technology) =&gt; java</pre>
 </div>
-<div class="entry" id="e42" data-name="sys-scm-version">
+<div class="entry" id="e43" data-name="sys-scm-version">
   <div class="entry-name">sys-scm-version</div>
   <pre class="entry-doc">Syntax: (sys-scm-version)
 Library: (scm system)
@@ -567,7 +593,7 @@ Description: Returns the SCM interpreter version as a string.
 Example:
   (sys-scm-version) =&gt; "0.0.1"</pre>
 </div>
-<div class="entry" id="e43" data-name="sys-user-name">
+<div class="entry" id="e44" data-name="sys-user-name">
   <div class="entry-name">sys-user-name</div>
   <pre class="entry-doc">Syntax: (sys-user-name)
 Library: (scm system)
@@ -575,7 +601,7 @@ Description: Returns the name of the currently logged-in user as a string.
 Example:
   (sys-user-name) =&gt; "alice"</pre>
 </div>
-<div class="entry" id="e44" data-name="take-interrupt!">
+<div class="entry" id="e45" data-name="take-interrupt!">
   <div class="entry-name">take-interrupt!</div>
   <pre class="entry-doc">Syntax: (take-interrupt!)
 Library: (scm system)
@@ -584,7 +610,7 @@ Description: Returns #t if an interrupt (Ctrl+C) was recorded since the last cal
 Example:
   (when (take-interrupt!) (display "^C"))</pre>
 </div>
-<div class="entry" id="e45" data-name="uuidgen">
+<div class="entry" id="e46" data-name="uuidgen">
   <div class="entry-name">uuidgen</div>
   <pre class="entry-doc">Syntax: (uuidgen)
 Library: (scm system)
@@ -594,7 +620,7 @@ Description: Returns a random RFC 4122 version 4 UUID as a string in
 Example:
   (uuidgen) =&gt; "e3b0c442-98fc-4c14-9afb-f4ca495991b9"</pre>
 </div>
-<div class="entry" id="e46" data-name="watch">
+<div class="entry" id="e47" data-name="watch">
   <div class="entry-name">watch</div>
   <pre class="entry-doc">Syntax: (watch thunk [option ...])
 Library: (scm system)

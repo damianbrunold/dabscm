@@ -419,6 +419,7 @@ public class Primitives
         Bind(new PrimitiveInterrupt("take-interrupt!"));
         Bind(new PrimitiveSignal("%signal-handler-set!"));
         Bind(new PrimitiveSignal("%signal-wait"));
+        Bind(new PrimitiveSignal("suspend-program"));
         Bind(new PrimitiveFileMode("file-mode"));
         Bind(new PrimitiveFileMode("set-file-mode!"));
         Bind(new PrimitiveFileMode("real-path"));

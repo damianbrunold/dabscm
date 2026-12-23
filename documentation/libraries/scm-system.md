@@ -55,6 +55,20 @@ sends a signal by name:
 (kill (current-pid) 'hup)
 ```
 
+A program that sets up the terminal (raw mode, the alternate screen) puts it
+in order before Ctrl+Z stops it, and sets it up again after `fg`:
+
+```scheme
+(set-signal-handler! 'tstp
+  (lambda (sig)
+    (leave-screen!)
+    (suspend-program)          ;; stops here; goes on after fg
+    (enter-screen!)))
+```
+
+In raw mode Ctrl+Z arrives as a key: the program then calls the same procedure
+when it reads it.
+
 `run-parallel` maps a procedure over inputs using threads:
 
 ```scheme
@@ -161,7 +175,7 @@ Description: Sends a termination request to the process with the given
   pid. With force? = #f (default) requests a normal termination
   (SIGTERM on Unix); with force? = #t kills forcefully (SIGKILL on Unix).
   A symbol instead sends that signal: 'term, 'kill, 'int, 'hup, 'quit,
-  'usr1, 'usr2, 'stop or 'cont (on Windows only 'term and 'kill).
+  'usr1, 'usr2, 'stop, 'tstp or 'cont (on Windows only 'term and 'kill).
   Returns #t if the request was delivered, #f if the process does not
   exist or the caller lacks permission to signal it.
 Example:
@@ -434,7 +448,9 @@ Example:
 Syntax: (set-signal-handler! signal handler)
 Library: (scm system)
 Description: Sets what a signal does. signal is 'term (systemd's stop,
-  kill), 'hup (reload), 'usr1, 'usr2 or 'int (Ctrl+C). handler is a
+  kill), 'hup (reload), 'usr1, 'usr2, 'int (Ctrl+C), 'tstp (Ctrl+Z: with a
+  handler the program goes on until it calls suspend-program) or 'cont (it
+  was continued after a stop, by the shell's fg or bg). handler is a
   procedure of one argument, the signal, or 'ignore, or 'default (what the
   signal did at the start: most end the program). A procedure runs on a
   thread of its own, one signal after the other, while the program goes on;
@@ -524,6 +540,24 @@ Example:
   (define p (start-program '("sleep" "30")))
   (process-kill p)
   (process-wait p)
+```
+
+### `suspend-program`
+
+```
+Syntax: (suspend-program)
+Library: (scm system)
+Description: Stops the program, as Ctrl+Z at the terminal does: the shell shows its
+  prompt again, and its command fg continues the program. Then suspend-program
+  returns #t. The whole job stops (the process group: also the program that
+  started this one, such as git, and those in the same pipeline). A handler for
+  'tstp is not called for it, one for 'cont is. A program in raw mode or on the
+  alternate screen restores the terminal before and sets it up again after,
+  asking for its size, which may have changed. Returns #t at once where no shell
+  could continue the program, and #f on Windows.
+Example:
+  (set-signal-handler! 'tstp
+    (lambda (sig) (terminal-raw! #f) (suspend-program) (terminal-raw! #t)))
 ```
 
 ### `sys-machine-name`
