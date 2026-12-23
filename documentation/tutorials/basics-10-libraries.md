@@ -102,6 +102,10 @@ imports from them:
 (import (myapp config))
 ```
 
+Libraries that come in packages need no search path: after
+`scm install geo` every program can import them. See
+[Packages](scm-packages.md).
+
 ## Project layout
 
 A typical small project:

@@ -264,7 +264,7 @@ scmc app.scm --native greet.zig        # ./app prints hello, world
 scm-native                     # the REPL: line editing, history in ~/.dabscm-history
 scm-native -e '(+ 1 2)'        # print the value of an expression
 scm-native script.scm arg ...  # run a script; it is interpreted, not compiled
-scm-native fmt|lint|new-app    # the built-in tools, as on the JVM
+scm-native fmt|lint|new-app|install|update|remove|pkg    # the built-in tools, as on the JVM
 ```
 
 The command line is the JVM and .NET `scm`'s: `--version`/`-v`; `-e`, `-b` and `-f`

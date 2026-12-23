@@ -12,8 +12,30 @@ public class ModulePath {
         return ModulePath.class.getResourceAsStream(resName);
     }
 
+    // The module's source on the module search path, or else in an installed
+    // package. (Built-in libraries come before both, see %load-module.)
     public static ModuleSource findModule(Modules modules, String module) {
-        Object lst = Value.asPair(modules.getModuleRequired(null, "scm core").resolve(null, "*module-search-path*"));
+        var core = modules.getModuleRequired(null, "scm core");
+        var source = findModule(core.resolve(null, "*module-search-path*"), module);
+        return source != null ? source : findModule(packageSearchPath(modules, core), module);
+    }
+
+    // library.scm computes the default on the first call
+    private static Object packageSearchPath(Modules modules, Module core) {
+        Object path = core.resolve(null, "*package-search-path*");
+        if (path != Value.F) return path;
+        var current = modules.getCurrentModule();
+        modules.setCurrentModule("scm core");
+        try {
+            return new Scheme(modules).evalString("(package-search-path)", "{package-search-path}");
+        } catch (java.io.IOException e) {
+            return Value.NIL;
+        } finally {
+            modules.setCurrentModule(current.getName());
+        }
+    }
+
+    private static ModuleSource findModule(Object lst, String module) {
         var moduleFile = module.replace(" ", "-");
         while (lst != Value.NIL) {
             String path = new String(Value.asString(Value.asPair(lst).car));

@@ -80,7 +80,7 @@ public class PrimitiveLoadModule : Primitive
                 }
             }
 
-            throw new SchemeError(pos, "Modules: " + moduleName + " not available");
+            throw new SchemeError(pos, "Modules: " + moduleName + " not available (if a package has it: scm install \"(" + moduleName + ")\")");
         }
         catch (SchemeError)
         {

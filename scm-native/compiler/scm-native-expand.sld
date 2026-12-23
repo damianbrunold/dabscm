@@ -54,6 +54,8 @@
     ;; program.
     ;;
     ;; (expand-program file search-path features primitive-names)
+    ;; search-path: directories, those of the built-in libraries first and
+    ;; #f after them
     ;;   => (values ast globs)
 
     ;; --- globals -----------------------------------------------------------
@@ -616,10 +618,26 @@
                  (if (string=? acc "") s (string-append acc "-" s))))
              "" name)))
 
-    ;; at run time (eval): the program's (module-search-path), searched
-    ;; before the compiler's path, as the JVM's loader searches it
+    (define (datum->text x)
+      (let ((out (open-output-string)))
+        (write x out)
+        (get-output-string out)))
+
+    ;; search-path is (built-in ... #f other ...): the directories of the
+    ;; built-in libraries, which nothing else can replace, #f, and the
+    ;; compiler's other directories.
+    (define (builtin-dirs) (take-while values search-path))
+    (define (other-dirs)
+      (cond ((memv #f search-path) => cdr) (else '())))
+
+    ;; at run time (eval): the program's (module-search-path) and
+    ;; (package-search-path). The order is the JVM's: built-in libraries,
+    ;; module search path (here also the compiler's), installed packages.
     (define runtime-search-path '())
-    (define (set-runtime-search-path! dirs) (set! runtime-search-path dirs))
+    (define runtime-package-path '())
+    (define (set-runtime-search-path! dirs package-dirs)
+      (set! runtime-search-path dirs)
+      (set! runtime-package-path package-dirs))
 
     (define (find-library-file name)
       (let ((base (library-file-name name)))
@@ -628,7 +646,7 @@
                       (let ((f (join-path dir (string-append base ext))))
                         (and (file-exists? f) f)))
                     '(".sld" ".scm")))
-             (append runtime-search-path search-path))))
+             (append (builtin-dirs) runtime-search-path (other-dirs) runtime-package-path))))
 
     (define (read-file file)
       (let* ((text (call-with-input-file file
@@ -776,7 +794,9 @@
             ((equal? name '(scm core)) (load-core-library))
             (else
              (let ((file (find-library-file name)))
-               (unless file (error "library not found" name))
+               (unless file (error (string-append "library not found (if a package has it: scm install \""
+                                                  (datum->text name) "\")")
+                                   name))
                (set! loading (cons name loading))
                (let ((saved current))
                  (for-each (lambda (form)
@@ -1072,14 +1092,17 @@
         ;; the compiler's search path, then (for an installed program whose
         ;; build directories are elsewhere) the libraries of the dabscm
         ;; native installation SCM_NATIVE_DIR names
+        (set! search-path (list-ref st 3))
         (set! search-path
-              (append (list-ref st 3)
+              (append (builtin-dirs)
                       (let ((dir (get-environment-variable "SCM_NATIVE_DIR")))
                         (if (and dir (not (string=? dir "")))
                             (list (join-path (directory-name dir) "scm-lib" "libraries")
                                   (join-path dir "compiler")
                                   (join-path dir "lib"))
-                            '()))))
+                            '()))
+                      (list #f)
+                      (other-dirs)))
         (for-each (lambda (entry)
                     (for-each (lambda (e) (bind! (car entry) (car e) (vector-ref bindings (cadr e))))
                               (reverse (cdr entry))))
@@ -1262,8 +1285,9 @@
                  (vector modules scope->module completed all-globs loading search-path
                          features primitives missing current eager-modules used
                          program-module program-scope expanding-file core-library-file
-                         library-files runtime-search-path (syntax-state)))
-           (set! runtime-search-path '()))
+                         library-files runtime-search-path (syntax-state)
+                         runtime-package-path))
+           (set-runtime-search-path! '() '()))
          thunk
          (lambda ()
            (let ((v saved))
@@ -1284,7 +1308,7 @@
              (set! expanding-file (vector-ref v 14))
              (set! core-library-file (vector-ref v 15))
              (set! library-files (vector-ref v 16))
-             (set! runtime-search-path (vector-ref v 17))
+             (set-runtime-search-path! (vector-ref v 17) (vector-ref v 19))
              (restore-syntax-state! (vector-ref v 18)))))))
 
     (define (expand-program file paths feature-list prims core-file . extra-forms)

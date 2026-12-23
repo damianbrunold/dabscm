@@ -154,6 +154,44 @@ Example:
 
 *(no documentation)*
 
+### `package-root`
+
+```
+Syntax: (package-root)
+Library: (scm module)
+Description: The directory `scm install` keeps the user's packages in:
+  dabscm/packages below $XDG_DATA_HOME or ~/.local/share, on Windows below
+  the application data folder. The libraries are in its lib directory.
+Example:
+  (package-root) => "/home/me/.local/share/dabscm/packages"
+```
+
+### `package-search-path`
+
+```
+Syntax: (package-search-path)
+Library: (scm module)
+Description: The directories searched last for a library, after the built-in
+  libraries and the module search path: those named by the environment
+  variable SCM_PACKAGE_PATH (separated by ":", on Windows ";"), the
+  user's installed packages, and on other systems than Windows
+  /usr/local/share/dabscm/packages/lib and /usr/share/dabscm/packages/lib.
+Example:
+  (package-search-path) => ("/home/me/.local/share/dabscm/packages/lib" ...)
+```
+
+### `package-search-path!`
+
+```
+Syntax: (package-search-path! paths)
+Library: (scm module)
+Description: Sets the list of directories searched for the libraries of
+  installed packages. With the empty list a program uses no installed
+  package.
+Example:
+  (package-search-path! '())
+```
+
 ### `set-current-module`
 
 ```

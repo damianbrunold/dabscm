@@ -113,6 +113,7 @@
   <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
   <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
   <a href="tutorial-scm-binary.html">"(scm bytevector) and (scm random access): binary data"</a>
+  <a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a>
   <a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a>
   <a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a>
   <h2><a href="index.html">Library reference</a></h2>
@@ -207,6 +208,7 @@
 <tr><td>handle an error and continue</td><td><a href="tutorial-basics-09-errors.html#catching-errors-with-guard">Errors and exceptions</a></td></tr>
 <tr><td>destructure data with patterns</td><td><a href="tutorial-basics-11-macros.html#pattern-matching-with-match">Macros and pattern matching</a></td></tr>
 <tr><td>write my own control construct</td><td><a href="tutorial-basics-11-macros.html">Macros</a></td></tr>
+<tr><td>install a library that dabscm does not have</td><td><a href="tutorial-scm-packages.html">Packages</a></td></tr>
 <tr><td>format or lint my code</td><td><a href="tutorial-scm-tooling.html">Developer tools</a></td></tr>
 <tr><td>evaluate a formula a user typed, safely</td><td><a href="tutorial-r7rs-libraries.html#code-as-data-eval">The R7RS libraries</a></td></tr>
 <tr><td>read or write a binary file format</td><td><a href="tutorial-scm-binary.html">Binary data</a></td></tr>
@@ -326,6 +328,7 @@
 <tr><td><a href="tutorial-scm-geo.html">Geodata</a></td><td>features, polygons, GeoJSON, shapefiles, dissolving, TopoJSON</td></tr>
 <tr><td><a href="tutorial-scm-fonts.html">Fonts and text layout</a></td><td>built-in and installed fonts, measuring, subsetting, line breaking</td></tr>
 <tr><td><a href="tutorial-scm-deb.html">Debian packages</a></td><td><code>.deb</code> files in pure Scheme, packaging web applications</td></tr>
+<tr><td><a href="tutorial-scm-packages.html">Packages</a></td><td><code>scm install</code>, a project's packages with a lock file, making and publishing packages</td></tr>
 <tr><td><a href="tutorial-scm-tooling.html">Developer tools</a></td><td><code>scm fmt</code>, <code>scm lint</code>, source trees, docstrings, REPL, profiler, reloader</td></tr>
 <tr><td><a href="tutorial-scm-binary.html">Binary data</a></td><td>multi-byte numbers, a WAV file, Latin-1, random-access files</td></tr>
 <tr><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries</a></td><td>which library holds what; complex numbers, <code>eval</code>, <code>read</code>, <code>load</code>, time</td></tr>
@@ -417,7 +420,7 @@
 <tr><td><a href="scm-markdown.html"><code>(scm markdown)</code></a></td><td><a href="tutorial-scm-markdown.html">(scm markdown): Markdown to HTML and beyond</a></td></tr>
 <tr><td><a href="scm-match.html"><code>(scm match)</code></a></td><td><a href="tutorial-basics-11-macros.html">Macros and pattern matching</a>, <a href="tutorial-scm-match.html">(scm match): pattern matching</a></td></tr>
 <tr><td><a href="scm-math.html"><code>(scm math)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
-<tr><td><a href="scm-module.html"><code>(scm module)</code></a></td><td><a href="tutorial-basics-10-libraries.html">Libraries and programs</a></td></tr>
+<tr><td><a href="scm-module.html"><code>(scm module)</code></a></td><td><a href="tutorial-basics-10-libraries.html">Libraries and programs</a>, <a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a></td></tr>
 <tr><td><a href="scm-net-email.html"><code>(scm net email)</code></a></td><td><a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a></td></tr>
 <tr><td><a href="scm-net-http-client.html"><code>(scm net http client)</code></a></td><td><a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a></td></tr>
 <tr><td><a href="scm-net-http-cookies.html"><code>(scm net http cookies)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
@@ -444,6 +447,7 @@
 <tr><td><a href="scm-ooxml-presentation.html"><code>(scm ooxml presentation)</code></a></td><td><a href="tutorial-scm-presentation.html">(scm ooxml presentation): PowerPoint slides</a></td></tr>
 <tr><td><a href="scm-ooxml-word-reader.html"><code>(scm ooxml word-reader)</code></a></td><td><a href="tutorial-scm-word.html">(scm ooxml word) and friends: Word and OpenDocument texts</a></td></tr>
 <tr><td><a href="scm-ooxml-word.html"><code>(scm ooxml word)</code></a></td><td><a href="tutorial-scm-word.html">(scm ooxml word) and friends: Word and OpenDocument texts</a></td></tr>
+<tr><td><a href="scm-package.html"><code>(scm package)</code></a></td><td><a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a></td></tr>
 <tr><td><a href="scm-pdf-edit.html"><code>(scm pdf edit)</code></a></td><td><a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a></td></tr>
 <tr><td><a href="scm-pdf-reader.html"><code>(scm pdf reader)</code></a></td><td><a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a></td></tr>
 <tr><td><a href="scm-pdf-text.html"><code>(scm pdf text)</code></a></td><td><a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a></td></tr>

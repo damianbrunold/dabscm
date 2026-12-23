@@ -321,6 +321,7 @@
     ((scm rtf)
      .
      "RTF reading — text, HTML encapsulated by Outlook, compressed RTF")
+    ((scm package) . "Installing and publishing packages: scm install, scm pkg")
     ((scm scaffold) . "New applications from the starters: scm new-app")
     ((scm scaffold starters) . "The starter applications' files (generated)")
     ((scm source)

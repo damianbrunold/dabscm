@@ -8,7 +8,7 @@
           (scheme file)
           (scheme read)
           (srfi 69)
-          (only (scm module) module-search-path)
+          (only (scm module) module-search-path package-search-path)
           (scm native ast)
           (scm native expand))
   (begin
@@ -131,8 +131,9 @@
     ;; first for libraries, as on the JVM (a script that sets it and then
     ;; imports its own libraries)
     (define (sync-search-path!)
-      (let ((dirs (module-search-path)))
-        (set-runtime-search-path! (if (list? dirs) dirs '()))))
+      (let ((dirs (module-search-path)) (package-dirs (package-search-path)))
+        (set-runtime-search-path! (if (list? dirs) dirs '())
+                                  (if (list? package-dirs) package-dirs '()))))
 
     (define (eval x . env)
       (sync-search-path!)

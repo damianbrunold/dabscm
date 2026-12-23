@@ -119,6 +119,7 @@
   <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
   <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
   <a href="tutorial-scm-binary.html">"(scm bytevector) and (scm random access): binary data"</a>
+  <a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a>
   <a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a>
   <a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a>
   <h2><a href="index.html">Library reference</a></h2>
@@ -196,6 +197,7 @@
 <pre><code class="language-scheme no-test">(import (scheme base) (scm module))
 (module-search-path! (cons "lib" (module-search-path)))
 (import (myapp config))</code></pre>
+<p>Libraries that come in packages need no search path: after <code>scm install geo</code> every program can import them. See <a href="tutorial-scm-packages.html">Packages</a>.</p>
 <h2 id="project-layout">Project layout</h2>
 <p>A typical small project:</p>
 <pre><code class="language-text">myapp/

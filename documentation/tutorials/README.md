@@ -91,6 +91,7 @@ the JVM, .NET and native implementations, so the code works as shown.
 | handle an error and continue | [Errors and exceptions](basics-09-errors.md#catching-errors-with-guard) |
 | destructure data with patterns | [Macros and pattern matching](basics-11-macros.md#pattern-matching-with-match) |
 | write my own control construct | [Macros](basics-11-macros.md) |
+| install a library that dabscm does not have | [Packages](scm-packages.md) |
 | format or lint my code | [Developer tools](scm-tooling.md) |
 | evaluate a formula a user typed, safely | [The R7RS libraries](r7rs-libraries.md#code-as-data-eval) |
 | read or write a binary file format | [Binary data](scm-binary.md) |
@@ -194,6 +195,7 @@ Guided tours of the individual libraries, each with worked examples.
 | [Geodata](scm-geo.md) | features, polygons, GeoJSON, shapefiles, dissolving, TopoJSON |
 | [Fonts and text layout](scm-fonts.md) | built-in and installed fonts, measuring, subsetting, line breaking |
 | [Debian packages](scm-deb.md) | `.deb` files in pure Scheme, packaging web applications |
+| [Packages](scm-packages.md) | `scm install`, a project's packages with a lock file, making and publishing packages |
 | [Developer tools](scm-tooling.md) | `scm fmt`, `scm lint`, source trees, docstrings, REPL, profiler, reloader |
 | [Binary data](scm-binary.md) | multi-byte numbers, a WAV file, Latin-1, random-access files |
 | [The R7RS libraries](r7rs-libraries.md) | which library holds what; complex numbers, `eval`, `read`, `load`, time |

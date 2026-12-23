@@ -14,6 +14,9 @@
           module-search-path
           module-search-path!
           modules
+          package-root
+          package-search-path
+          package-search-path!
           set-current-module)
   (begin
     (define current-module (%primitive "current-module"))

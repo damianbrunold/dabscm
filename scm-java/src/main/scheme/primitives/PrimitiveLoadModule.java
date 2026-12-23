@@ -85,7 +85,7 @@ public class PrimitiveLoadModule extends Primitive {
                 }
             }
 
-            throw new SchemeError(pos, "Modules: " + moduleName + " not available");
+            throw new SchemeError(pos, "Modules: " + moduleName + " not available (if a package has it: scm install \"(" + moduleName + ")\")");
         } catch (SchemeError e) {
             throw e;
         } catch (Exception e) {

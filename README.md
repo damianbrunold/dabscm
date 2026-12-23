@@ -138,6 +138,7 @@ scm fmt --diff app.sld  # show the changes as a unified diff
 scm lint src/           # report problems as file:line:col: severity: [rule] message
 scm lint --list-rules   # the rules and whether they are on by default
 scm new-app ...         # a new application from a starter
+scm install geo         # a package from the package repository; also update, remove, pkg
 ```
 
 `scm fmt` lays code out with Emacs scheme-mode indentation within 78
@@ -149,6 +150,23 @@ names, unused and conflicting imports, arity, malformed forms,
 non-idiomatic code and the docstring conventions. Both read their
 settings from the nearest `scm-tools.toml`; see `(scm source format)` and
 `(scm source lint)` in the documentation.
+
+### Packages
+
+Pure Scheme libraries that are not part of dabscm come in packages, from
+`https://scm-packages.dabr.ch/` or another repository
+(`scm pkg repo add <name> <url> --key <public key>`):
+
+```bash
+scm install geo              # for all programs of the user
+scm install --dir vendor geo # for one project, with a lock file
+scm update; scm remove geo; scm pkg list; scm install --help
+```
+
+Repository indexes are signed and archives are checked against them, and
+installing runs no code of a package. A program that imports a package runs it
+with the user's full rights, though: install only what you trust. See the
+tutorial `documentation/tutorials/scm-packages.md`, also for making packages.
 
 ### JIT
 

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm package) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="build-package">build-package</a>
+  <a href="#e1" data-name="generate-signing-key">generate-signing-key</a>
+  <a href="#e2" data-name="install-command">install-command</a>
+  <a href="#e3" data-name="install-packages">install-packages</a>
+  <a href="#e4" data-name="installed-packages">installed-packages</a>
+  <a href="#e5" data-name="make-repository">make-repository</a>
+  <a href="#e6" data-name="package-field">package-field</a>
+  <a href="#e7" data-name="package-field-list">package-field-list</a>
+  <a href="#e8" data-name="package-repositories">package-repositories</a>
+  <a href="#e9" data-name="pkg-command">pkg-command</a>
+  <a href="#e10" data-name="publish-package">publish-package</a>
+  <a href="#e11" data-name="read-repository">read-repository</a>
+  <a href="#e12" data-name="refresh-repository">refresh-repository</a>
+  <a href="#e13" data-name="remove-command">remove-command</a>
+  <a href="#e14" data-name="remove-packages">remove-packages</a>
+  <a href="#e15" data-name="restore-packages">restore-packages</a>
+  <a href="#e16" data-name="signing-key-public">signing-key-public</a>
+  <a href="#e17" data-name="update-command">update-command</a>
+  <a href="#e18" data-name="update-packages">update-packages</a>
+  <a href="#e19" data-name="verify-packages">verify-packages</a>
+  <a href="#e20" data-name="withdraw-package">withdraw-package</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm package)</span>
+</nav>
+
+<div class="lib-title scm">(scm package)</div>
+<p class="lib-sub">Installing and publishing packages: scm install, scm pkg</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-package.html"><code>(scm package)</code></a> installs, updates and removes packages: pure Scheme libraries that are not part of dabscm. The command line runs it:</p>
+<pre><code class="language-sh">scm install geo                 # the newest version, with what it needs
+scm install geo@1.2.0           # this version
+scm install "(geo shapes)"      # the package that has this library
+scm update                      # everything, within the same major version
+scm remove geo
+scm pkg list                    # also: search, info, outdated, verify, repo
+scm install --help</code></pre>
+<p>An installed library is imported like any other, by Java, C# and native dabscm and by <code>scmc</code>. Libraries are looked up in this order: built in, on <code>(module-search-path)</code>, installed. So a package can never take the place of a built-in library.</p>
+<h2>Security</h2>
+<ul>
+<li>The index of a repository is signed; dabscm has the public keys of the default repository, and <code>scm pkg repo add</code> asks for the key of another one. The index has the SHA-256 of every archive. A changed index or archive, an index older than one seen before, and archives with unexpected files are refused, and the installation stays as it was.</li>
+<li>Installing runs no code of a package. But <strong>a program that imports a package runs it with all your rights</strong>: Scheme libraries are not in a sandbox. Install only what you trust.</li>
+</ul>
+<h2>A project's own packages</h2>
+<p><code>--dir</code> installs into a directory of the project instead of the user's:</p>
+<pre><code class="language-sh">scm install --dir vendor geo
+scm install --dir vendor        # after a checkout: exactly what the lock file says</code></pre>
+<p>Put <code>vendor/packages.lock</code> under version control, and let the program find the libraries (this is also how to deploy it):</p>
+<pre><code class="language-scheme">(import (scheme base) (scm module))
+(module-search-path! (cons "vendor/lib" (module-search-path)))</code></pre>
+<h2>Making packages</h2>
+<p>A package is a directory with a description, <code>package.scm</code>, the libraries in <code>lib</code>, and if wanted <code>README.md</code> and <code>LICENSE</code>:</p>
+<pre><code class="language-scheme">(package (name "geo")
+         (version "1.0.0")                ; major.minor.patch
+         (description "Shapes and distances")
+         (license "MIT")
+         (dabscm "2.64.0")                ; the oldest dabscm it works with
+         (depends ("vectors" "1.2.0"))    ; at least this, same major version
+         (libraries (geo) (geo shapes)))  ; lib/geo.sld, lib/geo-shapes.sld</code></pre>
+<p>Other files go below <code>lib/geo/</code>, for example for <a class="xref" href="scheme-base.html#e94"><code>include</code></a>. A repository is a directory of static files that any web server can serve:</p>
+<pre><code class="language-sh">scm pkg keygen                                       # once
+scm pkg build geo --out dist                         # dist/geo-1.0.0.slz
+scm pkg publish dist/geo-1.0.0.slz --to site         # copies it, signs the index
+scm pkg refresh site                                 # within 180 days</code></pre>
+<p>The private key is encrypted with a passphrase and never belongs on the web server. Only the repository <code>dabscm</code> may have libraries named <code>(scm ...)</code>, <code>(srfi ...)</code> or <code>(scheme ...)</code>.</p>
+<h2>Files and settings</h2>
+<ul>
+<li>Installed packages: <code>(package-root)</code>, on Linux <code>~/.local/share/dabscm/packages</code>.</li>
+<li><code>SCM_PACKAGE_PATH</code>: more directories with libraries, searched before it.</li>
+<li>Other repositories: <code>dabscm/packages.toml</code> in the user's configuration folder.</li>
+<li><code>SCM_PACKAGE_URL</code>: a mirror of the default repository; its index must have the same signature.</li>
+</ul>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">21 bindings</p>
+
+<div class="entry" id="e0" data-name="build-package">
+  <div class="entry-name">build-package</div>
+  <pre class="entry-doc">Syntax: (build-package dir out-dir)
+Library: (scm package)
+Description: Makes the archive &lt;name&gt;-&lt;version&gt;.slz in out-dir of the
+  package in the directory dir and returns its path. dir has package.scm
+  (the description), lib (the .sld files, and a directory with the package's
+  name for other files) and if wanted README.md and LICENSE. Raises an error
+  if a library is missing, is built into dabscm, uses %primitive, or imports
+  a library that is neither built in nor in the package or its
+  dependencies (found in the directories next to dir, or installed).
+Example:
+  (build-package "packages/geo" "dist") =&gt; "dist/geo-1.0.0.slz"</pre>
+</div>
+<div class="entry" id="e1" data-name="generate-signing-key">
+  <div class="entry-name">generate-signing-key</div>
+  <pre class="entry-doc">Syntax: (generate-signing-key file passphrase)
+Library: (scm package)
+Description: Makes a key pair for signing a package repository, writes it
+  to file, the private key encrypted with passphrase, and returns the
+  public key in base64. Raises an error if file exists.
+Example:
+  (generate-signing-key "signing-key" "correct horse battery")</pre>
+</div>
+<div class="entry" id="e2" data-name="install-command">
+  <div class="entry-name">install-command</div>
+  <pre class="entry-doc">Syntax: (install-command args)
+Library: (scm package)
+Description: Runs `scm install` with the list of argument strings args and
+  returns the exit code. See `scm install --help`.
+Example:
+  (install-command '("geo")) =&gt; 0</pre>
+</div>
+<div class="entry" id="e3" data-name="install-packages">
+  <div class="entry-name">install-packages</div>
+  <pre class="entry-doc">Syntax: (install-packages root specs [option ...])
+Library: (scm package)
+Description: Installs packages, with those they depend on, into the
+  directory root. specs is a list of strings: "name" (the newest version,
+  unless it is installed), "name@1.2.3" or a library, "(geo shapes)".
+  Options are pairs: (repo . name) takes the packages from one repository,
+  (dry-run . #t) changes nothing. Returns the list of changes, each
+  (action package [old-version]) with action install, update, downgrade or
+  remove. If it raises an error, nothing has changed.
+Example:
+  (install-packages (package-root) '("geo"))</pre>
+</div>
+<div class="entry" id="e4" data-name="installed-packages">
+  <div class="entry-name">installed-packages</div>
+  <pre class="entry-doc">Syntax: (installed-packages root)
+Library: (scm package)
+Description: The packages installed in the directory root (such as
+  (package-root)), a list to use with package-field.
+Example:
+  (map (lambda (p) (package-field p 'name)) (installed-packages (package-root)))</pre>
+</div>
+<div class="entry" id="e5" data-name="make-repository">
+  <div class="entry-name">make-repository</div>
+  <pre class="entry-doc">Syntax: (make-repository name url keys)
+Library: (scm package)
+Description: A package repository. url is an https URL or the path of a
+  local directory (http only for this computer); keys is the list of public
+  keys, in base64 as `scm pkg keygen` prints them, one of which must have
+  signed the repository's index.
+Example:
+  (make-repository "mine" "/srv/scm-packages" (list public-key))</pre>
+</div>
+<div class="entry" id="e6" data-name="package-field">
+  <div class="entry-name">package-field</div>
+  <pre class="entry-doc">Syntax: (package-field package key [default])
+Library: (scm package)
+Description: The value of the field key (a symbol such as name, version,
+  description, size, sha256, repository) of a package, or default (#f).
+Example:
+  (package-field '(package (name "geo") (version "1.0.0")) 'version)
+    =&gt; "1.0.0"</pre>
+</div>
+<div class="entry" id="e7" data-name="package-field-list">
+  <div class="entry-name">package-field-list</div>
+  <pre class="entry-doc">Syntax: (package-field-list package key)
+Library: (scm package)
+Description: All values of a field of a package that has several, such as
+  libraries or depends; the empty list if it has none.
+Example:
+  (package-field-list '(package (libraries (geo) (geo shapes))) 'libraries)
+    =&gt; ((geo) (geo shapes))</pre>
+</div>
+<div class="entry" id="e8" data-name="package-repositories">
+  <div class="entry-name">package-repositories</div>
+  <pre class="entry-doc">Syntax: (package-repositories [repositories thunk])
+Library: (scm package)
+Description: Without arguments, the list of repositories packages come from:
+  the default one and those `scm pkg repo add` added. With arguments, calls
+  thunk with the list repositories in their place.
+Example:
+  (package-repositories (list my-repository)
+    (lambda () (install-packages "vendor" '("geo"))))</pre>
+</div>
+<div class="entry" id="e9" data-name="pkg-command">
+  <div class="entry-name">pkg-command</div>
+  <pre class="entry-doc">Syntax: (pkg-command args)
+Library: (scm package)
+Description: Runs `scm pkg` with the list of argument strings args and
+  returns the exit code. See `scm pkg --help`.
+Example:
+  (pkg-command '("list")) =&gt; 0</pre>
+</div>
+<div class="entry" id="e10" data-name="publish-package">
+  <div class="entry-name">publish-package</div>
+  <pre class="entry-doc">Syntax: (publish-package archive repo-dir key-file passphrase [key ...])
+Library: (scm package)
+Description: Adds a package archive (from build-package) to the repository
+  in the local directory repo-dir, which is made if there is none, and signs
+  its index with the key in key-file. Raises an error if this version is
+  published already, with other content, or if a package it depends on is
+  not in the repository. More public keys may be given that the present
+  index can be signed with. Returns the package.
+Example:
+  (publish-package "dist/geo-1.0.0.slz" "site" "signing-key" passphrase)</pre>
+</div>
+<div class="entry" id="e11" data-name="read-repository">
+  <div class="entry-name">read-repository</div>
+  <pre class="entry-doc">Syntax: (read-repository repository [min-serial])
+Library: (scm package)
+Description: Fetches the index of a repository (see make-repository),
+  verifies its signature and returns its packages, all versions. Raises an
+  error if no key of the repository signed it, or if it is older than
+  min-serial, the serial number of an index seen before. Warns if the index
+  has expired, which hides new versions but does not make it wrong.
+Example:
+  (length (read-repository (car (package-repositories)))) =&gt; 12</pre>
+</div>
+<div class="entry" id="e12" data-name="refresh-repository">
+  <div class="entry-name">refresh-repository</div>
+  <pre class="entry-doc">Syntax: (refresh-repository repo-dir key-file passphrase [key ...])
+Library: (scm package)
+Description: Signs the index of the repository in the local directory
+  repo-dir again, with a new date: an index expires after 180 days. With
+  another key than before, give the old public key as well. Returns the
+  index's new serial number.
+Example:
+  (refresh-repository "site" "signing-key" passphrase) =&gt; 13</pre>
+</div>
+<div class="entry" id="e13" data-name="remove-command">
+  <div class="entry-name">remove-command</div>
+  <pre class="entry-doc">Syntax: (remove-command args)
+Library: (scm package)
+Description: Runs `scm remove` with the list of argument strings args and
+  returns the exit code. See `scm install --help`.
+Example:
+  (remove-command '("geo")) =&gt; 0</pre>
+</div>
+<div class="entry" id="e14" data-name="remove-packages">
+  <div class="entry-name">remove-packages</div>
+  <pre class="entry-doc">Syntax: (remove-packages root names [option ...])
+Library: (scm package)
+Description: Removes the named packages installed in root, and the packages
+  that were installed only because these needed them. Raises an error if
+  another package needs one of them. Options and result as for
+  install-packages.
+Example:
+  (remove-packages (package-root) '("geo"))</pre>
+</div>
+<div class="entry" id="e15" data-name="restore-packages">
+  <div class="entry-name">restore-packages</div>
+  <pre class="entry-doc">Syntax: (restore-packages root [option ...])
+Library: (scm package)
+Description: Installs into root exactly what its lock file packages.lock
+  says, fetching the archives that are not there, and returns the packages.
+  Use it after checking out a project that has the lock file under version
+  control.
+Example:
+  (restore-packages "vendor")</pre>
+</div>
+<div class="entry" id="e16" data-name="signing-key-public">
+  <div class="entry-name">signing-key-public</div>
+  <pre class="entry-doc">Syntax: (signing-key-public file)
+Library: (scm package)
+Description: The public key, in base64, of a key file that
+  generate-signing-key wrote.
+Example:
+  (signing-key-public "signing-key")</pre>
+</div>
+<div class="entry" id="e17" data-name="update-command">
+  <div class="entry-name">update-command</div>
+  <pre class="entry-doc">Syntax: (update-command args)
+Library: (scm package)
+Description: Runs `scm update` with the list of argument strings args and
+  returns the exit code. See `scm install --help`.
+Example:
+  (update-command '()) =&gt; 0</pre>
+</div>
+<div class="entry" id="e18" data-name="update-packages">
+  <div class="entry-name">update-packages</div>
+  <pre class="entry-doc">Syntax: (update-packages root names [option ...])
+Library: (scm package)
+Description: Updates the named packages (all, for the empty list) installed
+  in root to the newest version with the same major version, from the
+  repository they came from, with what they depend on. Options and result
+  as for install-packages.
+Example:
+  (update-packages (package-root) '())</pre>
+</div>
+<div class="entry" id="e19" data-name="verify-packages">
+  <div class="entry-name">verify-packages</div>
+  <pre class="entry-doc">Syntax: (verify-packages root)
+Library: (scm package)
+Description: Compares the installed libraries in root with the archives
+  they came from, and the archives with the lock file. Returns a list of
+  strings, the problems found; empty if everything is as installed.
+Example:
+  (verify-packages (package-root)) =&gt; ()</pre>
+</div>
+<div class="entry" id="e20" data-name="withdraw-package">
+  <div class="entry-name">withdraw-package</div>
+  <pre class="entry-doc">Syntax: (withdraw-package name version repo-dir key-file passphrase)
+Library: (scm package)
+Description: Marks a published version as withdrawn: it is no longer
+  chosen by install and update, but lock files that have it still work.
+  Returns the index's new serial number.
+Example:
+  (withdraw-package "geo" "1.0.0" "site" "signing-key" passphrase)</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

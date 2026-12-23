@@ -115,6 +115,10 @@ class SchemeRepl
             case "new-app": return "(import (scm scaffold)) (new-app-command script-arguments)";
             case "fmt": return "(import (scm source format)) (fmt-command script-arguments)";
             case "lint": return "(import (scm source lint)) (lint-command script-arguments)";
+            case "install": return "(import (scm package)) (install-command script-arguments)";
+            case "update": return "(import (scm package)) (update-command script-arguments)";
+            case "remove": return "(import (scm package)) (remove-command script-arguments)";
+            case "pkg": return "(import (scm package)) (pkg-command script-arguments)";
             default: return null;
         }
     }
@@ -234,7 +238,8 @@ class SchemeRepl
                     scheme.Bind("script-name", script.ToCharArray());
                     scheme.Bind("script-arguments", arguments);
                     // Built-in tools (`scm new-app ...`, `scm fmt ...`,
-                    // `scm lint ...`), unless there is a script of that name.
+                    // `scm lint ...`, `scm install ...`), unless there is a script
+                    // (a file, not a directory) of that name.
                     var tool = BuiltinTool(script);
                     var result = tool != null && !System.IO.File.Exists(script)
                         ? scheme.EvalString(tool, "{" + script + "}")

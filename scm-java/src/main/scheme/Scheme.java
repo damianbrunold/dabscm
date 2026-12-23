@@ -381,6 +381,10 @@ public class Scheme implements IEvaluator {
             case "new-app": return "(import (scm scaffold)) (new-app-command script-arguments)";
             case "fmt": return "(import (scm source format)) (fmt-command script-arguments)";
             case "lint": return "(import (scm source lint)) (lint-command script-arguments)";
+            case "install": return "(import (scm package)) (install-command script-arguments)";
+            case "update": return "(import (scm package)) (update-command script-arguments)";
+            case "remove": return "(import (scm package)) (remove-command script-arguments)";
+            case "pkg": return "(import (scm package)) (pkg-command script-arguments)";
             default: return null;
         }
     }
@@ -493,9 +497,10 @@ public class Scheme implements IEvaluator {
                 scheme.bind("script-name", script.toCharArray());
                 scheme.bind("script-arguments", arguments);
                 // Built-in tools (`scm new-app ...`, `scm fmt ...`,
-                // `scm lint ...`), unless there is a script of that name.
+                // `scm lint ...`, `scm install ...`), unless there is a script
+                // (a file, not a directory) of that name.
                 var tool = builtinTool(script);
-                var result = tool != null && !new File(script).exists()
+                var result = tool != null && !new File(script).isFile()
                     ? scheme.evalString(tool, "{" + script + "}")
                     : scheme.evalFile(new File(script));
                 // A deferred exit code (set via set-exit-code!) takes precedence

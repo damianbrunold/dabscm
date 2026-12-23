@@ -9,7 +9,7 @@
 ;;                            it needs), -f in the REPL's environment
 ;;   scm -e|-b|-f             the REPL in that environment
 ;;   scm script.scm arg ...   runs the script; an integer result is the exit code
-;;   scm fmt|lint|new-app ... the built-in tools
+;;   scm fmt|lint|new-app|install|update|remove|pkg ... the built-in tools
 ;;   scm --version | -v       prints the dabscm version
 ;; Flags, anywhere: --sysadmin (the REPL and scripts with the sysadmin
 ;; libraries), --geiser (the Geiser protocol, for Emacs), --strict (accepted;
@@ -300,12 +300,19 @@
 (define (repl)
   (if (terminal?) (repl-terminal) (repl-cooked)))
 
-;; the built-in tools (scm new-app, scm fmt, scm lint), as the JVM
-;; implementation's, unless there is a script of that name
+;; the built-in tools (scm new-app, scm fmt, scm install, ...), as the JVM
+;; implementation's, unless there is a script (a file) of that name
+(define (regular-file? path)
+  (and (file-exists? path) (not (directory-exists? path))))
+
 (define builtin-tools
   '(("new-app" . "(import (scm scaffold)) (new-app-command script-arguments)")
     ("fmt" . "(import (scm source format)) (fmt-command script-arguments)")
-    ("lint" . "(import (scm source lint)) (lint-command script-arguments)")))
+    ("lint" . "(import (scm source lint)) (lint-command script-arguments)")
+    ("install" . "(import (scm package)) (install-command script-arguments)")
+    ("update" . "(import (scm package)) (update-command script-arguments)")
+    ("remove" . "(import (scm package)) (remove-command script-arguments)")
+    ("pkg" . "(import (scm package)) (pkg-command script-arguments)")))
 
 (define (run-tool name code args)
   ((%primitive "%set-command-line!") (cons name args))
@@ -348,6 +355,6 @@
     (set! env (if sysadmin? (user-sysadmin-environment) (user-main-environment)))
     (repl)
     #t)
-   ((and (assoc (car args) builtin-tools) (not (file-exists? (car args))))
+   ((and (assoc (car args) builtin-tools) (not (regular-file? (car args))))
     (run-tool (car args) (cdr (assoc (car args) builtin-tools)) (cdr args)))
    (else (run-script (car args) (cdr args) sysadmin?))))

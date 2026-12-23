@@ -24,10 +24,34 @@ public class ModulePath
         }
     }
 
+    // The module's source on the module search path, or else in an installed
+    // package. (Built-in libraries come before both, see %load-module.)
     public static ModuleSource? FindModule(Modules modules, string module)
     {
-        var scm_core = modules.GetModuleRequired(null, "scm core");
-        object lst = Value.AsPair(scm_core.Resolve(null, "*module-search-path*"));
+        var core = modules.GetModuleRequired(null, "scm core");
+        return FindModule(core.Resolve(null, "*module-search-path*"), module)
+            ?? FindModule(PackageSearchPath(modules, core), module);
+    }
+
+    // library.scm computes the default on the first call
+    private static object PackageSearchPath(Modules modules, Module core)
+    {
+        var path = core.Resolve(null, "*package-search-path*");
+        if (!path.Equals(Value.F)) return path;
+        var current = modules.GetCurrentModule();
+        modules.SetCurrentModule("scm core");
+        try
+        {
+            return new Scheme(modules).EvalString("(package-search-path)", "{package-search-path}");
+        }
+        finally
+        {
+            modules.SetCurrentModule(current.Name);
+        }
+    }
+
+    private static ModuleSource? FindModule(object lst, string module)
+    {
         var moduleFile = module.Replace(" ", "-");
         while (lst != Value.NIL)
         {

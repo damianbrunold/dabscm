@@ -37,7 +37,10 @@
   <a href="#e11" data-name="module-search-path">module-search-path</a>
   <a href="#e12" data-name="module-search-path!">module-search-path!</a>
   <a href="#e13" data-name="modules">modules</a>
-  <a href="#e14" data-name="set-current-module">set-current-module</a>
+  <a href="#e14" data-name="package-root">package-root</a>
+  <a href="#e15" data-name="package-search-path">package-search-path</a>
+  <a href="#e16" data-name="package-search-path!">package-search-path!</a>
+  <a href="#e17" data-name="set-current-module">set-current-module</a>
 </nav>
 
 <main>
@@ -52,7 +55,7 @@
 
 <div class="lib-title scm">(scm module)</div>
 <p class="lib-sub">Module system — import, export, search paths, introspection</p>
-<p class="lib-tutorials">Tutorials: <a href="tutorial-basics-10-libraries.html">Libraries and programs</a></p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-basics-10-libraries.html">Libraries and programs</a>, <a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
 <p><a class="xref" href="scm-module.html"><code>(scm module)</code></a> is the interface to the module system: import libraries, inspect a module's bindings and exports, and manage the module search path. Most programs use <a class="xref" href="#e10"><code>import</code></a> directly; the rest of the API is for tooling and introspection.</p>
@@ -65,7 +68,7 @@
 <p>The lower-level <code>%module-*</code> procedures expose a module's bindings, exports, and imports for introspection, and <a class="xref" href="#e0"><code>%load-module</code></a> / <a class="xref" href="#e8"><code>%reset-modules</code></a> manage loading.</p>
 </div>
 <div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
-<p class="export-count">15 bindings</p>
+<p class="export-count">18 bindings</p>
 
 <div class="entry" id="e0" data-name="%load-module">
   <div class="entry-name">%load-module</div>
@@ -173,7 +176,39 @@ Example:
   <div class="entry-name">modules</div>
   <div class="nodoc">(no documentation)</div>
 </div>
-<div class="entry" id="e14" data-name="set-current-module">
+<div class="entry" id="e14" data-name="package-root">
+  <div class="entry-name">package-root</div>
+  <pre class="entry-doc">Syntax: (package-root)
+Library: (scm module)
+Description: The directory `scm install` keeps the user's packages in:
+  dabscm/packages below $XDG_DATA_HOME or ~/.local/share, on Windows below
+  the application data folder. The libraries are in its lib directory.
+Example:
+  (package-root) =&gt; "/home/me/.local/share/dabscm/packages"</pre>
+</div>
+<div class="entry" id="e15" data-name="package-search-path">
+  <div class="entry-name">package-search-path</div>
+  <pre class="entry-doc">Syntax: (package-search-path)
+Library: (scm module)
+Description: The directories searched last for a library, after the built-in
+  libraries and the module search path: those named by the environment
+  variable SCM_PACKAGE_PATH (separated by ":", on Windows ";"), the
+  user's installed packages, and on other systems than Windows
+  /usr/local/share/dabscm/packages/lib and /usr/share/dabscm/packages/lib.
+Example:
+  (package-search-path) =&gt; ("/home/me/.local/share/dabscm/packages/lib" ...)</pre>
+</div>
+<div class="entry" id="e16" data-name="package-search-path!">
+  <div class="entry-name">package-search-path!</div>
+  <pre class="entry-doc">Syntax: (package-search-path! paths)
+Library: (scm module)
+Description: Sets the list of directories searched for the libraries of
+  installed packages. With the empty list a program uses no installed
+  package.
+Example:
+  (package-search-path! '())</pre>
+</div>
+<div class="entry" id="e17" data-name="set-current-module">
   <div class="entry-name">set-current-module</div>
   <pre class="entry-doc">Syntax: (set-current-module module-name)
 Library: (scm core)

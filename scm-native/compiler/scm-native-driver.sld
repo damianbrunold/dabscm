@@ -22,6 +22,13 @@
           (scm native anf)
           (scm native emit)
           (scm native split))
+  ;; the libraries of installed packages; a dabscm that has (scm package)
+  ;; knows where they are (an older one can still compile this compiler)
+  (cond-expand
+    ((library (scm package))
+     (import (only (scm module) package-search-path))
+     (begin (define package-dirs (package-search-path))))
+    (else (begin (define package-dirs '()))))
   (begin
 ;; Primitives the runtime provides: the `pub const @"%name"` declarations
     ;; of runtime/prims*.zig and of the root files of the native extensions
@@ -152,14 +159,18 @@
                              (lambda extra
                                (apply expand-program
                                       file
-                                      (append (list (directory-name (absolute-path file)))
-                                              (if (pair? extra-dirs) (car extra-dirs) '())
-                                              (list (join-path lib-dir "libraries")
+                                      ;; built-in libraries first, as on the JVM: no
+                                      ;; other file can take the place of one
+                                      (append (list (join-path lib-dir "libraries")
                                                     ;; (scm native eval) and the expander it links
                                                     (join-path (directory-name (absolute-path runtime-dir)) "compiler")
                                                     ;; the native implementations of libraries ((scm native http))
                                                     (join-path (directory-name (absolute-path runtime-dir)) "lib")
-                                                    "."))
+                                                    #f
+                                                    (directory-name (absolute-path file)))
+                                              (if (pair? extra-dirs) (car extra-dirs) '())
+                                              (list ".")
+                                              package-dirs)
                                       (target-features target)
                                       (map car prims)
                                       (join-path lib-dir "library.scm")

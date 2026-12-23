@@ -359,6 +359,85 @@ Example:
   (module-search-path! '(\".\" \"/usr/share/scheme\"))"
   (set! *module-search-path* path))
 
+;; Where the libraries of installed packages are: found when a library is
+;; neither built in nor on the module search path. #f until first needed.
+(define *package-search-path* #f)
+
+(define (package-root)
+  "Syntax: (package-root)
+Library: (scm module)
+Description: The directory `scm install` keeps the user's packages in:
+  dabscm/packages below $XDG_DATA_HOME or ~/.local/share, on Windows below
+  the application data folder. The libraries are in its lib directory.
+Example:
+  (package-root) => \"/home/me/.local/share/dabscm/packages\""
+  ((lambda (getenv string-append)
+     ((lambda (data-home home)
+        (cond ((eq? ((%primitive "sys-platform")) 'windows)
+               (string-append ((%primitive "special-folder-application-data"))
+                              "/dabscm/packages"))
+              ((and data-home (not (equal? data-home "")))
+               (string-append data-home "/dabscm/packages"))
+              (else (string-append
+                     (if (and home (not (equal? home "")))
+                         home
+                         ((%primitive "special-folder-user-home")))
+                     "/.local/share/dabscm/packages"))))
+      (getenv "XDG_DATA_HOME")
+      (getenv "HOME")))
+   (%primitive "get-environment-variable")
+   (%primitive "string-append")))
+
+(define (package-search-path)
+  "Syntax: (package-search-path)
+Library: (scm module)
+Description: The directories searched last for a library, after the built-in
+  libraries and the module search path: those named by the environment
+  variable SCM_PACKAGE_PATH (separated by \":\", on Windows \";\"), the
+  user's installed packages, and on other systems than Windows
+  /usr/local/share/dabscm/packages/lib and /usr/share/dabscm/packages/lib.
+Example:
+  (package-search-path) => (\"/home/me/.local/share/dabscm/packages/lib\" ...)"
+  (if (not *package-search-path*)
+      (set! *package-search-path* (%default-package-search-path)))
+  *package-search-path*)
+
+(define (package-search-path! paths)
+  "Syntax: (package-search-path! paths)
+Library: (scm module)
+Description: Sets the list of directories searched for the libraries of
+  installed packages. With the empty list a program uses no installed
+  package.
+Example:
+  (package-search-path! '())"
+  (set! *package-search-path* paths))
+
+(define (%default-package-search-path)
+  ((lambda (windows? env user)
+     (append (if env (%split-path env (if windows? #\; #\:)) '())
+             (cons user
+                   (if windows?
+                       '()
+                       '("/usr/local/share/dabscm/packages/lib"
+                         "/usr/share/dabscm/packages/lib")))))
+   (eq? ((%primitive "sys-platform")) 'windows)
+   ((%primitive "get-environment-variable") "SCM_PACKAGE_PATH")
+   ((%primitive "string-append") (package-root) "/lib")))
+
+;; the non-empty parts of s between the characters sep
+(define (%split-path s sep)
+  (define n ((%primitive "string-length") s))
+  (define (part start end rest)
+    (if (= start end)
+        rest
+        (cons ((%primitive "substring") s start end) rest)))
+  (define (split i end)
+    (cond ((< i 0) (part 0 end '()))
+          ((eqv? ((%primitive "string-ref") s i) sep)
+           (append (split (- i 1) i) (part (+ i 1) end '())))
+          (else (split (- i 1) end))))
+  (split (- n 1) n))
+
 (define *modules* '())
 (define (modules) *modules*)
 
@@ -528,6 +607,9 @@ Example:
                          ;; Module/system
                          'module-search-path
                          'module-search-path!
+                         'package-root
+                         'package-search-path
+                         'package-search-path!
                          'modules
                          'current-input-port
                          'current-output-port

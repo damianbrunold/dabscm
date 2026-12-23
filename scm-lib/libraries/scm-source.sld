@@ -4,8 +4,8 @@
           (scheme read)
           (scheme time)
           (scheme write)
-          (srfi 69)
           (only (srfi 18) make-mutex mutex-lock! mutex-unlock!)
+          (srfi 69)
           (scm fs)
           (scm glob)
           (scm io)
@@ -682,7 +682,9 @@ Example:
                   (char=? (string-ref dir 1) #\:)
                   (path-separator? (string-ref dir 2)))
              3)
-            ((and (> (string-length dir) 0) (path-separator? (string-ref dir 0))) 1)
+            ((and (> (string-length dir) 0)
+                  (path-separator? (string-ref dir 0)))
+             1)
             (else 0)))
 
     (define (parent-directory dir)
@@ -692,7 +694,8 @@ Example:
         (and (> (string-length dir) root)
              (let loop ((k (- (string-length dir) 1)))
                (cond ((< k root) (and (> root 0) (substring dir 0 root)))
-                     ((path-separator? (string-ref dir k)) (substring dir 0 (max k root)))
+                     ((path-separator? (string-ref dir k))
+                      (substring dir 0 (max k root)))
                      (else (loop (- k 1))))))))
 
     (define (tools-config path)
@@ -722,9 +725,11 @@ Example:
                           (cdr cached))
                   (else (let
                             ((file (string-append
-                                    (if (= (string-length dir) (root-length dir))
-                                        (substring dir 0 (- (string-length dir) 1))
-                                        dir)
+                                    (if
+                                     (= (string-length dir) (root-length dir))
+                                     (substring dir 0
+                                                (- (string-length dir) 1))
+                                     dir)
                                     "/scm-tools.toml")))
                           (if (file-exists? file)
                               (let
@@ -838,12 +843,15 @@ Example:
 Library: (scm source)
 Description: Returns a cache for import-set-bindings that finds the
   .sld files of non-built-in libraries in the list of directories
-  lib-dirs (the module search path is searched as well). The libraries'
+  lib-dirs (the module search path and the installed packages are
+  searched as well). The libraries'
   exports are computed once per cache; the .sld files read are kept
   across caches until they change.
 Example:
   (make-import-cache '(\"src\"))"
-      (vector (append lib-dirs (guard (e (#t '())) (module-search-path)))
+      (vector (append lib-dirs
+                      (guard (e (#t '())) (module-search-path))
+                      (guard (e (#t '())) (package-search-path)))
               (make-hash-table equal?)))
 
     (define (library-file-name name)
