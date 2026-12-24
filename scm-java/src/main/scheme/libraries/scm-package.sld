@@ -506,6 +506,12 @@ Example:
 
     (define (key-id public) (substring (sha256-hex public) 0 16))
 
+    ;; more for the error message when the server cannot be reached
+    (define (offline-hint repo)
+      (if (string=? (repository-name repo) default-repository-name)
+          '("(without internet access, set SCM_PACKAGE_URL to a copy of the repository)")
+          '()))
+
     (define (fetch repo file)
       (let ((from (string-append (repository-url repo) "/" file)))
         (if (local-url? from)
@@ -514,9 +520,11 @@ Example:
                 (error "not found" from))
             (let* ((r (guard
                           (e ((error-object? e)
-                              (error (string-append "cannot fetch: "
+                              (apply error
+                                     (string-append "cannot fetch: "
                                                     (error-object-message e))
-                                     from)))
+                                     from
+                                     (offline-hint repo))))
                         (http-get-bytevector from '() 60)))
                    (status (http-response-status r)))
               (unless (= status 200)

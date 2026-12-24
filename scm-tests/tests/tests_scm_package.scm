@@ -538,5 +538,21 @@
   (for-each (lambda (id) (test-assert id (string-contains-from listed id 0)))
             '("e41be09cd98d1022" "66a825ef7cb92f0f")))
 
+;; when its server cannot be reached, the error names SCM_PACKAGE_URL
+(define (unreachable-irritants name)
+  (guard (e ((error-object? e) (error-object-irritants e)))
+    (read-repository (make-repository name "http://127.0.0.1:1"
+                                      (list public)))
+    'reached))
+(test-assert "a hint for the default repository"
+             (let ((irritants (unreachable-irritants "dabscm")))
+               (and (= 2 (length irritants))
+                    (string-contains-from (cadr irritants)
+                                          "SCM_PACKAGE_URL"
+                                          0))))
+(test-equal "no hint for others"
+            '("http://127.0.0.1:1/index")
+            (unreachable-irritants "mine"))
+
 (delete-directory base)
 (test-end "scm package")

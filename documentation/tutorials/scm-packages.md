@@ -69,6 +69,33 @@ adds the directory to its search path, before it imports from it:
 The Debian package of a [web application](scm-deb.md#packaging-a-web-application)
 includes the packages of `vendor/packages.lock` by itself.
 
+## Without internet access
+
+Only fetching packages needs a repository; programs that use installed packages
+never do. A repository is a directory of static files, so a copy of it on a USB
+stick or a network share works as well. `SCM_PACKAGE_URL` names the copy, a
+directory or an `https` URL:
+
+```sh
+export SCM_PACKAGE_URL=/media/usb/scm-packages
+scm install geo
+```
+
+The copy has the file `index` and the folder `packages` of the repository. It
+need not be trusted: the index must have the signature of the repository's owner,
+and the archives the SHA-256 sums in the index. A copy older than an index `scm`
+has already seen is refused, and one whose index has expired gives a warning.
+
+Without any repository:
+
+- **A project**: `vendor/archives` has the packages themselves. With this folder
+  next to `vendor/packages.lock`, `scm install --dir vendor` fetches nothing. Copy
+  it along, or put it under version control too.
+- **A user**: copy the folder `(package-root)`, on Linux
+  `~/.local/share/dabscm/packages`, to the other computer. `scm pkg verify` checks
+  that it arrived intact.
+- **A server**: the Debian package of a web application has its packages in it.
+
 ## Making a package
 
 The rest of this tutorial makes a package and a repository in a temporary

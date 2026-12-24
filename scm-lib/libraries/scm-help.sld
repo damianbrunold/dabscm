@@ -42,7 +42,8 @@ Options:
 
 Environment variables:
   SCM_PACKAGE_PATH  more directories with installed packages' libraries
-  SCM_PACKAGE_URL   a mirror of the default package repository
+  SCM_PACKAGE_URL   a mirror of the default package repository,
+                    or a directory with a copy of it
   SCM_FONT_PATH     directories and zip files with fonts, for (scm fonts)
 
 In the REPL, (doc car) shows the documentation of a procedure (not in dabscm

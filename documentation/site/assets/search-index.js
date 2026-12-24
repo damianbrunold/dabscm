@@ -636,6 +636,7 @@ window.SEARCH_INDEX = [
 {"k":"tut","n":"Installing","l":"\"Packages: scm install, and making your own\"","id":"tutorial-scm-packages","a":"installing"},
 {"k":"tut","n":"Packages to install","l":"\"Packages: scm install, and making your own\"","id":"tutorial-scm-packages","a":"packages-to-install"},
 {"k":"tut","n":"The packages of a project","l":"\"Packages: scm install, and making your own\"","id":"tutorial-scm-packages","a":"the-packages-of-a-project"},
+{"k":"tut","n":"Without internet access","l":"\"Packages: scm install, and making your own\"","id":"tutorial-scm-packages","a":"without-internet-access"},
 {"k":"tut","n":"Making a package","l":"\"Packages: scm install, and making your own\"","id":"tutorial-scm-packages","a":"making-a-package"},
 {"k":"tut","n":"Publishing it","l":"\"Packages: scm install, and making your own\"","id":"tutorial-scm-packages","a":"publishing-it"},
 {"k":"tut","n":"Using the repository","l":"\"Packages: scm install, and making your own\"","id":"tutorial-scm-packages","a":"using-the-repository"},

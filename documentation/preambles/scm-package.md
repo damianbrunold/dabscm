@@ -80,5 +80,5 @@ server. Only the repository `dabscm` may have libraries named `(scm ...)`,
 - Installed packages: `(package-root)`, on Linux `~/.local/share/dabscm/packages`.
 - `SCM_PACKAGE_PATH`: more directories with libraries, searched before it.
 - Other repositories: `dabscm/packages.toml` in the user's configuration folder.
-- `SCM_PACKAGE_URL`: a mirror of the default repository; its index must have the
-  same signature.
+- `SCM_PACKAGE_URL`: a mirror of the default repository, or a directory with a
+  copy of it; its index must have the same signature.
