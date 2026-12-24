@@ -66,6 +66,9 @@ adds the directory to its search path, before it imports from it:
 (import (scm geo))
 ```
 
+The Debian package of a [web application](scm-deb.md#packaging-a-web-application)
+includes the packages of `vendor/packages.lock` by itself.
+
 ## Making a package
 
 The rest of this tutorial makes a package and a repository in a temporary

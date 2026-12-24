@@ -30,6 +30,8 @@ Description: Builds <out>/<pkg>_<version>_all.deb for the web application
                                  third-party material, attributions)
     (maintainer . "Name <mail>")
     (native-include "src")      library directories for scmc (native)
+  If the app has a lock file vendor/packages.lock (written by `scm install
+  --dir vendor <package> ...`), the packages it lists are included.
   Options, each a pair: (out . dir) (default "dist" in app-dir),
   (jar . path) (default ../dabscm/scm-java/scm.jar next to app-dir),
   (allow-dirty . #t) to package uncommitted changes. (native . #t) builds

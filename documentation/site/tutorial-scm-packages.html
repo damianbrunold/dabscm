@@ -159,6 +159,7 @@ scm remove geo</code></pre>
 <pre><code class="language-scheme no-test">(import (scheme base) (scm module))
 (module-search-path! (cons "vendor/lib" (module-search-path)))
 (import (scm geo))</code></pre>
+<p>The Debian package of a <a href="tutorial-scm-deb.html#packaging-a-web-application">web application</a> includes the packages of <code>vendor/packages.lock</code> by itself.</p>
 <h2 id="making-a-package">Making a package</h2>
 <p>The rest of this tutorial makes a package and a repository in a temporary directory, with the procedures behind the commands.</p>
 <pre><code class="language-scheme">(import (scheme base) (scheme file) (scheme write)

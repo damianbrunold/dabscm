@@ -228,6 +228,11 @@ sudo apt remove teashop-report</code></pre>
  (cdr (command-line)))</code></pre>
 <pre><code class="language-sh">scm package-deb.scm                       # dist/tea-shop_2025.03.07.101500+g1a2b3c4_all.deb
 scm package-deb.scm --native              # compiled with dabscm native instead of the JVM</code></pre>
+<p>Does the application use <a href="tutorial-scm-packages.html">packages</a>? List them once, and put the lock file under version control:</p>
+<pre><code class="language-sh">scm install --dir vendor data             # writes vendor/packages.lock
+printf '/vendor/*\n!/vendor/packages.lock\n' &gt;&gt; .gitignore
+git add .gitignore vendor/packages.lock</code></pre>
+<p><code>scm package-deb.scm</code> then includes exactly these versions, and the installed application finds them; its code needs no changes.</p>
 <p>The version comes from the last commit, so every build sorts after the one before:</p>
 <pre><code class="language-scheme">(webapp-deb-version 1741342500 "1a2b3c4" #f) ;; =&gt; "2025.03.07.101500+g1a2b3c4"
 (webapp-deb-version 1741342500 "1a2b3c4" #t) ;; =&gt; "2025.03.07.101500+g1a2b3c4.dirty"</code></pre>

@@ -124,6 +124,7 @@ scm -b 'CODE'       # eval CODE with no imports (useful for debugging base)
 scm -f 'CODE'       # eval CODE with full REPL imports
 scm script.scm      # run a script (in `user program`, no auto-imports)
 scm                 # start a REPL (in `user main`, REPL auto-imports)
+scm --help          # all commands and options; scm help fmt for one command
 ```
 
 ### Built-in tools

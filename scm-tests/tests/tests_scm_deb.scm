@@ -7,6 +7,7 @@
         (scm deb)
         (scm deb webapp)
         (scm fs)
+        (scm package)
         (scm system)
         (scm test))
 
@@ -273,7 +274,7 @@
             (and (file-exists? "/bin/sh") (not (eq? (sys-platform) 'windows)))
           (let ((fake (join-path tmp "fake-scmc")))
             (write-file fake
-                        "#!/bin/sh\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = -o ]; then out=$2; fi\n  shift\ndone\nprintf '\\177ELF\\002\\001\\001\\000\\000\\000\\000\\000\\000\\000\\000\\000\\002\\000\\076\\000\\001\\000' > \"$out\"\n")
+                        "#!/bin/sh\necho \"$*\" > \"$0.args\"\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = -o ]; then out=$2; fi\n  shift\ndone\nprintf '\\177ELF\\002\\001\\001\\000\\000\\000\\000\\000\\000\\000\\000\\000\\002\\000\\076\\000\\001\\000' > \"$out\"\n")
             (run-program/capture (list "chmod" "+x" fake))
             (let* ((deb (package-webapp-deb
                          spec
@@ -304,7 +305,68 @@
                                 (bytes-contain? control
                                                 "Depends: libc6 (>= 2.31), curl, adduser")))
               (test-assert "native: copyright"
-                           (bytes-contain? data "dabscm native "))))))
+                           (bytes-contain? data "dabscm native ")))))
+        ;; packages of Scheme libraries: those in vendor/packages.lock
+        (test-assert "no packages: no package path"
+                     (not (bytes-contain? data "SCM_PACKAGE_PATH")))
+        (git "checkout" "-q" ".")
+        (let* ((source (join-path tmp "maps"))
+               (key-file (join-path tmp "key"))
+               (public (generate-signing-key key-file "secret"))
+               (site (join-path tmp "site"))
+               (vendor (join-path app "vendor")))
+          (make-directory source)
+          (make-directory (join-path source "lib"))
+          (write-file (join-path source "package.scm")
+                      "(package (name \"maps\") (version \"1.2.0\") (license \"MIT\") (description \"x\") (libraries (maps)))")
+          (write-file (join-path source "LICENSE") "Licence of maps\n")
+          (write-file (join-path source "lib" "maps.sld")
+                      "(define-library (maps) (import (scheme base)) (export m) (begin (define m 42)))\n")
+          (publish-package (build-package source tmp) site key-file "secret")
+          (package-repositories (list (make-repository "test" site
+                                                       (list public)))
+                                (lambda ()
+                                  (install-packages vendor '("maps"))))
+          (write-file (join-path app ".gitignore")
+                      "/vendor/*\n!/vendor/packages.lock\n")
+          (git "add" ".")
+          (git "-c" "user.name=t" "-c" "user.email=t@t" "commit" "-q" "-m"
+               "y")
+          ;; a build restores the libraries from the lock file
+          (delete-directory (join-path vendor "lib"))
+          (let* ((build (lambda (out)
+                          (read-file-bytes
+                           (package-webapp-deb
+                            spec
+                            (cons 'out (join-path tmp out))
+                            (cons 'jar (join-path tmp "scm.jar"))))))
+                 (deb (build "dist5"))
+                 (data (gzip-decompress
+                        (cdr (assoc "data.tar.gz" (ar-members deb))))))
+            (test-assert "packages: the library"
+                         (bytes-contain? data
+                                         "./opt/myapp/app/vendor/lib/maps.sld"))
+            (test-assert "packages: the launcher's path"
+                         (bytes-contain? data
+                                         "\nexport SCM_PACKAGE_PATH=/opt/myapp/app/vendor/lib\nexec java "))
+            (test-assert "packages: licence"
+                         (bytes-contain? data
+                                         "Scheme package maps 1.2.0, under this licence:\n\nLicence of maps\n"))
+            (test-assert "packages: not the archives"
+                         (not (bytes-contain? data "maps-1.2.0.slz")))
+            (test-assert "packages: same commit, same bytes, still clean"
+                         (equal? deb (build "dist6"))))
+          ;; an archive that is not the locked one
+          (delete-directory (join-path vendor "lib"))
+          (write-file (join-path vendor "archives" "maps-1.2.0.slz") "x")
+          (test-error "packages: a changed archive is refused" #t
+                      (package-repositories
+                       '()
+                       (lambda ()
+                         (package-webapp-deb
+                          spec
+                          (cons 'out (join-path tmp "dist7"))
+                          (cons 'jar (join-path tmp "scm.jar"))))))))
       (delete-directory tmp))))
 
 (test-end "scm-deb")

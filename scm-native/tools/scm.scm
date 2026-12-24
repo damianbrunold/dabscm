@@ -11,6 +11,7 @@
 ;;   scm script.scm arg ...   runs the script; an integer result is the exit code
 ;;   scm fmt|lint|new-app|install|update|remove|pkg ... the built-in tools
 ;;   scm --version | -v       prints the dabscm version
+;;   scm --help | -h | help   prints the commands and options ((scm help))
 ;; Flags, anywhere: --sysadmin (the REPL and scripts with the sysadmin
 ;; libraries), --geiser (the Geiser protocol, for Emacs), --strict (accepted;
 ;; strict imports are not implemented natively, a note says so).
@@ -312,7 +313,10 @@
     ("install" . "(import (scm package)) (install-command script-arguments)")
     ("update" . "(import (scm package)) (update-command script-arguments)")
     ("remove" . "(import (scm package)) (remove-command script-arguments)")
-    ("pkg" . "(import (scm package)) (pkg-command script-arguments)")))
+    ("pkg" . "(import (scm package)) (pkg-command script-arguments)")
+    ("help" . "(import (scm help)) (help-command script-arguments)")
+    ("--help" . "(import (scm help)) (help-command script-arguments)")
+    ("-h" . "(import (scm help)) (help-command script-arguments)")))
 
 (define (run-tool name code args)
   ((%primitive "%set-command-line!") (cons name args))

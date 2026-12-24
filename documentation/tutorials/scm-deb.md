@@ -159,6 +159,18 @@ scm package-deb.scm                       # dist/tea-shop_2025.03.07.101500+g1a2
 scm package-deb.scm --native              # compiled with dabscm native instead of the JVM
 ```
 
+Does the application use [packages](scm-packages.md)? List them once, and put
+the lock file under version control:
+
+```sh
+scm install --dir vendor data             # writes vendor/packages.lock
+printf '/vendor/*\n!/vendor/packages.lock\n' >> .gitignore
+git add .gitignore vendor/packages.lock
+```
+
+`scm package-deb.scm` then includes exactly these versions, and the installed
+application finds them; its code needs no changes.
+
 The version comes from the last commit, so every build sorts after the
 one before:
 

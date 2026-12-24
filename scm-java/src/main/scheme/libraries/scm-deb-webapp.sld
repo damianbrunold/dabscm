@@ -30,6 +30,13 @@
 ;; The services start once no setting in /etc/P/config.scm still holds
 ;; "change-me" or a REPLACE_WITH_... placeholder.
 ;;
+;; Packages of Scheme libraries (scm install) that the app needs: those in the
+;; lock file vendor/packages.lock, which `scm install --dir vendor <name> ...`
+;; writes. The build restores exactly these versions (their archives are
+;; checked against the lock file) and installs them as /opt/P/app/vendor/lib;
+;; /opt/P/bin/scm sets SCM_PACKAGE_PATH to it. A native package has them
+;; compiled in. Their licences are added to the copyright file.
+;;
 ;; Native packages (the native option, or --native): dabscm native's scmc
 ;; compiles each bin/<name>.scm into /opt/P/app/bin/<name> (stripped, with
 ;; the app's src/ as library directory); there is no scm.jar and no Java,
@@ -59,6 +66,7 @@
           (scm datetime)
           (scm deb)
           (scm fs)
+          (scm package)
           (scm string)
           (scm system))
   (begin
@@ -383,7 +391,7 @@ exit 0
       "#!/bin/sh
 # Scheme runtime for @PKG@: the dabscm build this package was made with.
 # Extra JVM options (e.g. -Xmx1g) via JAVA_OPTS, see /etc/default/@PKG@.
-exec java $JAVA_OPTS -jar /opt/@PKG@/lib/scm.jar \"$@\"
+@PACKAGE_PATH@exec java $JAVA_OPTS -jar /opt/@PKG@/lib/scm.jar \"$@\"
 ")
 
     (define native-scm-template
@@ -481,6 +489,32 @@ fi
                                           (read-text dabscm-license))
                            ".\n"))))
 
+    ;; --- packages -----------------------------------------------------------
+
+    (define vendor-dir "vendor")
+
+    ;; The packages of the app in dir: () without vendor/packages.lock,
+    ;; else installs what it says into vendor/lib.
+    (define (app-packages dir)
+      (let ((vendor (join-path dir vendor-dir)))
+        (if (file-exists? (join-path vendor "packages.lock"))
+            (restore-packages vendor)
+            '())))
+
+    ;; What the copyright file says about them: name, version and the text of
+    ;; the package's LICENSE.
+    (define (package-notes dir packages)
+      (map (lambda (p)
+             (let* ((name (package-field p 'name))
+                    (license (join-path dir vendor-dir "lib" name "LICENSE")))
+               (string-append "Scheme package " name " "
+                              (package-field p 'version)
+                              (if (file-exists? license)
+                                  (string-append ", under this licence:\n\n"
+                                                 (read-text license))
+                                  " (it has no licence file)"))))
+           packages))
+
     ;; --- native programs ----------------------------------------------------
 
     ;; The Debian architecture of a Linux executable (its ELF header).
@@ -536,11 +570,17 @@ fi
     (define (libc-depends target)
       (let ((gnu (let loop ((i 0))
                    (cond ((> (+ i 4) (string-length target)) #f)
-                         ((string=? (substring target i (+ i 4)) "-gnu") (+ i 4))
+                         ((string=? (substring target i (+ i 4)) "-gnu")
+                          (+ i 4))
                          (else (loop (+ i 1)))))))
         (cond ((not gnu) "")
-              ((and (< gnu (string-length target)) (char=? (string-ref target gnu) #\.))
-               (string-append "libc6 (>= " (substring target (+ gnu 1) (string-length target)) "), "))
+              ((and (< gnu (string-length target))
+                    (char=? (string-ref target gnu) #\.))
+               (string-append "libc6 (>= "
+                              (substring target
+                                         (+ gnu 1)
+                                         (string-length target))
+                              "), "))
               (else "libc6, "))))
 
     (define (shell-quote s)
@@ -570,6 +610,8 @@ Description: Builds <out>/<pkg>_<version>_all.deb for the web application
                                  third-party material, attributions)
     (maintainer . \"Name <mail>\")
     (native-include \"src\")      library directories for scmc (native)
+  If the app has a lock file vendor/packages.lock (written by `scm install
+  --dir vendor <package> ...`), the packages it lists are included.
   Options, each a pair: (out . dir) (default \"dist\" in app-dir),
   (jar . path) (default ../dabscm/scm-java/scm.jar next to app-dir),
   (allow-dirty . #t) to package uncommitted changes. (native . #t) builds
@@ -626,6 +668,8 @@ Example:
                                  (if (file-exists? f)
                                      (string-trim-both (read-text f))
                                      "unknown")))
+               (packages (app-packages dir))
+               (package-tree (string-append vendor-dir "/lib"))
                (bin-exclude (spec-opt spec 'bin-exclude '("dev-server.scm")))
                (bin-scripts (filter (lambda (f)
                                       (and (string-suffix? ".scm" f)
@@ -647,7 +691,10 @@ Example:
                                       (join-path dabscm-dir "scm-native"
                                                  "scmc.scm"))))
                               build-target
-                              (spec-opt spec 'native-include '("src"))
+                              (append (spec-opt spec 'native-include '("src"))
+                                      (if (pair? packages)
+                                          (list package-tree)
+                                          '()))
                               (join-path (special-folder-temp)
                                          (string-append "dabscm-deb-" pkg)))
                              '()))
@@ -675,6 +722,12 @@ Example:
                          ,(if native?
                               (libc-depends build-target)
                               "default-jre-headless | java11-runtime-headless, "))
+                        ("@PACKAGE_PATH@"
+                         .
+                         ,(if (pair? packages)
+                              (string-append "export SCM_PACKAGE_PATH=/opt/"
+                                             pkg "/app/" package-tree "\n")
+                              ""))
                         ("@DATA_SUBDIRS@"
                          .
                          ,(string-join (spec-opt spec 'data-subdirs '()) " "))
@@ -716,7 +769,11 @@ Example:
                                               #o644
                                               (join-path dir tree f)))
                                       (tree-files (join-path dir tree))))
-                                   (spec-opt spec 'trees '("src" "static")))
+                                   (append
+                                    (spec-opt spec 'trees '("src" "static"))
+                                    (if (and (pair? packages) (not native?))
+                                        (list package-tree)
+                                        '())))
                                   (list
                                    (text
                                     (string-append app "config.scm")
@@ -750,21 +807,24 @@ Example:
                                     (copyright-text
                                      pkg
                                      (read-text (join-path dir "LICENSE"))
-                                     (spec-opt spec 'copyright-notes '())
+                                     (append
+                                      (spec-opt spec 'copyright-notes '())
+                                      (package-notes dir packages))
                                      runtime-dir
                                      dabscm-version
                                      native?)))
                                   ;; every deploy/*.example (proxy examples:
                                   ;; nginx.conf.example, apache.conf.example, ...)
-                                  (map
-                                   (lambda (f)
-                                     (from (string-append doc f)
-                                           #o644
-                                           (join-path dir "deploy" f)))
-                                   (sort-strings
-                                    (filter
-                                     (lambda (f) (string-suffix? ".example" f))
-                                     (files-in (join-path dir "deploy")))))))
+                                  (map (lambda (f)
+                                         (from (string-append doc f)
+                                               #o644
+                                               (join-path dir "deploy" f)))
+                                       (sort-strings
+                                        (filter
+                                         (lambda (f)
+                                           (string-suffix? ".example" f))
+                                         (files-in
+                                          (join-path dir "deploy")))))))
                (runtime-files (append (if
                                        native?
                                        (list

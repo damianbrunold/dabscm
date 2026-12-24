@@ -119,6 +119,9 @@ class SchemeRepl
             case "update": return "(import (scm package)) (update-command script-arguments)";
             case "remove": return "(import (scm package)) (remove-command script-arguments)";
             case "pkg": return "(import (scm package)) (pkg-command script-arguments)";
+            case "help":
+            case "--help":
+            case "-h": return "(import (scm help)) (help-command script-arguments)";
             default: return null;
         }
     }

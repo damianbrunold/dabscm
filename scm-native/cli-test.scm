@@ -60,6 +60,10 @@
 (define cases
   `(("--version" ("--version") #f)
     ("-v" ("-v") #f)
+    ("--help" ("--help") #f)
+    ("-h" ("-h") #f)
+    ("help of a command" ("help" "fmt") #f)
+    ("help of no command" ("help" "nope") #f)
     ("-e value" ("-e" "(+ 1 2)") #f)
     ("-e environment" ("-e" "(file-exists? \"/\")") #f)
     ("-e error" ("-e" "(car 1)") #f)

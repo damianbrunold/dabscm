@@ -164,6 +164,7 @@
      .
      "Filesystem traversal and reporting — find-file, tree, du, df, xargs")
     ((scm glob) . "Filename globbing and pattern matching")
+    ((scm help) . "What scm --help prints")
     ((scm html) . "HTML escaping, unescaping and tag stripping")
     ((scm html builder) . "SXML-shaped HTML5 builder with automatic escaping")
     ((scm html parser) . "Forgiving HTML parser producing SXML, as browsers read pages")

@@ -156,26 +156,27 @@ Library: (scm scaffold)
 Description: The `scm new-app` command: args are the command-line
   arguments after \"new-app\". Prints what it did, or the usage, and
   returns the exit code."
-      (if (not (<= 2 (length args) 3))
-          (begin
-            (usage (current-error-port))
-            2)
-          (guard (e ((error-object? e)
-                     (display (string-append "scm " (error-object-message e))
-                              (current-error-port))
-                     (for-each (lambda (x)
-                                 (display " " (current-error-port))
-                                 (write x (current-error-port)))
-                               (error-object-irritants e))
-                     (newline (current-error-port))
-                     1))
-            (let* ((files (apply new-app args))
-                   (dir (cadr args)))
-              (display (string-append "Created " dir " from "
-                                      (car args)
-                                      " ("
-                                      (number->string (length files))
-                                      " files).\n"))
-              (display (string-append "Next: cd " dir
-                                      " and follow README.md.\n"))
-              0))))))
+      (cond ((and (pair? args) (member (car args) '("--help" "-h")))
+             (usage (current-output-port))
+             0)
+            ((not (<= 2 (length args) 3)) (usage (current-error-port)) 2)
+            (else (guard (e ((error-object? e)
+                             (display (string-append "scm "
+                                                     (error-object-message e))
+                                      (current-error-port))
+                             (for-each (lambda (x)
+                                         (display " " (current-error-port))
+                                         (write x (current-error-port)))
+                                       (error-object-irritants e))
+                             (newline (current-error-port))
+                             1))
+                    (let* ((files (apply new-app args))
+                           (dir (cadr args)))
+                      (display (string-append "Created " dir " from "
+                                              (car args)
+                                              " ("
+                                              (number->string (length files))
+                                              " files).\n"))
+                      (display (string-append "Next: cd " dir
+                                              " and follow README.md.\n"))
+                      0)))))))

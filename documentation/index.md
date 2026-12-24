@@ -92,6 +92,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm fs)`](libraries/scm-fs.md) | Filesystem operations — paths, directories, files |
 | [`(scm geiser)`](libraries/scm-geiser.md) |  |
 | [`(scm glob)`](libraries/scm-glob.md) | Filename globbing and pattern matching |
+| [`(scm help)`](libraries/scm-help.md) | What scm --help prints |
 | [`(scm html builder)`](libraries/scm-html-builder.md) | SXML-shaped HTML5 builder with automatic escaping |
 | [`(scm html parser)`](libraries/scm-html-parser.md) | Forgiving HTML parser producing SXML, as browsers read pages |
 | [`(scm html)`](libraries/scm-html.md) | HTML escaping, unescaping and tag stripping |
