@@ -527,5 +527,16 @@
                                       site
                                       (list public public2)))))
 
+;; --- the default repository ----------------------------------------------------
+
+;; its active key and the reserve key; scm pkg repo list shows their ids
+(let* ((out (open-output-string))
+       (code (parameterize ((current-output-port out))
+               (pkg-command '("repo" "list"))))
+       (listed (get-output-string out)))
+  (test-equal 0 code)
+  (for-each (lambda (id) (test-assert id (string-contains-from listed id 0)))
+            '("e41be09cd98d1022" "66a825ef7cb92f0f")))
+
 (delete-directory base)
 (test-end "scm package")

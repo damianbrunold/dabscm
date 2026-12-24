@@ -77,7 +77,9 @@
 
     ;; The public keys whose signatures the default repository's index may
     ;; have: the active one and the reserve (`scm pkg keygen` prints them).
-    (define default-repository-keys '())
+    (define default-repository-keys
+      '("MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8Gr5OhL3n04E+H/FE6U0NuVj93pLR15VU393mUiYpb8BUfNC2wbvlqP3X92kbz8sGDerSJ0UtRVDkN0XLwTy1A=="
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEquyIqRkTHgKaVYPLdkD/vFFVqEVoRBGujh9UfZFh4lNT0q0PKIO4HemwUY8ZC8r8q0c+nEUxfKW5Oih8k0i3yg=="))
 
     (define index-magic "dabscm-package-index 1")
     (define valid-days 180)
