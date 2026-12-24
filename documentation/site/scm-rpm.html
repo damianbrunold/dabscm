@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm rpm) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="cpio-bytevector">cpio-bytevector</a>
+  <a href="#e1" data-name="rpm-arch">rpm-arch</a>
+  <a href="#e2" data-name="rpm-bytevector">rpm-bytevector</a>
+  <a href="#e3" data-name="rpm-file-name">rpm-file-name</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm rpm)</span>
+</nav>
+
+<div class="lib-title scm">(scm rpm)</div>
+<p class="lib-sub">RPM packages in pure Scheme — .rpm and cpio writers</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-scm-deb.html">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-rpm.html"><code>(scm rpm)</code></a> writes <code>.rpm</code> packages, as RHEL, AlmaLinux and Fedora install them, in pure Scheme: no <code>rpmbuild</code> is needed, so packages can be built on any machine, and the same input gives the same bytes. The files are the entries <code>(name mode content)</code> of <a class="xref" href="scm-deb.html"><code>(scm deb)</code></a>; the description is an association list.</p>
+<p>The packages are not signed. They carry SHA-256 digests, which <code>rpm -K</code> checks; <code>rpmsign</code> can sign a finished file. Tested with AlmaLinux 9 and 10.</p>
+<h2>Common uses</h2>
+<pre><code class="language-scheme">(import (scheme base) (scheme file) (scm rpm))
+
+(define info
+  '((name . "hello") (version . "1.2") (arch . "all")
+    (summary . "Says hello") (license . "MIT")
+    (requires "bash &gt;= 4")))
+
+(call-with-port (open-binary-output-file (rpm-file-name info)) ; hello-1.2-1.noarch.rpm
+  (lambda (port)
+    (write-bytevector
+     (rpm-bytevector info
+                     (list (list "usr/bin/hello" #o755
+                                 (string-&gt;utf8 "#!/bin/sh\necho hello\n")))
+                     1735689600)
+     port)))</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">4 bindings</p>
+
+<div class="entry" id="e0" data-name="cpio-bytevector">
+  <div class="entry-name">cpio-bytevector</div>
+  <pre class="entry-doc">Syntax: (cpio-bytevector entries mtime)
+Library: (scm rpm)
+Description: An uncompressed cpio archive (format newc, the payload of an
+  .rpm) of entries (name mode content) as a bytevector: names get a "./"
+  prefix, owner root, every entry with mtime (seconds since the epoch).
+  Entries are written in the given order.
+Example:
+  (bytevector-length (cpio-bytevector (list (list "a.txt" #o644 (string-&gt;utf8 "hi"))) 0))
+  =&gt; 248</pre>
+</div>
+<div class="entry" id="e1" data-name="rpm-arch">
+  <div class="entry-name">rpm-arch</div>
+  <pre class="entry-doc">Syntax: (rpm-arch arch)
+Library: (scm rpm)
+Description: The RPM name of a Debian architecture (all, amd64, arm64,
+  i386, armhf, riscv64); other names are returned unchanged.
+Example:
+  (rpm-arch "amd64") =&gt; "x86_64"
+  (rpm-arch "all") =&gt; "noarch"</pre>
+</div>
+<div class="entry" id="e2" data-name="rpm-bytevector">
+  <div class="entry-name">rpm-bytevector</div>
+  <pre class="entry-doc">Syntax: (rpm-bytevector info entries mtime)
+Library: (scm rpm)
+Description: A complete binary .rpm package as a bytevector. entries are
+  the files, (name mode content) as for deb-bytevector; missing parent
+  directories are added, except those of the system such as usr/bin/, which
+  belong to other packages. mtime (seconds since the epoch) is the time of
+  all entries and the build time. info is an alist:
+    (name . "hello") (version . "1.2") (arch . "amd64")   Debian or RPM name
+    (summary . "...") (license . "MIT")
+  optional:
+    (release . "1") (description . "text") (url . "...") (packager . "...")
+    (requires "curl" "glibc &gt;= 2.31" "(a or b)" ...)
+    (requires-pre "shadow-utils" ...)  needed when the pre script runs
+    (recommends ...) (suggests ...) (conflicts ...) (provides ...)
+    (obsoletes ...)
+    (config-files "etc/hello.conf" ...)  entries whose changes are kept
+    (pre . script) (post . script) (preun . script) (postun . script)
+    (posttrans . script)              text of /bin/sh scripts
+  Scripts get the number of installed versions as $1: post 1 on the first
+  install and 2 on an upgrade, preun and postun 0 on removal and 1 on an
+  upgrade. On an upgrade the new version's pre and post run before the old
+  one's preun and postun; posttrans runs last. Write the result with
+  write-bytevector to a file named by rpm-file-name.
+Example:
+  (rpm-bytevector '((name . "hello") (version . "1.2") (arch . "all")
+                    (summary . "Says hello") (license . "MIT"))
+                  (list (list "usr/bin/hello" #o755 script-bytes))
+                  1700000000)</pre>
+</div>
+<div class="entry" id="e3" data-name="rpm-file-name">
+  <div class="entry-name">rpm-file-name</div>
+  <pre class="entry-doc">Syntax: (rpm-file-name info)
+Library: (scm rpm)
+Description: The usual file name &lt;name&gt;-&lt;version&gt;-&lt;release&gt;.&lt;arch&gt;.rpm of
+  the package described by info (see rpm-bytevector).
+Example:
+  (rpm-file-name '((name . "hello") (version . "1.2") (arch . "amd64")))
+  =&gt; "hello-1.2-1.x86_64.rpm"</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>

@@ -66,19 +66,29 @@ Requirements:
 - .NET 10 SDK (`dotnet`)
 - JDK 11 or later (`java`, `javac`, `jar`)
 
-### Debian package
+### Debian and RPM packages
 
 ```bash
 ./builder.sh build-and-test-scm-java.scm
-./builder.sh package-deb-java.scm         # -> dist/dabscm_<VERSION>_all.deb
+java -jar scm-java/scm.jar build-package.scm          # -> dist/dabscm_<VERSION>_all.deb
 sudo apt install ./dist/dabscm_<VERSION>_all.deb
+
+java -jar scm-java/scm.jar build-package.scm --rpm    # -> dist/dabscm-<VERSION>-1.noarch.rpm
+sudo dnf install ./dist/dabscm-<VERSION>-1.noarch.rpm
 ```
+
+`build-package.scm` builds all packages of dabscm: `--java` (the default),
+`--native` and `--docs` say which, `--deb` (the default) and `--rpm` the format;
+with several of them it builds several packages. The RPM packages are for RHEL
+and AlmaLinux 9 and 10; they are not signed. The script runs on the `scm.jar`
+just built, as the libraries of `scm-bootstrap.jar` are older.
 
 The package installs `/usr/bin/scm` (JVM options via `SCM_JAVA_OPTS`),
 `/usr/share/dabscm/scm.jar` and the HTML documentation under
 `/usr/share/doc/dabscm/html`, and pulls in a headless Java runtime. It
 conflicts with Debian's unrelated `scm` package (same command name). The
-builder (the `(scm deb)` library) is pure Scheme and needs no `dpkg-deb`. A tree with
+script (the libraries `(scm deb)` and `(scm rpm)`) is pure Scheme and needs
+neither `dpkg-deb` nor `rpmbuild`. A tree with
 uncommitted changes is refused unless `--allow-dirty` is given (version gets
 `+dirty`); `--out <dir>` changes the output directory.
 
@@ -87,7 +97,7 @@ server:
 
 ```bash
 ./builder.sh update-documentation.scm     # regenerate documentation/site, then commit
-./builder.sh package-deb-docs.scm         # -> dist/dabscm-docs_<VERSION>_all.deb
+java -jar scm-java/scm.jar build-package.scm --docs   # -> dist/dabscm-docs_<VERSION>_all.deb
 sudo apt install ./dist/dabscm-docs_<VERSION>_all.deb
 ```
 
@@ -101,13 +111,13 @@ The native implementation has a package of its own, which can be installed next
 to the Java one:
 
 ```bash
-./builder.sh package-deb-native.scm       # -> dist/dabscm-native_<VERSION>_amd64.deb
+java -jar scm-java/scm.jar build-package.scm --native # -> dist/dabscm-native_<VERSION>_amd64.deb
 sudo apt install ./dist/dabscm-native_<VERSION>_amd64.deb
 ```
 
 It installs `scmc` (the compiler), `scm-native` (the native REPL and
-interpreter, with fmt and lint), `scmc-deb` (packages a compiled program as a
-`.deb`), the runtime sources and libraries under `/usr/lib/dabscm-native`, and
+interpreter, with fmt and lint), `scmc-package` (packages a compiled program as
+a `.deb` or `.rpm`; formerly `scmc-deb`, which still works), the runtime sources and libraries under `/usr/lib/dabscm-native`, and
 the Zig 0.17.1 that `scmc` compiles with (`--zig <dir>`, default
 `~/zig-x86_64-linux-0.17.1`). It builds the three programs first (`--no-build`
 packages those in `scm-native/build/package`). `scmc` keeps its objects in

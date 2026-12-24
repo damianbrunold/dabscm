@@ -9,7 +9,8 @@
         (scm fs)
         (scm package)
         (scm system)
-        (scm test))
+        (scm test)
+        (scm webapp package))
 
 (test-runner-factory scm-test-runner)
 
@@ -254,6 +255,49 @@
                               spec
                               (cons 'out (join-path tmp "dist2"))
                               (cons 'jar (join-path tmp "scm.jar"))))))
+        ;; RPM: the header is not compressed, its strings can be searched
+        (let* ((rpm-of (lambda (spec . opts)
+                         (apply package-webapp spec
+                                (cons 'out (join-path tmp "rpms"))
+                                (cons 'jar (join-path tmp "scm.jar"))
+                                opts)))
+               (rpm-spec (append '((rpm-recommends "postgresql-server")
+                                   (rpm-depends "postgresql")
+                                   (license . "MIT"))
+                                 spec))
+               (paths (rpm-of rpm-spec '(formats deb rpm)))
+               (rpm (read-file-bytes (cadr paths))))
+          (test-equal "both formats, in this order"
+                      '(#t #t)
+                      (list (string-suffix? "_all.deb" (car paths))
+                            (string-suffix? "-1.noarch.rpm" (cadr paths))))
+          (test-equal "the .deb is the same" #t
+                      (equal? (read-file-bytes deb)
+                              (read-file-bytes (car paths))))
+          (test-assert "rpm: dependencies"
+                       (every (lambda (s) (bytes-contain? rpm s))
+                              '("(java-headless >= 1:11 or java-21-headless"
+                                "\x0;curl\x0;" "\x0;postgresql\x0;"
+                                "postgresql-server\x0;"
+                                "\x0;shadow-utils\x0;")))
+          (test-assert "rpm: scripts"
+                       (every (lambda (s) (bytes-contain? rpm s))
+                              '("useradd --system"
+                                "SERVICES=\"myapp.service\""
+                                "myapp: set db-password"
+                                "systemctl stop myapp-health.timer myapp.service")))
+          (test-assert "rpm: nothing of Debian, no open placeholder"
+                       (not (any (lambda (s) (bytes-contain? rpm s))
+                                 '("adduser" "@PKG@" "@SERVICES"))))
+          (test-assert "rpm: files"
+                       (bytes-contain? rpm "/opt/myapp/app/bin/"))
+          (test-equal "rpm: same commit, same bytes" #t
+                      (equal? rpm
+                              (read-file-bytes
+                               (car (rpm-of rpm-spec '(formats rpm))))))
+          (test-error "rpm: Debian names only are an error" #t
+                      (rpm-of spec '(formats rpm)))
+          (test-error "unknown format" #t (rpm-of spec '(formats msi))))
         (write-file (join-path app "static" "app.css")
                     "body { color: red }\n")
         (test-error "uncommitted changes refused" #t

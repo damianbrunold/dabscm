@@ -108,7 +108,11 @@
     ((scm deb) . "Debian packages in pure Scheme — tar, ar and .deb writers")
     ((scm deb webapp)
      .
-     "Debian package for a dabscm web application (systemd, /opt + /etc + /var/lib)")
+     "The former name of (scm webapp package), for existing package-deb.scm scripts")
+    ((scm rpm) . "RPM packages in pure Scheme — .rpm and cpio writers")
+    ((scm webapp package)
+     .
+     "Debian and RPM packages of a dabscm web application (systemd, /opt + /etc + /var/lib)")
     ((scm args)
      .
      "Declarative command-line argument parsing — options, flags, positionals, typed values")

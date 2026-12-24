@@ -21,7 +21,7 @@ Contents:
 3. [Cross-compiling](#cross-compiling)
 4. [Native extensions](#native-extensions)
 5. [scm-native: the REPL and interpreter](#scm-native-the-repl-and-interpreter)
-6. [Debian packages of programs](#debian-packages-of-programs)
+6. [Packages of programs](#packages-of-programs)
 7. [Differences from the JVM implementation](#differences-from-the-jvm-implementation)
 8. [Platforms](#platforms)
 9. [Development](#development)
@@ -33,11 +33,14 @@ Contents:
 There are two ways to get the compiler: install the `dabscm-native` package, or run
 `scmc` from this repository. Both compile the same way.
 
-### From the package (Debian and Ubuntu, x86-64)
+### From the package (Debian, Ubuntu, RHEL and AlmaLinux, x86-64)
 
 ```sh
-./builder.sh package-deb-native.scm        # in the repository root -> dist/dabscm-native_<VERSION>_amd64.deb
+# in the repository root
+java -jar scm-java/scm.jar build-package.scm --native          # -> dist/dabscm-native_<VERSION>_amd64.deb
 sudo apt install ./dist/dabscm-native_<VERSION>_amd64.deb
+java -jar scm-java/scm.jar build-package.scm --native --rpm    # -> dist/dabscm-native-<VERSION>-1.x86_64.rpm
+sudo dnf install ./dist/dabscm-native-<VERSION>-1.x86_64.rpm
 ```
 
 The package installs three commands:
@@ -46,7 +49,7 @@ The package installs three commands:
 |---|---|
 | `scmc` | the compiler |
 | `scm-native` | the native `scm`: a REPL, scripts, `-e`, `fmt` and `lint` |
-| `scmc-deb` | packages a compiled program as a `.deb` |
+| `scmc-package` | packages a compiled program as a `.deb` or `.rpm` (also under its former name `scmc-deb`) |
 
 It also installs the libraries, the runtime sources and Zig 0.17.1 under
 `/usr/lib/dabscm-native` (about 400 MB). It can be installed next to the Java package
@@ -294,37 +297,42 @@ configuration file read with `(load "config.scm")` sets the program's variables:
 compiled program sees `(define db-host ...)` from the file as its own `db-host`. Inside code
 that `eval` runs (a script interpreted by `scm-native`), `load` uses that code's environment.
 
-## Debian packages of programs
+## Packages of programs
 
-`scmc-deb` (in the repository: `scm scm-native/tools/package-deb.scm`) packages a compiled
-program:
+`scmc-package` (in the repository: `scm scm-native/tools/build-package.scm`) packages a
+compiled program for Debian (`--deb`, the default) or for RHEL and AlmaLinux (`--rpm`):
 
 ```sh
 scmc app.scm -o build/app --strip
-scmc-deb --exe build/app --name app --version 1.0 \
+scmc-package --exe build/app --name app --version 1.0 [--deb] [--rpm] \
     --description "one line" [--long "more text"] [--maintainer "Name <mail>"] \
-    [--depends "pkg, pkg"] [--section utils] [--homepage url] \
+    [--depends "pkg, pkg"] [--section utils] [--homepage url] [--license MIT] \
     [--file src /usr/share/doc/app/README [mode]] ... [--out dist]
-sudo apt install ./dist/app_1.0_amd64.deb
+sudo apt install ./dist/app_1.0_amd64.deb        # or
+sudo dnf install ./dist/app-1.0-1.x86_64.rpm
 ```
 
 - **What it installs:** the program as `/usr/bin/<name>`; `--file` adds further files, with
   the destination as an absolute path and the mode in octal (default 644).
-- **Package name:** `<name>_<version>_<arch>.deb`.
+- **Package name:** `<name>_<version>_<arch>.deb` or `<name>-<version>-<release>.<arch>.rpm`. A
+  Debian revision, as in `1.0-2`, becomes the release of the RPM package (else 1).
 - **Architecture:** read from the executable, so a program compiled with `--target
   aarch64-linux-musl` gives an arm64 package.
 - **Dependencies:** the executables are static, so `--depends` is needed only for other
-  programs the application runs.
+  programs the application runs. The names are those of the target system; for `--rpm` also
+  `"pkg >= 1.2"`.
+- **Only one format:** `--section` is used for Debian, `--license` for RPM.
 
 ### Web applications
 
-The web applications packaged with `(scm deb webapp)` (a `package-deb.scm` calling
-`webapp-deb-main`) get a native package with `--native`:
+The web applications packaged with `(scm webapp package)` (a `build-package.scm` calling
+`webapp-package-main`) get a native package with `--native`:
 
 ```sh
-scm package-deb.scm --native                       # scmc.scm of ../dabscm on scm
-scm package-deb.scm --scmc /usr/bin/scmc           # the dabscm-native package's scmc
-scm package-deb.scm --target aarch64-linux-musl    # an arm64 package
+scm build-package.scm --native                     # scmc.scm of ../dabscm on scm
+scm build-package.scm --scmc /usr/bin/scmc         # the dabscm-native package's scmc
+scm build-package.scm --target aarch64-linux-musl  # an arm64 package
+scm build-package.scm --native --rpm               # an RPM package
 ```
 
 - **Programs:** every program in `bin/` (as the JVM package ships them) is compiled with
@@ -333,8 +341,8 @@ scm package-deb.scm --target aarch64-linux-musl    # an arm64 package
 - **No Java:** there is no `scm.jar` and no Java dependency. `/opt/<pkg>/bin/scm` runs the
   native program for `bin/<name>.scm`, so the app's systemd units, `<pkg>-admin` and the
   generated secret work unchanged.
-- **Architecture:** taken from the executables, as in `<pkg>_<version>_amd64.deb`. Both
-  packages use the same name, so one replaces the other.
+- **Architecture:** taken from the executables, as in `<pkg>_<version>_amd64.deb`. The JVM
+  and the native package use the same name, so one replaces the other.
 
 dabplanner, for example, is a 7.7 MB package (20 MB installed); the JVM package is 2 MB but
 needs a Java runtime.
@@ -539,20 +547,21 @@ The stress mode found:
 
 ### The dabscm-native package
 
-`package-deb-native.scm` in the repository root:
+`build-package.scm` in the repository root:
 
 ```sh
-./builder.sh package-deb-native.scm [--out dir] [--zig dir] [--no-build] [--allow-dirty]
+java -jar scm-java/scm.jar build-package.scm --native [--deb] [--rpm] [--out dir] [--zig dir] [--no-build] [--allow-dirty]
 ```
 
-- **What it builds:** `scmc`, `scm` and `scmc-deb`, stripped, into
+- **What it builds:** `scmc`, `scm` and `scmc-package`, stripped, into
   `scm-native/build/package` (`--no-build` packages those already there). It bundles the
   Zig from `--zig` (default `~/zig-x86_64-linux-0.17.1`).
 - **Uncommitted changes:** a tree with them is refused unless `--allow-dirty` is given.
 - **Installed layout:**
 
 ```
-/usr/bin/scmc, scm-native, scmc-deb     wrappers that set SCM_NATIVE_DIR
+/usr/bin/scmc, scm-native,
+  scmc-package, scmc-deb                wrappers that set SCM_NATIVE_DIR
 /usr/lib/dabscm-native/scm-native/      bin/ and the runtime, lib, compiler, vendor, tools sources
 /usr/lib/dabscm-native/scm-lib/         the Scheme libraries
 /usr/lib/dabscm-native/zig/             Zig 0.17.1

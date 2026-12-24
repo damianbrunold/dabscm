@@ -106,7 +106,7 @@
     <a class="sub" href="#where-next">Where next</a>
   <a href="tutorial-scm-net-remote.html">(scm net-remote): ssh, scp, rsync, curl and wget from Scheme</a>
   <a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a>
-  <a href="tutorial-scm-deb.html">(scm deb) and (scm deb webapp): Debian packages</a>
+  <a href="tutorial-scm-deb.html">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</a>
   <a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a>
   <a href="tutorial-scm-binary.html">(scm bytevector) and (scm random access): binary data</a>
   <a href="tutorial-scm-packages.html">Packages: scm install, and making your own</a>
@@ -196,7 +196,7 @@ for t in tests/test_*.scm; do scm "$t" || exit 1; done</code></pre>
 (define http-port 8070)
 (define url-prefix "")          ; e.g. "/shop" to mount the app under a path</code></pre>
 <h2 id="deploying">Deploying</h2>
-<p><code>deploy/install.sh</code> installs the application on a Linux server: the code in <code>/opt/&lt;app&gt;</code>, the configuration in <code>/etc/&lt;app&gt;/config.scm</code>, data in <code>/var/lib/&lt;app&gt;</code>, a system user, a hardened systemd service, a health probe and a daily restart. <code>deploy/nginx.conf.example</code> puts nginx in front for HTTPS. <a class="xref" href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a> packages the same layout as a Debian package.</p>
+<p><code>deploy/install.sh</code> installs the application on a Linux server: the code in <code>/opt/&lt;app&gt;</code>, the configuration in <code>/etc/&lt;app&gt;/config.scm</code>, data in <code>/var/lib/&lt;app&gt;</code>, a system user, a hardened systemd service, a health probe and a daily restart. <code>deploy/nginx.conf.example</code> puts nginx in front for HTTPS. <a class="xref" href="scm-webapp-package.html"><code>(scm webapp package)</code></a> packages the same layout as a Debian package.</p>
 <h2 id="where-next">Where next</h2>
 <ul>
 <li><a href="tutorial-scm-http-server.html">HTTP servers</a>, <a href="tutorial-scm-web-app.html">web applications</a>, <a href="tutorial-scm-database.html">databases</a>, <a href="tutorial-scm-crypto.html">crypto</a>.</li>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>(scm deb) and (scm deb webapp): Debian packages — Dabscm Tutorials</title>
+<title>(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages — Dabscm Tutorials</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -100,10 +100,11 @@
   <a href="tutorial-scm-scaffold.html">(scm scaffold): starting a web application with scm new-app</a>
   <a href="tutorial-scm-net-remote.html">(scm net-remote): ssh, scp, rsync, curl and wget from Scheme</a>
   <a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a>
-  <a href="tutorial-scm-deb.html" class="active">(scm deb) and (scm deb webapp): Debian packages</a>
+  <a href="tutorial-scm-deb.html" class="active">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</a>
     <a class="sub" href="#what-is-in-a-deb">What is in a .deb</a>
     <a class="sub" href="#a-small-package">A small package</a>
     <a class="sub" href="#looking-inside">Looking inside</a>
+    <a class="sub" href="#the-same-as-an-rpm">The same as an .rpm</a>
     <a class="sub" href="#packaging-a-web-application">Packaging a web application</a>
     <a class="sub" href="#where-next">Where next</a>
   <a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a>
@@ -121,14 +122,14 @@
   <span class="sep">&rsaquo;</span>
   <a href="tutorials.html#libraries">Libraries</a>
   <span class="sep">&rsaquo;</span>
-  <span class="current">(scm deb) and (scm deb webapp): Debian packages</span>
+  <span class="current">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</span>
 </nav>
 
 <div class="lib-preamble tutorial-body">
-<h1 id="scm-deb-and-scm-deb-webapp-debian-packages">(scm deb) and (scm deb webapp): Debian packages</h1>
-<p>A <code>.deb</code> file is how software is installed on Debian and Ubuntu: <code>apt install ./tool.deb</code> copies its files, runs its setup scripts and can remove it all again. <a class="xref" href="scm-deb.html"><code>(scm deb)</code></a> builds such files in pure Scheme, with no <code>dpkg-deb</code> needed, so packages can be built on any machine, Windows included. <a class="xref" href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a> packages a whole dabscm web application.</p>
+<h1 id="scm-deb-scm-rpm-and-scm-webapp-package-debian-and-rpm-packages">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</h1>
+<p>A <code>.deb</code> file is how software is installed on Debian and Ubuntu: <code>apt install ./tool.deb</code> copies its files, runs its setup scripts and can remove it all again. <a class="xref" href="scm-deb.html"><code>(scm deb)</code></a> builds such files in pure Scheme, with no <code>dpkg-deb</code> needed, so packages can be built on any machine, Windows included. <a class="xref" href="scm-rpm.html"><code>(scm rpm)</code></a> does the same for <code>.rpm</code> files, the packages of RHEL, AlmaLinux and Fedora, and <a class="xref" href="scm-webapp-package.html"><code>(scm webapp package)</code></a> packages a whole dabscm web application in either format.</p>
 <pre><code class="language-scheme">(import (scheme base) (scheme char) (scheme file) (scheme write)
-        (scm fs) (scm archive) (scm deb) (scm deb webapp))</code></pre>
+        (scm fs) (scm archive) (scm deb) (scm rpm) (scm webapp package))</code></pre>
 <h2 id="what-is-in-a-deb">What is in a .deb</h2>
 <p>A <code>.deb</code> is an <code>ar</code> archive with three members:</p>
 <ul>
@@ -201,8 +202,42 @@ Description: Monthly sales report for the tea shops
 dpkg -L teashop-report          # the files it installed
 sudo apt remove teashop-report</code></pre>
 <p><a class="xref" href="scm-deb.html#e7"><code>tar-bytevector</code></a> and <a class="xref" href="scm-deb.html#e1"><code>ar-bytevector</code></a> build the two archive formats on their own, and <a class="xref" href="scm-deb.html#e0"><code>add-parent-dirs</code></a> and <a class="xref" href="scm-deb.html#e6"><code>sort-entries</code></a> prepare entry lists.</p>
+<h2 id="the-same-as-an-rpm">The same as an .rpm</h2>
+<p>RHEL, AlmaLinux and Fedora install <code>.rpm</code> packages. <a class="xref" href="scm-rpm.html#e2"><code>rpm-bytevector</code></a> takes the same file entries, but the description as an association list instead of a control file:</p>
+<pre><code class="language-scheme">(define info
+  '((name . "teashop-report")
+    (version . "1.2.0")
+    (arch . "all")
+    (summary . "Monthly sales report for the tea shops")
+    (license . "MIT")
+    (packager . "Teashop IT &lt;it@tea.example&gt;")
+    (requires "dabscm &gt;= 3.3")
+    (post . "mkdir -p /var/lib/teashop-report\n")))
+
+(define rpm
+  (rpm-bytevector
+   info
+   (list (list "usr/bin/teashop-report" #o755 (string-&gt;utf8 script))
+         (list "usr/share/doc/teashop-report/README" #o644 (string-&gt;utf8 "Run monthly.\n")))
+   1735689600))
+
+(rpm-file-name info)                        ;; =&gt; "teashop-report-1.2.0-1.noarch.rpm"
+(bytevector-copy rpm 0 4)                   ;; =&gt; #u8(237 171 238 219)
+(map rpm-arch '("all" "amd64" "arm64"))     ;; =&gt; ("noarch" "x86_64" "aarch64")</code></pre>
+<pre><code class="language-sh">sudo dnf install ./teashop-report-1.2.0-1.noarch.rpm
+rpm -ql teashop-report          # the files it installed
+sudo dnf remove teashop-report</code></pre>
+<p>What differs from Debian:</p>
+<ul>
+<li><strong>Package names</strong> in <code>requires</code> are those of the RPM system: the PostgreSQL client is <code>postgresql</code>, not <code>postgresql-client</code>. Versions are written <code>"glibc &gt;= 2.31"</code>, alternatives <code>"(curl or wget)"</code>.</li>
+<li><strong>Versions</strong> cannot contain a <code>-</code>; it separates the version from the release, the number of the packaging (<code>release</code>, by default 1).</li>
+<li><strong>Scripts</strong> get a number: <code>post</code> 1 on the first installation and 2 on an upgrade, <code>preun</code> and <code>postun</code> 0 on removal and 1 on an upgrade. On an upgrade the new version's <code>post</code> runs <em>before</em> the old one's <code>preun</code> and <code>postun</code>, so these must check for 0 before they remove anything. <code>posttrans</code> runs at the very end.</li>
+<li><strong>Configuration files</strong> listed in <code>config-files</code> keep the changes of the administrator on an upgrade.</li>
+<li><strong>Directories:</strong> the package owns the directories that are its own, here <code>/usr/share/doc/teashop-report</code>, and leaves out those of the system.</li>
+</ul>
+<p>The packages are not signed, but carry checksums that <code>rpm -K</code> verifies. <code>dnf install ./file.rpm</code> accepts them; for a repository, sign them with <code>rpmsign</code>.</p>
 <h2 id="packaging-a-web-application">Packaging a web application</h2>
-<p><a class="xref" href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a> packages a web application made from the starters (see <a href="tutorial-scm-scaffold.html">scaffold</a>) the way they are deployed:</p>
+<p><a class="xref" href="scm-webapp-package.html"><code>(scm webapp package)</code></a> packages a web application made from the starters (see <a href="tutorial-scm-scaffold.html">scaffold</a>) the way they are deployed:</p>
 <ul>
 <li>the code goes to <code>/opt/&lt;pkg&gt;/app</code>;</li>
 <li>the configuration to <code>/etc/&lt;pkg&gt;/config.scm</code>, kept on upgrades;</li>
@@ -210,10 +245,10 @@ sudo apt remove teashop-report</code></pre>
 <li>a system user is created;</li>
 <li>the systemd services and timers are installed and started.</li>
 </ul>
-<p>The application's <code>package-deb.scm</code> describes it:</p>
-<pre><code class="language-scheme no-test">(import (scheme base) (scheme process-context) (scm deb webapp))
+<p>The application's <code>build-package.scm</code> describes it:</p>
+<pre><code class="language-scheme no-test">(import (scheme base) (scheme process-context) (scm webapp package))
 
-(webapp-deb-main
+(webapp-package-main
  '((pkg . "tea-shop")
    (summary . "Tea shop web application")
    (description "Orders, stock and the monthly reports of the tea shops.")
@@ -223,19 +258,23 @@ sudo apt remove teashop-report</code></pre>
    (data-subdirs "uploads")
    (config-settings ("data-dir" . "\"/var/lib/tea-shop\"")
                     ("secure-cookies?" . "#t"))
-   (depends "postgresql-client")
+   (depends "postgresql-client")           ; Debian's name
+   (rpm-depends "postgresql")              ; and that of RHEL
    (maintainer . "Teashop IT &lt;it@tea.example&gt;"))
  (cdr (command-line)))</code></pre>
-<pre><code class="language-sh">scm package-deb.scm                       # dist/tea-shop_2025.03.07.101500+g1a2b3c4_all.deb
-scm package-deb.scm --native              # compiled with dabscm native instead of the JVM</code></pre>
+<pre><code class="language-sh">scm build-package.scm                     # dist/tea-shop_2025.03.07.101500+g1a2b3c4_all.deb
+scm build-package.scm --rpm               # dist/tea-shop-2025.03.07.101500+g1a2b3c4-1.noarch.rpm
+scm build-package.scm --native            # compiled with dabscm native instead of the JVM</code></pre>
+<p><code>--deb</code> and <code>--rpm</code> together build both. An application with <code>depends</code> or <code>recommends</code> must also have <code>rpm-depends</code> or <code>rpm-recommends</code> (an empty list if nothing is needed); without them <code>--rpm</code> is an error, so no dependency is lost silently. Notes for the administrator go into <code>deploy/debian/README.Debian</code>, and what differs on RHEL into <code>deploy/rpm/README.rpm</code>; the RPM package contains both.</p>
+<p>Scripts named <code>package-deb.scm</code> that call <a class="xref" href="scm-deb-webapp.html#e1"><code>webapp-deb-main</code></a> of <a class="xref" href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a>, the former name, keep working and accept the same options.</p>
 <p>Does the application use <a href="tutorial-scm-packages.html">packages</a>? List them once, and put the lock file under version control:</p>
 <pre><code class="language-sh">scm install --dir vendor data             # writes vendor/packages.lock
 printf '/vendor/*\n!/vendor/packages.lock\n' &gt;&gt; .gitignore
 git add .gitignore vendor/packages.lock</code></pre>
-<p><code>scm package-deb.scm</code> then includes exactly these versions, and the installed application finds them; its code needs no changes.</p>
+<p><code>scm build-package.scm</code> then includes exactly these versions, and the installed application finds them; its code needs no changes.</p>
 <p>The version comes from the last commit, so every build sorts after the one before:</p>
-<pre><code class="language-scheme">(webapp-deb-version 1741342500 "1a2b3c4" #f) ;; =&gt; "2025.03.07.101500+g1a2b3c4"
-(webapp-deb-version 1741342500 "1a2b3c4" #t) ;; =&gt; "2025.03.07.101500+g1a2b3c4.dirty"</code></pre>
+<pre><code class="language-scheme">(webapp-package-version 1741342500 "1a2b3c4" #f) ;; =&gt; "2025.03.07.101500+g1a2b3c4"
+(webapp-package-version 1741342500 "1a2b3c4" #t) ;; =&gt; "2025.03.07.101500+g1a2b3c4.dirty"</code></pre>
 <p>The installed configuration is the application's <code>config.example.scm</code> with the production values put in; a setting that the example does not define is an error, so a renamed setting cannot slip through with its development value:</p>
 <pre><code class="language-scheme">(define (string-search-forward pattern s)     ; position of pattern in s, or #f
   (let loop ((i 0))
@@ -250,10 +289,10 @@ git add .gitignore vendor/packages.lock</code></pre>
 <h2 id="where-next">Where next</h2>
 <ul>
 <li><a href="tutorial-scm-scaffold.html">Scaffold</a> for the applications to package, <a href="tutorial-scm-archive.html">archives</a> for tar, gzip and ZIP, <a href="tutorial-scm-net-remote.html">remote commands</a> for copying packages to servers.</li>
-<li>Reference: <a class="xref" href="scm-deb.html"><code>(scm deb)</code></a>, <a class="xref" href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a>.</li>
+<li>Reference: <a class="xref" href="scm-deb.html"><code>(scm deb)</code></a>, <a class="xref" href="scm-rpm.html"><code>(scm rpm)</code></a>, <a class="xref" href="scm-webapp-package.html"><code>(scm webapp package)</code></a>.</li>
 </ul>
 </div>
-<p class="tutorial-libs">Reference: <a href="scm-deb.html"><code>(scm deb)</code></a>, <a href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a></p>
+<p class="tutorial-libs">Reference: <a href="scm-deb.html"><code>(scm deb)</code></a>, <a href="scm-rpm.html"><code>(scm rpm)</code></a>, <a href="scm-webapp-package.html"><code>(scm webapp package)</code></a>, <a href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a></p>
 <nav class="prev-next">
   <a class="prev" href="tutorial-scm-fonts.html">&larr; (scm truetype), (scm fonts) and (scm text layout): fonts and text</a>
   <a class="next" href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading &rarr;</a>

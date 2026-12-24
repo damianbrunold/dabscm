@@ -139,7 +139,7 @@ rather than run:
 in `/opt/<app>`, the configuration in `/etc/<app>/config.scm`, data in
 `/var/lib/<app>`, a system user, a hardened systemd service, a health
 probe and a daily restart. `deploy/nginx.conf.example` puts nginx in
-front for HTTPS. `(scm deb webapp)` packages the same layout as a
+front for HTTPS. `(scm webapp package)` packages the same layout as a
 Debian package.
 
 ## Where next

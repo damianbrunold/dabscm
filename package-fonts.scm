@@ -1,11 +1,15 @@
 ;; The dabscm-fonts package: the free fonts listed in fonts/manifest.scm,
 ;; for (scm fonts), as
 ;;   dist/dabscm-fonts_<version>_all.deb   installs /usr/share/dabscm/fonts
+;;   dist/dabscm-fonts-<version>-1.noarch.rpm   the same for RHEL and AlmaLinux
 ;;   dist/dabscm-fonts-<version>.zip       the same tree, for anywhere on
 ;;                                          the font search path (Windows,
 ;;                                          .NET deployments, containers)
 ;;
-;;   ./builder.sh package-fonts.scm [--out <dir>]
+;;   java -jar scm-java/scm.jar package-fonts.scm [--deb] [--rpm] [--out <dir>]
+;;
+;; The zip is always written; of the packages the .deb (default), the .rpm,
+;; or both. Runs on the scm.jar built before: scm-bootstrap.jar is older.
 ;;
 ;; Downloads the files (once; they are kept in fonts/cache/), checks each
 ;; against its SHA-256 in the manifest, and lays them out one directory
@@ -32,6 +36,7 @@
         (scm fs)
         (scm net http client)
         (scm net http response)
+        (scm rpm)
         (scm zip)
         (build tools))
 
@@ -65,13 +70,20 @@
 ;; --- arguments ---------------------------------------------------------------
 
 (define out-dir (repo "dist"))
+(define formats '()) ; "--deb" "--rpm"
 
 (let loop ((args (cdr (command-line))))
   (cond ((null? args))
         ((and (string=? (car args) "--out") (pair? (cdr args)))
          (set! out-dir (cadr args))
          (loop (cddr args)))
-        (else (say "usage: package-fonts.scm [--out <dir>]") (exit 2))))
+        ((member (car args) '("--deb" "--rpm"))
+         (set! formats (cons (car args) formats))
+         (loop (cdr args)))
+        (else (say "usage: package-fonts.scm [--deb] [--rpm] [--out <dir>]")
+              (exit 2))))
+
+(when (null? formats) (set! formats '("--deb")))
 
 ;; --- the manifest ------------------------------------------------------------
 
@@ -343,14 +355,30 @@
                                "\n"))
               data)))
 
-(let
-    ((deb (join-path out-dir
-                     (string-append "dabscm-fonts_" version "_all.deb"))))
-  (write-bytes deb
-               (deb-bytevector (list (list "control" #o644
-                                           (string->utf8 control))
-                                     (list "md5sums" #o644
-                                           (string->utf8 md5sums)))
-                               data
-                               epoch))
-  (say deb " (" (length data) " files, " installed-kib " KiB installed)"))
+(when (member "--deb" formats)
+  (let
+      ((deb (join-path out-dir
+                       (string-append "dabscm-fonts_" version "_all.deb"))))
+    (write-bytes deb
+                 (deb-bytevector (list (list "control" #o644
+                                             (string->utf8 control))
+                                       (list "md5sums" #o644
+                                             (string->utf8 md5sums)))
+                                 data
+                                 epoch))
+    (say deb " (" (length data) " files, " installed-kib " KiB installed)")))
+
+(when (member "--rpm" formats)
+  (let* ((info `((name . "dabscm-fonts")
+                 (version . ,version)
+                 (arch . "all")
+                 (summary . "Free fonts for dabscm's (scm fonts)")
+                 (description .
+                  "The fonts listed in /usr/share/dabscm/fonts/README.md, as their
+projects release them (TrueType), with their licences. Used by dabscm
+(Java and .NET) for text in PDFs, images and documents.")
+                 (license . "See /usr/share/dabscm/fonts/README.md")
+                 (packager . ,maintainer)))
+         (rpm (join-path out-dir (rpm-file-name info))))
+    (write-bytes rpm (rpm-bytevector info data epoch))
+    (say rpm " (" (length data) " files)")))

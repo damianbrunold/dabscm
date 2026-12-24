@@ -189,7 +189,7 @@
     ;; The table as a list of (symbol (scopes . binding) ...), for the
     ;; expander state that eval needs at run time
     ;; A new program (scmc compiles several in one process, e.g. the native
-    ;; test runners and (scm deb webapp)): no bindings and scopes of an
+    ;; test runners and (scm webapp package)): no bindings and scopes of an
     ;; earlier one. Else they end up in the expander state of a program that
     ;; links eval (all earlier programs' libraries in its executable) and
     ;; its output depends on what was compiled before it.

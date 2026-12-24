@@ -80,7 +80,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm database postgres)`](libraries/scm-database-postgres.md) | PostgreSQL client — queries, cursors, pools, TLS (sslmode), postgres:// URIs |
 | [`(scm database sqlserver)`](libraries/scm-database-sqlserver.md) | SQL Server database connectivity |
 | [`(scm datetime)`](libraries/scm-datetime.md) | Date and time operations |
-| [`(scm deb webapp)`](libraries/scm-deb-webapp.md) | Debian package for a dabscm web application (systemd, /opt + /etc + /var/lib) |
+| [`(scm deb webapp)`](libraries/scm-deb-webapp.md) | The former name of (scm webapp package), for existing package-deb.scm scripts |
 | [`(scm deb)`](libraries/scm-deb.md) | Debian packages in pure Scheme — tar, ar and .deb writers |
 | [`(scm dict)`](libraries/scm-dict.md) | Dictionary / associative map operations |
 | [`(scm doc)`](libraries/scm-doc.md) | Documentation access |
@@ -153,6 +153,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm raster)`](libraries/scm-raster.md) | Anti-aliased 2D rasterization — paths, fills, strokes, dashes, PNG output |
 | [`(scm reloader)`](libraries/scm-reloader.md) |  |
 | [`(scm repl)`](libraries/scm-repl.md) | REPL support — completions, syntax info, core form names |
+| [`(scm rpm)`](libraries/scm-rpm.md) | RPM packages in pure Scheme — .rpm and cpio writers |
 | [`(scm rtf)`](libraries/scm-rtf.md) | RTF reading — text, HTML encapsulated by Outlook, compressed RTF |
 | [`(scm scaffold starters)`](libraries/scm-scaffold-starters.md) | The starter applications' files (generated) |
 | [`(scm scaffold)`](libraries/scm-scaffold.md) | New applications from the starters: scm new-app |
@@ -177,6 +178,7 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm toml)`](libraries/scm-toml.md) | TOML reading and writing |
 | [`(scm truetype)`](libraries/scm-truetype.md) | TrueType font reading — glyph outlines, advances, kerning, OpenType features, text as paths |
 | [`(scm uri)`](libraries/scm-uri.md) | URIs (RFC 3986) — parsing, building, resolving, query strings, percent-encoding |
+| [`(scm webapp package)`](libraries/scm-webapp-package.md) | Debian and RPM packages of a dabscm web application (systemd, /opt + /etc + /var/lib) |
 | [`(scm xml)`](libraries/scm-xml.md) | XML file reading and navigation |
 | [`(scm yaml)`](libraries/scm-yaml.md) | YAML 1.2 reading and writing — mappings as alists, anchors, merge keys, documents |
 | [`(scm zip)`](libraries/scm-zip.md) | ZIP archive creation and entry writing |

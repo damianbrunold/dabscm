@@ -100,7 +100,7 @@
   <a href="tutorial-scm-scaffold.html">(scm scaffold): starting a web application with scm new-app</a>
   <a href="tutorial-scm-net-remote.html">(scm net-remote): ssh, scp, rsync, curl and wget from Scheme</a>
   <a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a>
-  <a href="tutorial-scm-deb.html">(scm deb) and (scm deb webapp): Debian packages</a>
+  <a href="tutorial-scm-deb.html">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</a>
   <a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a>
   <a href="tutorial-scm-binary.html">(scm bytevector) and (scm random access): binary data</a>
   <a href="tutorial-scm-packages.html">Packages: scm install, and making your own</a>
@@ -343,8 +343,8 @@
 <tr><td><a href="scm-database-postgres.html"><code>(scm database postgres)</code></a></td><td><a href="tutorial-scm-database.html">(scm database postgres), sqlserver and migrations: SQL databases</a></td></tr>
 <tr><td><a href="scm-database-sqlserver.html"><code>(scm database sqlserver)</code></a></td><td><a href="tutorial-scm-database.html">(scm database postgres), sqlserver and migrations: SQL databases</a></td></tr>
 <tr><td><a href="scm-datetime.html"><code>(scm datetime)</code></a></td><td><a href="tutorial-techniques-07-dates.html">Dates and times</a>, <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a></td></tr>
-<tr><td><a href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a></td><td><a href="tutorial-scm-deb.html">(scm deb) and (scm deb webapp): Debian packages</a></td></tr>
-<tr><td><a href="scm-deb.html"><code>(scm deb)</code></a></td><td><a href="tutorial-scm-deb.html">(scm deb) and (scm deb webapp): Debian packages</a></td></tr>
+<tr><td><a href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a></td><td><a href="tutorial-scm-deb.html">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</a></td></tr>
+<tr><td><a href="scm-deb.html"><code>(scm deb)</code></a></td><td><a href="tutorial-scm-deb.html">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</a></td></tr>
 <tr><td><a href="scm-dict.html"><code>(scm dict)</code></a></td><td><a href="tutorial-techniques-04-hash-tables.html">Hash tables and dictionaries</a></td></tr>
 <tr><td><a href="scm-doc.html"><code>(scm doc)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
 <tr><td><a href="scm-duration.html"><code>(scm duration)</code></a></td><td><a href="tutorial-techniques-07-dates.html">Dates and times</a>, <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a></td></tr>
@@ -408,6 +408,7 @@
 <tr><td><a href="scm-raster.html"><code>(scm raster)</code></a></td><td><a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a></td></tr>
 <tr><td><a href="scm-reloader.html"><code>(scm reloader)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
 <tr><td><a href="scm-repl.html"><code>(scm repl)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
+<tr><td><a href="scm-rpm.html"><code>(scm rpm)</code></a></td><td><a href="tutorial-scm-deb.html">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</a></td></tr>
 <tr><td><a href="scm-scaffold-starters.html"><code>(scm scaffold starters)</code></a></td><td><a href="tutorial-scm-scaffold.html">(scm scaffold): starting a web application with scm new-app</a></td></tr>
 <tr><td><a href="scm-scaffold.html"><code>(scm scaffold)</code></a></td><td><a href="tutorial-scm-scaffold.html">(scm scaffold): starting a web application with scm new-app</a></td></tr>
 <tr><td><a href="scm-source-format.html"><code>(scm source format)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
@@ -430,6 +431,7 @@
 <tr><td><a href="scm-toml.html"><code>(scm toml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, INI, CSV</a>, <a href="tutorial-scm-toml.html">(scm toml): configuration files</a></td></tr>
 <tr><td><a href="scm-truetype.html"><code>(scm truetype)</code></a></td><td><a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a></td></tr>
 <tr><td><a href="scm-uri.html"><code>(scm uri)</code></a></td><td><a href="tutorial-scm-templating.html">(scm templating) and (scm uri): templates and URLs</a></td></tr>
+<tr><td><a href="scm-webapp-package.html"><code>(scm webapp package)</code></a></td><td><a href="tutorial-scm-deb.html">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</a></td></tr>
 <tr><td><a href="scm-xml.html"><code>(scm xml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, INI, CSV</a>, <a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a></td></tr>
 <tr><td><a href="scm-yaml.html"><code>(scm yaml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, INI, CSV</a></td></tr>
 <tr><td><a href="scm-zip.html"><code>(scm zip)</code></a></td><td><a href="tutorial-scm-archive.html">(scm archive), (scm zip), (scm compression): archives</a></td></tr>

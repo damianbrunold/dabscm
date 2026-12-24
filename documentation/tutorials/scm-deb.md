@@ -1,22 +1,23 @@
 ---
-title: "(scm deb) and (scm deb webapp): Debian packages"
+title: "(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages"
 part: libraries
 order: 1044
-libraries: (scm deb) (scm deb webapp)
-summary: What a .deb file is, building one in pure Scheme from control and data entries with file modes, maintainer scripts, looking inside the result, reproducible builds; packaging a dabscm web application with its config, system user, services and timers; version numbers from commits.
+libraries: (scm deb) (scm rpm) (scm webapp package) (scm deb webapp)
+summary: What a .deb file is, building one in pure Scheme from control and data entries with file modes, maintainer scripts, looking inside the result, reproducible builds; the same package as an .rpm for RHEL and AlmaLinux; packaging a dabscm web application with its config, system user, services and timers; version numbers from commits.
 ---
-# (scm deb) and (scm deb webapp): Debian packages
+# (scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages
 
 A `.deb` file is how software is installed on Debian and Ubuntu:
 `apt install ./tool.deb` copies its files, runs its setup scripts and
 can remove it all again. `(scm deb)` builds such files in pure Scheme,
 with no `dpkg-deb` needed, so packages can be built on any machine,
-Windows included. `(scm deb webapp)` packages a whole dabscm web
-application.
+Windows included. `(scm rpm)` does the same for `.rpm` files, the
+packages of RHEL, AlmaLinux and Fedora, and `(scm webapp package)` packages
+a whole dabscm web application in either format.
 
 ```scheme
 (import (scheme base) (scheme char) (scheme file) (scheme write)
-        (scm fs) (scm archive) (scm deb) (scm deb webapp))
+        (scm fs) (scm archive) (scm deb) (scm rpm) (scm webapp package))
 ```
 
 ## What is in a .deb
@@ -123,9 +124,64 @@ sudo apt remove teashop-report
 `tar-bytevector` and `ar-bytevector` build the two archive formats on
 their own, and `add-parent-dirs` and `sort-entries` prepare entry lists.
 
+## The same as an .rpm
+
+RHEL, AlmaLinux and Fedora install `.rpm` packages. `rpm-bytevector` takes
+the same file entries, but the description as an association list instead of
+a control file:
+
+```scheme
+(define info
+  '((name . "teashop-report")
+    (version . "1.2.0")
+    (arch . "all")
+    (summary . "Monthly sales report for the tea shops")
+    (license . "MIT")
+    (packager . "Teashop IT <it@tea.example>")
+    (requires "dabscm >= 3.3")
+    (post . "mkdir -p /var/lib/teashop-report\n")))
+
+(define rpm
+  (rpm-bytevector
+   info
+   (list (list "usr/bin/teashop-report" #o755 (string->utf8 script))
+         (list "usr/share/doc/teashop-report/README" #o644 (string->utf8 "Run monthly.\n")))
+   1735689600))
+
+(rpm-file-name info)                        ;; => "teashop-report-1.2.0-1.noarch.rpm"
+(bytevector-copy rpm 0 4)                   ;; => #u8(237 171 238 219)
+(map rpm-arch '("all" "amd64" "arm64"))     ;; => ("noarch" "x86_64" "aarch64")
+```
+
+```sh
+sudo dnf install ./teashop-report-1.2.0-1.noarch.rpm
+rpm -ql teashop-report          # the files it installed
+sudo dnf remove teashop-report
+```
+
+What differs from Debian:
+
+- **Package names** in `requires` are those of the RPM system: the PostgreSQL
+  client is `postgresql`, not `postgresql-client`. Versions are written
+  `"glibc >= 2.31"`, alternatives `"(curl or wget)"`.
+- **Versions** cannot contain a `-`; it separates the version from the
+  release, the number of the packaging (`release`, by default 1).
+- **Scripts** get a number: `post` 1 on the first installation and 2 on an
+  upgrade, `preun` and `postun` 0 on removal and 1 on an upgrade. On an
+  upgrade the new version's `post` runs *before* the old one's `preun` and
+  `postun`, so these must check for 0 before they remove anything.
+  `posttrans` runs at the very end.
+- **Configuration files** listed in `config-files` keep the changes of the
+  administrator on an upgrade.
+- **Directories:** the package owns the directories that are its own, here
+  `/usr/share/doc/teashop-report`, and leaves out those of the system.
+
+The packages are not signed, but carry checksums that `rpm -K` verifies. `dnf
+install ./file.rpm` accepts them; for a repository, sign them with `rpmsign`.
+
 ## Packaging a web application
 
-`(scm deb webapp)` packages a web application made from the starters
+`(scm webapp package)` packages a web application made from the starters
 (see [scaffold](scm-scaffold.md)) the way they are deployed:
 
 - the code goes to `/opt/<pkg>/app`;
@@ -134,12 +190,12 @@ their own, and `add-parent-dirs` and `sort-entries` prepare entry lists.
 - a system user is created;
 - the systemd services and timers are installed and started.
 
-The application's `package-deb.scm` describes it:
+The application's `build-package.scm` describes it:
 
 ```scheme no-test
-(import (scheme base) (scheme process-context) (scm deb webapp))
+(import (scheme base) (scheme process-context) (scm webapp package))
 
-(webapp-deb-main
+(webapp-package-main
  '((pkg . "tea-shop")
    (summary . "Tea shop web application")
    (description "Orders, stock and the monthly reports of the tea shops.")
@@ -149,15 +205,27 @@ The application's `package-deb.scm` describes it:
    (data-subdirs "uploads")
    (config-settings ("data-dir" . "\"/var/lib/tea-shop\"")
                     ("secure-cookies?" . "#t"))
-   (depends "postgresql-client")
+   (depends "postgresql-client")           ; Debian's name
+   (rpm-depends "postgresql")              ; and that of RHEL
    (maintainer . "Teashop IT <it@tea.example>"))
  (cdr (command-line)))
 ```
 
 ```sh
-scm package-deb.scm                       # dist/tea-shop_2025.03.07.101500+g1a2b3c4_all.deb
-scm package-deb.scm --native              # compiled with dabscm native instead of the JVM
+scm build-package.scm                     # dist/tea-shop_2025.03.07.101500+g1a2b3c4_all.deb
+scm build-package.scm --rpm               # dist/tea-shop-2025.03.07.101500+g1a2b3c4-1.noarch.rpm
+scm build-package.scm --native            # compiled with dabscm native instead of the JVM
 ```
+
+`--deb` and `--rpm` together build both. An application with `depends` or
+`recommends` must also have `rpm-depends` or `rpm-recommends` (an empty
+list if nothing is needed); without them `--rpm` is an error, so no
+dependency is lost silently. Notes for the administrator go into
+`deploy/debian/README.Debian`, and what differs on RHEL into
+`deploy/rpm/README.rpm`; the RPM package contains both.
+
+Scripts named `package-deb.scm` that call `webapp-deb-main` of
+`(scm deb webapp)`, the former name, keep working and accept the same options.
 
 Does the application use [packages](scm-packages.md)? List them once, and put
 the lock file under version control:
@@ -168,15 +236,15 @@ printf '/vendor/*\n!/vendor/packages.lock\n' >> .gitignore
 git add .gitignore vendor/packages.lock
 ```
 
-`scm package-deb.scm` then includes exactly these versions, and the installed
+`scm build-package.scm` then includes exactly these versions, and the installed
 application finds them; its code needs no changes.
 
 The version comes from the last commit, so every build sorts after the
 one before:
 
 ```scheme
-(webapp-deb-version 1741342500 "1a2b3c4" #f) ;; => "2025.03.07.101500+g1a2b3c4"
-(webapp-deb-version 1741342500 "1a2b3c4" #t) ;; => "2025.03.07.101500+g1a2b3c4.dirty"
+(webapp-package-version 1741342500 "1a2b3c4" #f) ;; => "2025.03.07.101500+g1a2b3c4"
+(webapp-package-version 1741342500 "1a2b3c4" #t) ;; => "2025.03.07.101500+g1a2b3c4.dirty"
 ```
 
 The installed configuration is the application's `config.example.scm`
@@ -202,4 +270,4 @@ development value:
 - [Scaffold](scm-scaffold.md) for the applications to package,
   [archives](scm-archive.md) for tar, gzip and ZIP,
   [remote commands](scm-net-remote.md) for copying packages to servers.
-- Reference: `(scm deb)`, `(scm deb webapp)`.
+- Reference: `(scm deb)`, `(scm rpm)`, `(scm webapp package)`.

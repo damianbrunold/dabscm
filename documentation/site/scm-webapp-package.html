@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(scm webapp package) — Dabscm Library Reference</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1><a href="index.html">Dabscm Library Reference</a></h1>
+    <a class="header-link" href="tutorials.html">Tutorials</a>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search identifiers&hellip;" autocomplete="off" spellcheck="false">
+    <div class="search-results" id="search-results"></div>
+  </div>
+</header>
+
+<div class="layout">
+
+<nav class="toc">
+  <h2>Bindings</h2>
+  <a href="#e0" data-name="package-webapp">package-webapp</a>
+  <a href="#e1" data-name="webapp-default-config">webapp-default-config</a>
+  <a href="#e2" data-name="webapp-package-main">webapp-package-main</a>
+  <a href="#e3" data-name="webapp-package-version">webapp-package-version</a>
+</nav>
+
+<main>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="index.html">All libraries</a>
+  <span class="sep">&rsaquo;</span>
+  <a href="index.html#sec-scm">Scm Extensions</a>
+  <span class="sep">&rsaquo;</span>
+  <span class="current">(scm webapp package)</span>
+</nav>
+
+<div class="lib-title scm">(scm webapp package)</div>
+<p class="lib-sub">Debian and RPM packages of a dabscm web application (systemd, /opt + /etc + /var/lib)</p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-scm-deb.html">(scm deb), (scm rpm) and (scm webapp package): Debian and RPM packages</a></p>
+<div class="lib-preamble">
+<h2>Overview</h2>
+<p><a class="xref" href="scm-webapp-package.html"><code>(scm webapp package)</code></a> packages a dabscm web application as a <code>.deb</code> for Debian and Ubuntu or as an <code>.rpm</code> for RHEL and AlmaLinux: the application and its runtime (<code>scm.jar</code>, or programs compiled with dabscm native) in <code>/opt</code>, the configuration in <code>/etc</code>, the data in <code>/var/lib</code>, a system user and the systemd units. Until 3.3.0 it was called <a class="xref" href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a>.</p>
+<h2>Common uses</h2>
+<p>The application's <code>build-package.scm</code>:</p>
+<pre><code class="language-scheme">(import (scheme base) (scheme process-context) (scm webapp package))
+
+(webapp-package-main
+ '((pkg . "myapp")
+   (summary . "My application")
+   (description "What it is for.")
+   (services "myapp.service")
+   (timers "myapp-health.timer")
+   (depends "postgresql-client")
+   (rpm-depends "postgresql"))
+ (cdr (command-line)))</code></pre>
+<pre><code class="language-sh">scm build-package.scm                  # a .deb
+scm build-package.scm --rpm --native   # an .rpm, compiled</code></pre>
+</div>
+<div class="toolbar"><input type="search" id="export-filter" placeholder="Filter exports in this library&hellip;" autocomplete="off" spellcheck="false"></div>
+<p class="export-count">4 bindings</p>
+
+<div class="entry" id="e0" data-name="package-webapp">
+  <div class="entry-name">package-webapp</div>
+  <pre class="entry-doc">Syntax: (package-webapp spec [option ...])
+Library: (scm webapp package)
+Description: Builds &lt;out&gt;/&lt;pkg&gt;_&lt;version&gt;_all.deb or, with the option
+  (formats rpm), &lt;out&gt;/&lt;pkg&gt;-&lt;version&gt;-1.noarch.rpm for the web application
+  described by spec and returns the list of the paths. spec is an alist:
+    (pkg . "myapp")              package, system user and unit prefix
+    (summary . "...")            one-line description
+    (description "line" ...)     long description
+    (services "myapp.service")   started after install when configured
+    (timers "myapp-health.timer" ...)
+  optional:
+    (app-dir . ".")              the app (a git checkout)
+    (trees "src" "static")       directories copied to /opt/&lt;pkg&gt;/app
+    (bin-exclude "dev-server.scm") bin/ scripts left out
+    (data-subdirs "files")       created under /var/lib/&lt;pkg&gt;
+    (config-settings ("name" . "value") ...)  see webapp-default-config
+    (setup-hints "line" ...)     printed while the config is unfinished
+    (depends "postgresql-client")  extra Depends
+    (recommends "postgresql")    Recommends
+    (rpm-depends "postgresql")   Requires of an RPM package; must be there
+                                 (perhaps empty) if there are depends
+    (rpm-recommends "postgresql-server")  the same for recommends
+    (license . "MIT")          License of an RPM package (default: a
+                                 pointer to the copyright file)
+    (default-port . 8080)        health probe port if the config has none
+    (copyright-notes "line" ...) appended to the copyright file (bundled
+                                 third-party material, attributions)
+    (maintainer . "Name &lt;mail&gt;")
+    (native-include "src")      library directories for scmc (native)
+  If the app has a lock file vendor/packages.lock (written by `scm install
+  --dir vendor &lt;package&gt; ...`), the packages it lists are included.
+  Options, each a pair: (formats deb rpm), the packages to build (default
+  deb), (out . dir) (default "dist" in app-dir),
+  (jar . path) (default ../dabscm/scm-java/scm.jar next to app-dir),
+  (allow-dirty . #t) to package uncommitted changes. (native . #t) builds
+  a native package instead: every bin/ program compiled by dabscm native's
+  scmc, no scm.jar, no Java dependency, the architecture of the
+  executables; (scmc . path) is the scmc to run (default: scm with
+  scm-native/scmc.scm of the dabscm checkout), (dabscm . dir) that
+  checkout (default ../dabscm next to app-dir), (target . triple) the
+  target (default x86_64-linux-gnu.2.31, glibc: the package depends on
+  glibc 2.31 or later; aarch64-linux-musl and other musl targets are
+  static). The version comes from
+  the last commit (webapp-package-version), so the same commit gives the same
+  bytes.
+Example:
+  (package-webapp
+    '((pkg . "myapp") (summary . "My app") (description "My app.")
+      (services "myapp.service") (timers "myapp-health.timer"))
+    '(out . "dist"))</pre>
+</div>
+<div class="entry" id="e1" data-name="webapp-default-config">
+  <div class="entry-name">webapp-default-config</div>
+  <pre class="entry-doc">Syntax: (webapp-default-config example-text pkg settings)
+Library: (scm webapp package)
+Description: The config a package installs as /etc/&lt;pkg&gt;/config.scm:
+  example-text (the app's config.example.scm) with a header comment and
+  every (define name value) listed in settings, an alist of
+  (name . value-source), replaced by (define name value-source). Each
+  name must have a single-line define in the example; an error otherwise,
+  so a renamed setting cannot silently keep its development value.
+Example:
+  (webapp-default-config text "myapp"
+    '(("files-dir" . "\"/var/lib/myapp/files\"")
+      ("secure-cookies?" . "#t")))</pre>
+</div>
+<div class="entry" id="e2" data-name="webapp-package-main">
+  <div class="entry-name">webapp-package-main</div>
+  <pre class="entry-doc">Syntax: (webapp-package-main spec args)
+Library: (scm webapp package)
+Description: Command-line front end for package-webapp, for an app's
+  build-package.scm: args (usually (cdr (command-line))) may hold
+  --deb (the default) and --rpm, the packages to build, --java (the
+  default) or --native, the runtime (the last one wins), --out &lt;dir&gt;,
+  --jar &lt;scm.jar&gt;, --dabscm &lt;checkout&gt; (uses its scm-java/scm.jar, or for
+  a native package its scm-native/scmc.scm), --allow-dirty, and for a
+  native package (compiled with dabscm native) --scmc &lt;scmc&gt; (implies
+  --native) and --target &lt;triple&gt; (implies --native). Prints the paths of
+  the packages and returns them as a list; prints the error and exits with
+  status 1 on failure.
+Example:
+  ;; build-package.scm
+  (import (scheme base) (scheme process-context) (scm webapp package))
+  (webapp-package-main '((pkg . "myapp") ...) (cdr (command-line)))</pre>
+</div>
+<div class="entry" id="e3" data-name="webapp-package-version">
+  <div class="entry-name">webapp-package-version</div>
+  <pre class="entry-doc">Syntax: (webapp-package-version epoch hash dirty?)
+Library: (scm webapp package)
+Description: The package version for a build of commit hash made at epoch
+  (seconds, UTC): YYYY.MM.DD.HHMMSS+g&lt;hash&gt;, with a ".dirty" suffix for
+  uncommitted changes. Versions of later commits sort higher.
+Example:
+  (webapp-package-version 1792241802 "1056360d" #f) =&gt; "2026.10.17.125642+g1056360d"</pre>
+</div>
+
+</main>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/search.js"></script>
+</body>
+</html>
