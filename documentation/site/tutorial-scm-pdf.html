@@ -108,16 +108,6 @@
   <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
   <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
   <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
-  <a href="tutorial-scm-data.html">"(scm data): data frames and verbs"</a>
-  <a href="tutorial-scm-data-reshape.html">"(scm data): joining and reshaping"</a>
-  <a href="tutorial-scm-data-stats.html">"(scm data stats) and (scm data format): describing data"</a>
-  <a href="tutorial-scm-data-tests.html">"(scm data tests): hypothesis tests and linear models"</a>
-  <a href="tutorial-scm-data-io.html">"(scm data io): reading and writing data"</a>
-  <a href="tutorial-scm-data-plot.html">"(scm data plot): charts and maps"</a>
-  <a href="tutorial-scm-data-report.html">"(scm data report): reports in HTML, Markdown and PDF"</a>
-  <a href="tutorial-scm-data-cluster.html">"(scm data cluster): similarity and clustering"</a>
-  <a href="tutorial-scm-data-r.html">"(scm data r): translating between R and (scm data)"</a>
-  <a href="tutorial-scm-geo.html">"(scm geo): features, polygons, shapefiles and TopoJSON"</a>
   <a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a>
   <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
   <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
@@ -279,10 +269,10 @@ pdf-page-size-letter                        ;; =&gt; (612 . 792)</code></pre>
 (define single (svg-&gt;pdf chart '((margin . 10))))
 (utf8-&gt;string (bytevector-copy single 0 5)) ;; =&gt; "%PDF-"
 (rm dir 'recursive)</code></pre>
-<p><a class="xref" href="scm-svg-pdf.html#e1"><code>svg-&gt;pdf-page!</code></a> puts the drawing's top-left corner at (x, y) and scales it to the given width; <a class="xref" href="scm-svg-pdf.html#e0"><code>svg-&gt;pdf</code></a> makes a one-page PDF the size of the drawing. <a class="xref" href="scm-data-plot.html"><code>(scm data plot)</code></a> and <a class="xref" href="scm-data-report.html"><code>(scm data report)</code></a> use these for charts in PDF reports.</p>
+<p><a class="xref" href="scm-svg-pdf.html#e1"><code>svg-&gt;pdf-page!</code></a> puts the drawing's top-left corner at (x, y) and scales it to the given width; <a class="xref" href="scm-svg-pdf.html#e0"><code>svg-&gt;pdf</code></a> makes a one-page PDF the size of the drawing. The <a href="tutorial-scm-packages.html">package</a> <code>data</code> uses these for charts in PDF reports.</p>
 <h2 id="where-next">Where next</h2>
 <ul>
-<li><a href="tutorial-scm-images.html">Images, QR codes and SVG</a>, <a href="tutorial-scm-word.html">Word documents</a>, <a class="xref" href="scm-truetype.html"><code>(scm truetype)</code></a> for fonts, <a class="xref" href="scm-data-report.html"><code>(scm data report)</code></a> for whole reports.</li>
+<li><a href="tutorial-scm-images.html">Images, QR codes and SVG</a>, <a href="tutorial-scm-word.html">Word documents</a>, <a class="xref" href="scm-truetype.html"><code>(scm truetype)</code></a> for fonts, the package <code>data</code> for whole reports.</li>
 <li>Reference: <a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a>, <a class="xref" href="scm-svg-pdf.html"><code>(scm svg pdf)</code></a>.</li>
 </ul>
 </div>

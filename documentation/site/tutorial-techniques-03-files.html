@@ -111,16 +111,6 @@
   <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
   <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
   <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
-  <a href="tutorial-scm-data.html">"(scm data): data frames and verbs"</a>
-  <a href="tutorial-scm-data-reshape.html">"(scm data): joining and reshaping"</a>
-  <a href="tutorial-scm-data-stats.html">"(scm data stats) and (scm data format): describing data"</a>
-  <a href="tutorial-scm-data-tests.html">"(scm data tests): hypothesis tests and linear models"</a>
-  <a href="tutorial-scm-data-io.html">"(scm data io): reading and writing data"</a>
-  <a href="tutorial-scm-data-plot.html">"(scm data plot): charts and maps"</a>
-  <a href="tutorial-scm-data-report.html">"(scm data report): reports in HTML, Markdown and PDF"</a>
-  <a href="tutorial-scm-data-cluster.html">"(scm data cluster): similarity and clustering"</a>
-  <a href="tutorial-scm-data-r.html">"(scm data r): translating between R and (scm data)"</a>
-  <a href="tutorial-scm-geo.html">"(scm geo): features, polygons, shapefiles and TopoJSON"</a>
   <a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a>
   <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
   <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
@@ -235,7 +225,7 @@
 (length rows)                               ;; =&gt; 5
 (reverse (total-by 0 2 rows))               ;; =&gt; (("north" . 195) ("south" . 140))
 (reverse (total-by 1 2 rows))               ;; =&gt; (("apples" . 230) ("pears" . 105))</code></pre>
-<p><a class="xref" href="scm-string.html#e10"><code>string-split-char</code></a> (from <a class="xref" href="scm-string.html"><code>(scm string)</code></a>) splits at every comma and keeps empty fields. For real CSV with quoted fields, use <a class="xref" href="scm-data-io.html"><code>(scm data io)</code></a>'s <code>read-csv</code>; see the <a href="tutorial-techniques-08-structured-data.html">structured data</a> tutorial.</p>
+<p><a class="xref" href="scm-string.html#e10"><code>string-split-char</code></a> (from <a class="xref" href="scm-string.html"><code>(scm string)</code></a>) splits at every comma and keeps empty fields. For real CSV with quoted fields, see the <a href="tutorial-techniques-08-structured-data.html#csv">structured data</a> tutorial.</p>
 <h2 id="paths">Paths</h2>
 <p>Path functions are pure string operations; they do not touch the disk:</p>
 <pre><code class="language-scheme">(join-path "reports" "2025" "summary.txt")  ;; =&gt; "reports/2025/summary.txt"

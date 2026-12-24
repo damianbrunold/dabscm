@@ -185,7 +185,8 @@ for LibreOffice. Import it with a prefix when both are used:
 
 ## Where next
 
-- [`(scm word)`](scm-word.md), `(scm data io)` for data frames to and from
-  Excel, `(scm ooxml docprops)` for document properties.
+- [`(scm word)`](scm-word.md), `(scm ooxml docprops)` for document
+  properties, the [package](scm-packages.md) `data` for data frames to and
+  from Excel.
 - Reference: `(scm ooxml excel)`, `(scm ooxml excel-reader)`,
   `(scm ooxml excel template)`, `(scm odf spreadsheet)`.

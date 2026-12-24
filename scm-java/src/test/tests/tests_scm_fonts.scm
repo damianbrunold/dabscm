@@ -2,7 +2,6 @@
         (scheme file)
         (scm fonts)
         (scm fonts dejavu)
-        (scm fonts inter)
         (scm fs)
         (scm test)
         (scm truetype)
@@ -13,14 +12,15 @@
 (test-begin "scm fonts")
 
 ;; Font files made from the built-in fonts, so the tests need no font
-;; package: "Inter" Regular and Black, "DejaVu Sans" Regular and Bold.
+;; package: "DejaVu Sans" Regular and Bold, and the same two as a family
+;; called "Inter", Regular and Black.
 
 (define (write-file path bv)
   (call-with-port (open-binary-output-file path)
     (lambda (p) (write-bytevector bv p))))
 
-(define inter-400 (font->truetype inter-regular "Inter" "Regular"))
-(define inter-900 (font->truetype inter-black "Inter" "Black"))
+(define inter-400 (font->truetype dejavu-sans "Inter" "Regular"))
+(define inter-900 (font->truetype dejavu-sans-bold "Inter" "Black"))
 (define dejavu-400 (font->truetype dejavu-sans "DejaVu Sans" "Regular"))
 (define dejavu-700 (font->truetype dejavu-sans-bold "DejaVu Sans" "Bold"))
 
@@ -66,17 +66,17 @@
 (test-group "find-font"
   (let ((f (find-font "Inter")))
     (test-assert (font? f))
-    (test-equal (font-glyph inter-regular #\a) (font-glyph f #\a))
+    (test-equal (font-glyph dejavu-sans #\a) (font-glyph f #\a))
     ;; read once
     (test-assert (eq? f (find-font "Inter" 'regular 'normal))))
   ;; the nearest weight: 700 has none, the heavier 900 is next
-  (test-equal (font-glyph inter-black #\a)
+  (test-equal (font-glyph dejavu-sans-bold #\a)
               (font-glyph (find-font "Inter" 'bold) #\a))
   ;; 300: the lighter side first, none, then the nearest heavier
-  (test-equal (font-glyph inter-regular #\a)
+  (test-equal (font-glyph dejavu-sans #\a)
               (font-glyph (find-font "Inter" 300) #\a))
   ;; no italic: the upright face
-  (test-equal (font-glyph inter-regular #\a)
+  (test-equal (font-glyph dejavu-sans #\a)
               (font-glyph (find-font "Inter" 400 'italic) #\a))
   ;; from the zip, by its index
   (test-equal (font-glyph dejavu-sans-bold #\a)

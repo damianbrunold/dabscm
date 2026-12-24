@@ -76,19 +76,6 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm crypto token)`](libraries/scm-crypto-token.md) |  |
 | [`(scm crypto)`](libraries/scm-crypto.md) | Hashes, HMAC, ciphers, signatures (RSA, ECDSA), random bytes, Base64 and hex |
 | [`(scm csv)`](libraries/scm-csv.md) | CSV parsing |
-| [`(scm data cluster)`](libraries/scm-data-cluster.md) | Similarity, graphs and clustering — cosine/Jaccard, k-NN graphs, Louvain, hclust, k-means |
-| [`(scm data core)`](libraries/scm-data-core.md) | Data-frame base — missing value na, calendar dates, type inference |
-| [`(scm data expr)`](libraries/scm-data-expr.md) | Column expressions for data-frame verbs — vocabulary and compiler |
-| [`(scm data format)`](libraries/scm-data-format.md) | Number, percent and date formatting with thousands separators |
-| [`(scm data frame)`](libraries/scm-data-frame.md) | Column-oriented data frames — construction, access, printing |
-| [`(scm data io)`](libraries/scm-data-io.md) | Data frames from and to CSV, XLSX, JSON, s-expression lines, SQL results, shapefiles, GeoJSON |
-| [`(scm data plot)`](libraries/scm-data-plot.md) | ggplot-style charts and maps rendered to SVG, PNG and PDF |
-| [`(scm data r)`](libraries/scm-data-r.md) | Translating analysis code between R (tidyverse) and (scm data), both ways |
-| [`(scm data report)`](libraries/scm-data-report.md) | Reports with tables and charts rendered to HTML, Markdown and PDF |
-| [`(scm data stats)`](libraries/scm-data-stats.md) | Descriptive statistics — quantiles, correlation, frequency tables, regression |
-| [`(scm data tests)`](libraries/scm-data-tests.md) | Distributions and hypothesis tests as in R — t, Wilcoxon, chi-squared, Fisher, lm, … |
-| [`(scm data verbs)`](libraries/scm-data-verbs.md) | dplyr/tidyr-style data-frame verbs — where, mutate, summarise, joins, pivots |
-| [`(scm data)`](libraries/scm-data.md) | Data analysis in one import — frames, verbs, stats, tests, IO, charts, maps, reports |
 | [`(scm database migrations)`](libraries/scm-database-migrations.md) | Forward-only SQL migration runner |
 | [`(scm database postgres)`](libraries/scm-database-postgres.md) | PostgreSQL client — queries, cursors, pools, TLS (sslmode), postgres:// URIs |
 | [`(scm database sqlserver)`](libraries/scm-database-sqlserver.md) | SQL Server database connectivity |
@@ -100,16 +87,10 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm duration)`](libraries/scm-duration.md) | Duration string parsing and formatting (seconds, minutes, hours, days) |
 | [`(scm feed)`](libraries/scm-feed.md) | Atom and RSS 2.0 feed parsing |
 | [`(scm fonts dejavu)`](libraries/scm-fonts-dejavu.md) | DejaVu Sans and Sans Bold glyph outlines (Latin, Greek, Cyrillic), built in for text rendering |
-| [`(scm fonts inter)`](libraries/scm-fonts-inter.md) | Inter Regular and Black glyph outlines (Latin, Greek, Cyrillic) with ZH design features, built in for text rendering |
-| [`(scm fonts roboto-slab)`](libraries/scm-fonts-roboto-slab.md) | Roboto Slab Regular and Bold glyph outlines (Latin, Greek, Cyrillic), built in for text rendering |
 | [`(scm fonts)`](libraries/scm-fonts.md) | Fonts by family name from font files: the dabscm-fonts package or any directory or zip of .ttf files |
 | [`(scm fs-find)`](libraries/scm-fs-find.md) | Filesystem traversal and reporting — find-file, tree, du, df, xargs |
 | [`(scm fs)`](libraries/scm-fs.md) | Filesystem operations — paths, directories, files |
 | [`(scm geiser)`](libraries/scm-geiser.md) |  |
-| [`(scm geo shapefile)`](libraries/scm-geo-shapefile.md) | Reading ESRI shapefiles and dBASE tables |
-| [`(scm geo topojson)`](libraries/scm-geo-topojson.md) | TopoJSON: writing with shared arcs, simplification and quantization; reading |
-| [`(scm geo topology)`](libraries/scm-geo-topology.md) | Planar graphs of polygon layers — overlay, dissolve, gap and sliver cleanup |
-| [`(scm geo)`](libraries/scm-geo.md) | Planar geometry of features — rings, areas, simplification, label points, GeoJSON |
 | [`(scm glob)`](libraries/scm-glob.md) | Filename globbing and pattern matching |
 | [`(scm html builder)`](libraries/scm-html-builder.md) | SXML-shaped HTML5 builder with automatic escaping |
 | [`(scm html parser)`](libraries/scm-html-parser.md) | Forgiving HTML parser producing SXML, as browsers read pages |

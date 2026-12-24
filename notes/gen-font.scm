@@ -10,13 +10,13 @@
 ;;   dejavu  scm-lib/libraries/scm-fonts-dejavu.sld: DejaVu Sans and Sans
 ;;           Bold. The directory defaults to /usr/share/fonts/truetype/dejavu
 ;;           (Debian's fonts-dejavu-core).
-;;   inter   scm-lib/libraries/scm-fonts-inter.sld: Inter Regular and
+;;   inter   the package font-inter in ../scm-packages: Inter Regular and
 ;;           Black, with the OpenType features below applied. The directory
 ;;           holds Inter-Regular.ttf, Inter-Black.ttf and LICENSE.txt, as in
 ;;           extras/ttf/ and the root of the Inter release zip
 ;;           (https://github.com/rsms/inter/releases, 4.1 for the current
 ;;           file); LICENSE.txt is copied into the library.
-;;   roboto-slab  scm-lib/libraries/scm-fonts-roboto-slab.sld: Roboto Slab
+;;   roboto-slab  the package font-roboto-slab in ../scm-packages: Roboto Slab
 ;;           Regular and Bold. The directory holds RobotoSlab-Regular.ttf,
 ;;           RobotoSlab-Bold.ttf (fonts/ttf/) and LICENSE.txt of
 ;;           https://github.com/googlefonts/robotoslab (version 2.002, commit
@@ -430,8 +430,16 @@
       (write-string (footer (map car fonts)) port)))
   (display (string-append "wrote " out "\n") (current-error-port)))
 
+;; Inter and Roboto Slab are packages, in the checkout next to this one
 (define (library name)
-  (string-append root "/scm-lib/libraries/scm-fonts-" name ".sld"))
+  (string-append root
+                 (if (string=? name "dejavu")
+                     "/scm-lib/libraries"
+                     (string-append "/../scm-packages/packages/font-" name
+                                    "/lib"))
+                 "/scm-fonts-"
+                 name
+                 ".sld"))
 
 (cond ((string=? family "dejavu")
        (generate (library "dejavu")

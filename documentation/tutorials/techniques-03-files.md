@@ -145,8 +145,8 @@ Read a small CSV file, total a column per group, and write a report:
 ```
 
 `string-split-char` (from `(scm string)`) splits at every comma and keeps
-empty fields. For real CSV with quoted fields, use `(scm data io)`'s `read-csv`; see the
-[structured data](techniques-08-structured-data.md) tutorial.
+empty fields. For real CSV with quoted fields, see the
+[structured data](techniques-08-structured-data.md#csv) tutorial.
 
 ## Paths
 

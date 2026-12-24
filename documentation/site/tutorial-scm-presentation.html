@@ -106,16 +106,6 @@
   <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
   <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
   <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
-  <a href="tutorial-scm-data.html">"(scm data): data frames and verbs"</a>
-  <a href="tutorial-scm-data-reshape.html">"(scm data): joining and reshaping"</a>
-  <a href="tutorial-scm-data-stats.html">"(scm data stats) and (scm data format): describing data"</a>
-  <a href="tutorial-scm-data-tests.html">"(scm data tests): hypothesis tests and linear models"</a>
-  <a href="tutorial-scm-data-io.html">"(scm data io): reading and writing data"</a>
-  <a href="tutorial-scm-data-plot.html">"(scm data plot): charts and maps"</a>
-  <a href="tutorial-scm-data-report.html">"(scm data report): reports in HTML, Markdown and PDF"</a>
-  <a href="tutorial-scm-data-cluster.html">"(scm data cluster): similarity and clustering"</a>
-  <a href="tutorial-scm-data-r.html">"(scm data r): translating between R and (scm data)"</a>
-  <a href="tutorial-scm-geo.html">"(scm geo): features, polygons, shapefiles and TopoJSON"</a>
   <a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a>
   <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
   <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
@@ -202,7 +192,7 @@
 (define pixel (png-encode-rgb 2 2 (bytevector 46 125 50  200 230 201  200 230 201  46 125 50)))
 (slide-add-picture! numbers pixel "image/png" (in 7.5) (in 1) (in 4) (in 4)
                     '((description . "Sales chart")))</code></pre>
-<p>Pictures are bytevectors or file names (PNG, JPEG or GIF). The description is the alternative text for screen readers. A chart from <a class="xref" href="scm-data-plot.html"><code>(scm data plot)</code></a> or an SVG rendered with <a class="xref" href="scm-svg-raster.html"><code>(scm svg raster)</code></a> fits here.</p>
+<p>Pictures are bytevectors or file names (PNG, JPEG or GIF). The description is the alternative text for screen readers. A chart from the <a href="tutorial-scm-packages.html">package</a> <code>data</code> or an SVG rendered with <a class="xref" href="scm-svg-raster.html"><code>(scm svg raster)</code></a> fits here.</p>
 <h2 id="saving">Saving</h2>
 <pre><code class="language-scheme">(presentation-save deck (at "review.pptx"))
 (define z (open-input-zip-file (at "review.pptx")))
@@ -236,7 +226,7 @@
 (rm dir 'recursive)</code></pre>
 <h2 id="where-next">Where next</h2>
 <ul>
-<li><a href="tutorial-scm-word.html">Word documents</a>, <a href="tutorial-scm-images.html">images</a> for pictures, <a class="xref" href="scm-data-plot.html"><code>(scm data plot)</code></a> for charts.</li>
+<li><a href="tutorial-scm-word.html">Word documents</a>, <a href="tutorial-scm-images.html">images</a> for pictures, the package <code>data</code> for charts.</li>
 <li>Reference: <a class="xref" href="scm-ooxml-presentation.html"><code>(scm ooxml presentation)</code></a>.</li>
 </ul>
 </div>

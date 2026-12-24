@@ -13,15 +13,15 @@ Scheme libraries only, so it works with every dabscm: Java, C# and native.
 ## Installing
 
 ```sh
-scm pkg search shapes           # what is there
+scm pkg search shapefile        # what is there
 scm install geo                 # install it, with the packages it needs
-scm install "(geo shapes)"      # or by the library a program wants to import
+scm install "(scm geo)"         # or by the library a program wants to import
 scm pkg list
 scm update                      # newer versions of everything installed
 scm remove geo
 ```
 
-After that, `(import (geo shapes))` works in every program. `scm update` stays
+After that, `(import (scm geo))` works in every program. `scm update` stays
 within the major version (1.4.0 to 1.9.2, not to 2.0.0), since a new major
 version may break programs; `scm pkg outdated` shows both, and
 `scm install geo@2.0.0` takes the step.
@@ -29,6 +29,22 @@ version may break programs; `scm pkg outdated` shows both, and
 **Install only packages you trust.** A program that imports a package runs it
 with all your rights. Signatures make sure you get what the repository's owner
 published; they say nothing about whether it is harmless.
+
+## Packages to install
+
+These were part of dabscm before 3.0.0:
+
+| package | libraries |
+|---|---|
+| `data` | `(scm data)` and 12 more: data frames, statistics, tests, clustering, charts, reports, R translation |
+| `geo` | `(scm geo)`, `(scm geo shapefile)`, `(scm geo topology)`, `(scm geo topojson)` |
+| `font-inter` | `(scm fonts inter)` |
+| `font-roboto-slab` | `(scm fonts roboto-slab)` |
+
+`scm pkg search ""` lists all packages, `scm pkg info data` shows one. Procedures
+of installed packages have the same docstrings as dabscm's own, and a package's
+README.md is installed next to its libraries, in the folder `lib/<package>` of
+`(package-root)`.
 
 ## The packages of a project
 
@@ -47,7 +63,7 @@ adds the directory to its search path, before it imports from it:
 ```scheme no-test
 (import (scheme base) (scm module))
 (module-search-path! (cons "vendor/lib" (module-search-path)))
-(import (geo shapes))
+(import (scm geo))
 ```
 
 ## Making a package

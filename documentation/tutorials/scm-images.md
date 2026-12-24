@@ -181,7 +181,7 @@ parsing (paths, transforms, CSS) for writing other renderers.
 ## Where next
 
 - [PDF](scm-pdf.md) for SVG as vectors, [presentations](scm-presentation.md)
-  for pictures on slides, `(scm data plot)` for charts, `(scm truetype)`
+  for pictures on slides, the [package](scm-packages.md) `data` for charts, `(scm truetype)`
   for fonts.
 - Reference: `(scm image)`, `(scm png)`, `(scm qr)`, `(scm svg raster)`,
   `(scm raster)`.

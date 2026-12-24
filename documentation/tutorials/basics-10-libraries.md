@@ -91,7 +91,7 @@ without breaking anybody.
 A library name maps to a file: `(geometry shapes)` is
 `geometry/shapes.sld` or `geometry-shapes.sld`, searched in the directory of
 the program, then in the search path. dabscm's own libraries use the second
-form: `(scm data frame)` is `scm-data-frame.sld`.
+form: `(scm json simple)` is `scm-json-simple.sld`.
 
 `(scm module)` lets a program add directories to the search path before it
 imports from them:

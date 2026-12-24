@@ -22,8 +22,8 @@
 ;; the upright face), then the weight nearest the one asked for. Faces
 ;; are read once per process and options.
 ;;
-;; The built-in fonts of (scm fonts dejavu) and (scm fonts inter) need no
-;; files; this library is for everything else.
+;; The built-in fonts of (scm fonts dejavu), and those of the packages
+;; font-inter and font-roboto-slab, need no files.
 
 (define-library (scm fonts)
   (export find-font

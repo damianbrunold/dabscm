@@ -19,5 +19,5 @@ document (`svg-pdf-font`), also when a page adds its own text in it.
 (svg->pdf-page! doc page chart-sxml 50 790 '((width . 495)))
 ```
 
-`(scm data plot)` uses it for `plot->pdf`, `(scm data report)` for figures in
-`report->pdf`.
+The package `data` uses it for its charts (`plot->pdf`) and the figures in its
+PDF reports (`report->pdf`).

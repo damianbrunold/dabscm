@@ -218,11 +218,11 @@ text, so a chart prints sharp and its labels can be searched:
 
 `svg->pdf-page!` puts the drawing's top-left corner at (x, y) and scales it
 to the given width; `svg->pdf` makes a one-page PDF the size of the
-drawing. `(scm data plot)` and `(scm data report)` use these for charts in
+drawing. The [package](scm-packages.md) `data` uses these for charts in
 PDF reports.
 
 ## Where next
 
 - [Images, QR codes and SVG](scm-images.md), [Word documents](scm-word.md),
-  `(scm truetype)` for fonts, `(scm data report)` for whole reports.
+  `(scm truetype)` for fonts, the package `data` for whole reports.
 - Reference: `(scm pdf)`, `(scm svg pdf)`.

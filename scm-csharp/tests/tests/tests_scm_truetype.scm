@@ -1,8 +1,6 @@
 (import (scheme base)
         (srfi 1)
         (scm fonts dejavu)
-        (scm fonts inter)
-        (scm fonts roboto-slab)
         (scm raster)
         (scm test)
         (scm truetype))
@@ -390,8 +388,9 @@
   (test-assert (< (font-kerning dejavu-sans #\A #\V) 0))
   ;; NO₂, m³
   (test-assert (pair? (cdr (font-glyph dejavu-sans (integer->char #x2082)))))
-  (test-assert (pair? (cdr (font-glyph inter-black (integer->char #x2082)))))
-  (test-assert (pair? (cdr (font-glyph inter-regular (integer->char #xB3)))))
+  (test-assert (pair? (cdr (font-glyph dejavu-sans-bold
+                                       (integer->char #x2082)))))
+  (test-assert (pair? (cdr (font-glyph dejavu-sans (integer->char #xB3)))))
   ;; Greek and Cyrillic in every built-in face
   (for-each (lambda (font)
               (for-each (lambda (code)
@@ -400,14 +399,9 @@
                                          (font-glyph font
                                                      (integer->char code))))))
                         '(#x394 #x3C9 #x3AC #x416 #x44F #x407 #x491))) ; Δ ω ά Ж я Ї ґ
-            (list dejavu-sans dejavu-sans-bold inter-regular inter-black
-                  roboto-slab-regular roboto-slab-bold))
-  ;; kerning within a script is kept, across scripts left out
-  (test-assert (< (font-kerning inter-regular
-                                (integer->char #x413)
-                                (integer->char #x430))
-                  0)) ; Га
-  (test-equal 0 (font-kerning inter-regular #\A (integer->char #x423))) ; A, У
+            (list dejavu-sans dejavu-sans-bold))
+  ;; no kerning across scripts
+  (test-equal 0 (font-kerning dejavu-sans #\A (integer->char #x423))) ; A, У
   (test-assert (> (font-text-width dejavu-sans-bold 12 "Intern")
                   (font-text-width dejavu-sans 12 "Intern")))
   ;; it draws
@@ -421,68 +415,46 @@
                          ((< (car (canvas-ref c x y)) 50) #t)
                          (else (loop (+ x 1) y)))))))
 
-(test-group "inter"
-  (test-equal 2048 (font-units-per-em inter-regular))
-  ;; tabular figures: every digit as wide as every other
-  (test-approximate (font-text-width inter-regular 12 "8888")
-                    (font-text-width inter-regular 12 "1111")
-                    1e-9)
-  (test-assert (< (font-kerning inter-regular #\T #\o) 0))
-  (test-assert (> (font-text-width inter-black 12 "Intern")
-                  (font-text-width inter-regular 12 "Intern"))))
-
-(test-group "roboto slab"
-  (test-equal 2048 (font-units-per-em roboto-slab-regular))
-  (test-equal 2146 (font-ascent roboto-slab-bold))
-  (test-equal -555 (font-descent roboto-slab-bold))
-  (test-assert (< (font-kerning roboto-slab-regular #\T #\o) 0))
-  (test-assert (pair? (cdr (font-glyph roboto-slab-bold #\xFC))))
-  (test-assert (> (font-text-width roboto-slab-bold 12 "Intern")
-                  (font-text-width roboto-slab-regular 12 "Intern")))
-  ;; embeddable, as the PDF writer needs it
-  (let
-      ((back (read-truetype (font->truetype roboto-slab-bold "Roboto Slab"
-                                            "Bold"))))
-    (test-equal (font-glyph roboto-slab-bold #\g) (font-glyph back #\g))))
-
 (test-group "font->truetype"
-  (test-equal 427 (length (font-chars inter-regular)))
-  (test-assert (char<? (car (font-chars inter-regular))
-                       (cadr (font-chars inter-regular))))
+  (test-equal 428 (length (font-chars dejavu-sans)))
+  (test-assert (char<? (car (font-chars dejavu-sans))
+                       (cadr (font-chars dejavu-sans))))
   ;; a font read from a file lists the characters of its cmap
   (test-equal (font-chars dejavu-sans)
               (font-chars (read-truetype
                            (font->truetype dejavu-sans "DejaVu Sans"))))
   (test-equal '(#\A #\B) (font-chars font))
   ;; A file with the same glyphs: read back, every glyph is the same.
-  (let* ((ttf (font->truetype inter-black "Inter" "Black"))
+  (let* ((ttf (font->truetype dejavu-sans-bold "Inter" "Black"))
          (back (read-truetype ttf)))
     (test-equal (bytevector #x00 #x01 #x00 #x00) (bytevector-copy ttf 0 4))
     (test-assert "all glyphs survive"
                  (every (lambda (c)
                           (equal? (font-glyph back c)
-                                  (font-glyph inter-black c)))
-                        (font-chars inter-black)))
-    (test-equal (font-units-per-em inter-black) (font-units-per-em back))
-    (test-equal (font-ascent inter-black) (font-ascent back))
+                                  (font-glyph dejavu-sans-bold c)))
+                        (font-chars dejavu-sans-bold)))
+    (test-equal (font-units-per-em dejavu-sans-bold) (font-units-per-em back))
+    (test-equal (font-ascent dejavu-sans-bold) (font-ascent back))
     (test-equal #f (font-glyph back #\x4E00)))
   ;; a font read from a file, again: all its glyphs, or those asked for
-  (let* ((read (read-truetype (font->truetype inter-black "Inter" "Black")))
+  (let* ((read (read-truetype (font->truetype dejavu-sans-bold "Inter"
+                                              "Black")))
          (again (read-truetype (font->truetype read "Inter" "Black"))))
-    (test-equal (font-chars inter-black) (font-chars again))
-    (test-equal (font-glyph inter-black #\g) (font-glyph again #\g)))
+    (test-equal (font-chars dejavu-sans-bold) (font-chars again))
+    (test-equal (font-glyph dejavu-sans-bold #\g) (font-glyph again #\g)))
   (let
-      ((sub (read-truetype (font->truetype inter-regular "Inter" "Regular"
+      ((sub (read-truetype (font->truetype dejavu-sans "Inter" "Regular"
                                            "Zürich, Zürich!\x4E00;"))))
     (test-equal (string->list " !,Zchirü") (font-chars sub))
-    (test-equal (font-glyph inter-regular #\ü) (font-glyph sub #\ü))))
+    (test-equal (font-glyph dejavu-sans #\ü) (font-glyph sub #\ü))))
 
 (test-group "truetype-info"
   (test-equal '((family . "Inter")
                 (style . "Black")
                 (weight . 900)
                 (italic . #f))
-              (truetype-info (font->truetype inter-black "Inter" "Black")))
+              (truetype-info (font->truetype dejavu-sans-bold "Inter"
+                                             "Black")))
   (test-equal '((family . "DejaVu Sans")
                 (style . "Bold")
                 (weight . 700)

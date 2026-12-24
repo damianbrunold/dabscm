@@ -252,6 +252,6 @@ applied                                     ;; => ("0001_teas.sql" "0002_origin.
 - [Web applications](scm-web-app.md) and the `starter-admin` and
   `starter-api` starters of [scaffold](scm-scaffold.md), which come with a
   database, a pool and migrations.
-- `(scm data)` data frames for analysing query results.
+- The [package](scm-packages.md) `data`: data frames for analysing query results.
 - Reference: `(scm database postgres)`, `(scm database sqlserver)`,
   `(scm database migrations)`.

@@ -106,16 +106,6 @@
   <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
   <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
   <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
-  <a href="tutorial-scm-data.html">"(scm data): data frames and verbs"</a>
-  <a href="tutorial-scm-data-reshape.html">"(scm data): joining and reshaping"</a>
-  <a href="tutorial-scm-data-stats.html">"(scm data stats) and (scm data format): describing data"</a>
-  <a href="tutorial-scm-data-tests.html">"(scm data tests): hypothesis tests and linear models"</a>
-  <a href="tutorial-scm-data-io.html">"(scm data io): reading and writing data"</a>
-  <a href="tutorial-scm-data-plot.html">"(scm data plot): charts and maps"</a>
-  <a href="tutorial-scm-data-report.html">"(scm data report): reports in HTML, Markdown and PDF"</a>
-  <a href="tutorial-scm-data-cluster.html">"(scm data cluster): similarity and clustering"</a>
-  <a href="tutorial-scm-data-r.html">"(scm data r): translating between R and (scm data)"</a>
-  <a href="tutorial-scm-geo.html">"(scm geo): features, polygons, shapefiles and TopoJSON"</a>
   <a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a>
   <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
   <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
@@ -142,7 +132,7 @@
 <pre><code class="language-scheme">(import (scheme base) (scheme file) (scheme write) (srfi 1)
         (scm json simple) (scm xml) (scm sxml) (scm toml) (scm yaml) (scm ini)
         (scm csv)
-        (scm fs) (scm data io) (scm data frame))</code></pre>
+        (scm fs))</code></pre>
 <h2 id="json">JSON</h2>
 <p><a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a> maps JSON objects to alists with string keys, arrays to vectors, <code>null</code> to the symbol <code>null</code>:</p>
 <pre><code class="language-scheme">(define doc
@@ -280,33 +270,37 @@ services:
 <p>For one line, <code>csv-line-&gt;fields</code> splits at a separator and removes quotes:</p>
 <pre><code class="language-scheme">(csv-line-&gt;fields "ada,\"Lovelace\",1815" ",") ;; =&gt; #("ada" "Lovelace" "1815")
 (csv-line-&gt;fields "a; b ;c" ";" 'trim)      ;; =&gt; #("a" "b" "c")</code></pre>
-<p>For whole files, <code>read-csv</code> from <a class="xref" href="scm-data-io.html"><code>(scm data io)</code></a> handles everything RFC 4180 allows (quoted separators, doubled quotes, line breaks in fields), detects the separator, and infers column types. The result is a <em>data frame</em>:</p>
+<p>A file is read line by line:</p>
 <pre><code class="language-scheme">(define dir (mktempdir '(prefix . "csv")))
 (define path (join-path dir "people.csv"))
 
 (call-with-output-file path
   (lambda (out)
     (display "name;born;city\n" out)
-    (display "\"Lovelace, Ada\";1815;London\n" out)
-    (display "Turing;1912;London\n" out)
+    (display "\"Ada Lovelace\";1815;London\n" out)
     (display "Hopper;1906;\"New York\"\n" out)))
 
-(define people (read-csv path))
-(df-nrow people)                            ;; =&gt; 3
-(df-names people)                           ;; =&gt; (name born city)
-(vector-ref (df-column people 'name) 0)     ;; =&gt; "Lovelace, Ada"
-(df-column people 'born)                    ;; =&gt; #(1815 1912 1906)
-(df-row people 2)                           ;; =&gt; ((name . "Hopper") (born . 1906) (city . "New York"))
+(define rows
+  (call-with-input-file path
+    (lambda (in)
+      (let loop ((rows '()))
+        (let ((line (read-line in)))
+          (if (eof-object? line)
+              (reverse rows)
+              (loop (cons (csv-line-&gt;fields line ";") rows))))))))
+
+(car rows)                                  ;; =&gt; #("name" "born" "city")
+(cadr rows)                                 ;; =&gt; #("Ada Lovelace" "1815" "London")
 
 (rm dir 'recursive)</code></pre>
-<p>The semicolon was detected, the quoted comma stayed inside its field, and the <code>born</code> column became numbers. The <a href="tutorial-scm-data.html">data tutorial</a> shows what to do with frames: filtering, grouping, summarising, plotting and writing to Excel.</p>
+<p>The fields are strings. This is for simple files: a separator or a line break within quotes would still split the field. For all others, the package <code>data</code> (<a href="tutorial-scm-packages.html">how to install packages</a>) has <code>read-csv</code>, which reads everything RFC 4180 allows, detects the separator and infers column types. Its data frames can be filtered, grouped, summarised, plotted and written to Excel.</p>
 <h2 id="where-next">Where next</h2>
 <ul>
 <li><a href="tutorial-techniques-09-command-line.html">Command-line programs</a>.</li>
-<li><a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a>, <a class="xref" href="scm-json.html"><code>(scm json)</code></a> for streaming, <a class="xref" href="scm-xml.html"><code>(scm xml)</code></a>, <a class="xref" href="scm-toml.html"><code>(scm toml)</code></a>, <a class="xref" href="scm-yaml.html"><code>(scm yaml)</code></a>, <a class="xref" href="scm-ini.html"><code>(scm ini)</code></a>, <a class="xref" href="scm-sxml.html"><code>(scm sxml)</code></a>, <a class="xref" href="scm-data-io.html"><code>(scm data io)</code></a>.</li>
+<li><a class="xref" href="scm-json-simple.html"><code>(scm json simple)</code></a>, <a class="xref" href="scm-json.html"><code>(scm json)</code></a> for streaming, <a class="xref" href="scm-xml.html"><code>(scm xml)</code></a>, <a class="xref" href="scm-toml.html"><code>(scm toml)</code></a>, <a class="xref" href="scm-yaml.html"><code>(scm yaml)</code></a>, <a class="xref" href="scm-ini.html"><code>(scm ini)</code></a>, <a class="xref" href="scm-sxml.html"><code>(scm sxml)</code></a>, <a class="xref" href="scm-csv.html"><code>(scm csv)</code></a>.</li>
 </ul>
 </div>
-<p class="tutorial-libs">Reference: <a href="scm-json-simple.html"><code>(scm json simple)</code></a>, <a href="scm-xml.html"><code>(scm xml)</code></a>, <a href="scm-sxml.html"><code>(scm sxml)</code></a>, <a href="scm-toml.html"><code>(scm toml)</code></a>, <a href="scm-yaml.html"><code>(scm yaml)</code></a>, <a href="scm-ini.html"><code>(scm ini)</code></a>, <a href="scm-csv.html"><code>(scm csv)</code></a>, <a href="scm-data-io.html"><code>(scm data io)</code></a>, <a href="scm-data-frame.html"><code>(scm data frame)</code></a></p>
+<p class="tutorial-libs">Reference: <a href="scm-json-simple.html"><code>(scm json simple)</code></a>, <a href="scm-xml.html"><code>(scm xml)</code></a>, <a href="scm-sxml.html"><code>(scm sxml)</code></a>, <a href="scm-toml.html"><code>(scm toml)</code></a>, <a href="scm-yaml.html"><code>(scm yaml)</code></a>, <a href="scm-ini.html"><code>(scm ini)</code></a>, <a href="scm-csv.html"><code>(scm csv)</code></a></p>
 <nav class="prev-next">
   <a class="prev" href="tutorial-techniques-07-dates.html">&larr; Dates and times</a>
   <a class="next" href="tutorial-techniques-09-command-line.html">Command-line programs &rarr;</a>

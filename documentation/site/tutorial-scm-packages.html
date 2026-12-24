@@ -99,22 +99,13 @@
   <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
   <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
   <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
-  <a href="tutorial-scm-data.html">"(scm data): data frames and verbs"</a>
-  <a href="tutorial-scm-data-reshape.html">"(scm data): joining and reshaping"</a>
-  <a href="tutorial-scm-data-stats.html">"(scm data stats) and (scm data format): describing data"</a>
-  <a href="tutorial-scm-data-tests.html">"(scm data tests): hypothesis tests and linear models"</a>
-  <a href="tutorial-scm-data-io.html">"(scm data io): reading and writing data"</a>
-  <a href="tutorial-scm-data-plot.html">"(scm data plot): charts and maps"</a>
-  <a href="tutorial-scm-data-report.html">"(scm data report): reports in HTML, Markdown and PDF"</a>
-  <a href="tutorial-scm-data-cluster.html">"(scm data cluster): similarity and clustering"</a>
-  <a href="tutorial-scm-data-r.html">"(scm data r): translating between R and (scm data)"</a>
-  <a href="tutorial-scm-geo.html">"(scm geo): features, polygons, shapefiles and TopoJSON"</a>
   <a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a>
   <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
   <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
   <a href="tutorial-scm-binary.html">"(scm bytevector) and (scm random access): binary data"</a>
   <a href="tutorial-scm-packages.html" class="active">"Packages: scm install, and making your own"</a>
     <a class="sub" href="#installing">Installing</a>
+    <a class="sub" href="#packages-to-install">Packages to install</a>
     <a class="sub" href="#the-packages-of-a-project">The packages of a project</a>
     <a class="sub" href="#making-a-package">Making a package</a>
     <a class="sub" href="#publishing-it">Publishing it</a>
@@ -139,21 +130,35 @@
 <h1 id="packages">Packages</h1>
 <p>Libraries that are not part of dabscm come in packages. A package has pure Scheme libraries only, so it works with every dabscm: Java, C# and native.</p>
 <h2 id="installing">Installing</h2>
-<pre><code class="language-sh">scm pkg search shapes           # what is there
+<pre><code class="language-sh">scm pkg search shapefile        # what is there
 scm install geo                 # install it, with the packages it needs
-scm install "(geo shapes)"      # or by the library a program wants to import
+scm install "(scm geo)"         # or by the library a program wants to import
 scm pkg list
 scm update                      # newer versions of everything installed
 scm remove geo</code></pre>
-<p>After that, <code>(import (geo shapes))</code> works in every program. <code>scm update</code> stays within the major version (1.4.0 to 1.9.2, not to 2.0.0), since a new major version may break programs; <code>scm pkg outdated</code> shows both, and <code>scm install geo@2.0.0</code> takes the step.</p>
+<p>After that, <code>(import (scm geo))</code> works in every program. <code>scm update</code> stays within the major version (1.4.0 to 1.9.2, not to 2.0.0), since a new major version may break programs; <code>scm pkg outdated</code> shows both, and <code>scm install geo@2.0.0</code> takes the step.</p>
 <p><strong>Install only packages you trust.</strong> A program that imports a package runs it with all your rights. Signatures make sure you get what the repository's owner published; they say nothing about whether it is harmless.</p>
+<h2 id="packages-to-install">Packages to install</h2>
+<p>These were part of dabscm before 3.0.0:</p>
+<table>
+<thead>
+<tr><th>package</th><th>libraries</th></tr>
+</thead>
+<tbody>
+<tr><td><code>data</code></td><td><code>(scm data)</code> and 12 more: data frames, statistics, tests, clustering, charts, reports, R translation</td></tr>
+<tr><td><code>geo</code></td><td><code>(scm geo)</code>, <code>(scm geo shapefile)</code>, <code>(scm geo topology)</code>, <code>(scm geo topojson)</code></td></tr>
+<tr><td><code>font-inter</code></td><td><code>(scm fonts inter)</code></td></tr>
+<tr><td><code>font-roboto-slab</code></td><td><code>(scm fonts roboto-slab)</code></td></tr>
+</tbody>
+</table>
+<p><code>scm pkg search ""</code> lists all packages, <code>scm pkg info data</code> shows one. Procedures of installed packages have the same docstrings as dabscm's own, and a package's README.md is installed next to its libraries, in the folder <code>lib/&lt;package&gt;</code> of <code>(package-root)</code>.</p>
 <h2 id="the-packages-of-a-project">The packages of a project</h2>
 <p>A project that others build, or that runs on a server, should not depend on what a user has installed. <code>--dir</code> installs into the project:</p>
 <pre><code class="language-sh">scm install --dir vendor geo</code></pre>
 <p><code>vendor/packages.lock</code> has the exact versions and SHA-256 sums. Put it under version control and leave <code>vendor/lib</code> and <code>vendor/archives</code> out; <code>scm install --dir vendor</code> then restores the same files everywhere. The program adds the directory to its search path, before it imports from it:</p>
 <pre><code class="language-scheme no-test">(import (scheme base) (scm module))
 (module-search-path! (cons "vendor/lib" (module-search-path)))
-(import (geo shapes))</code></pre>
+(import (scm geo))</code></pre>
 <h2 id="making-a-package">Making a package</h2>
 <p>The rest of this tutorial makes a package and a repository in a temporary directory, with the procedures behind the commands.</p>
 <pre><code class="language-scheme">(import (scheme base) (scheme file) (scheme write)

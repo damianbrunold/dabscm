@@ -99,16 +99,6 @@
   <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
   <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
   <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
-  <a href="tutorial-scm-data.html">"(scm data): data frames and verbs"</a>
-  <a href="tutorial-scm-data-reshape.html">"(scm data): joining and reshaping"</a>
-  <a href="tutorial-scm-data-stats.html">"(scm data stats) and (scm data format): describing data"</a>
-  <a href="tutorial-scm-data-tests.html">"(scm data tests): hypothesis tests and linear models"</a>
-  <a href="tutorial-scm-data-io.html">"(scm data io): reading and writing data"</a>
-  <a href="tutorial-scm-data-plot.html">"(scm data plot): charts and maps"</a>
-  <a href="tutorial-scm-data-report.html">"(scm data report): reports in HTML, Markdown and PDF"</a>
-  <a href="tutorial-scm-data-cluster.html">"(scm data cluster): similarity and clustering"</a>
-  <a href="tutorial-scm-data-r.html">"(scm data r): translating between R and (scm data)"</a>
-  <a href="tutorial-scm-geo.html">"(scm geo): features, polygons, shapefiles and TopoJSON"</a>
   <a href="tutorial-scm-fonts.html" class="active">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a>
     <a class="sub" href="#measuring-text">Measuring text</a>
     <a class="sub" href="#installed-fonts">Installed fonts</a>
@@ -149,21 +139,21 @@
 <tr><td><a class="xref" href="scm-text-layout.html"><code>(scm text layout)</code></a></td><td>breaks paragraphs of styled text into lines</td></tr>
 </tbody>
 </table>
-<p>Three families are compiled into dabscm, so there is always a font without any files: <a class="xref" href="scm-fonts-dejavu.html"><code>(scm fonts dejavu)</code></a> (<a class="xref" href="scm-fonts-dejavu.html#e0"><code>dejavu-sans</code></a>, <a class="xref" href="scm-fonts-dejavu.html#e1"><code>dejavu-sans-bold</code></a>), <a class="xref" href="scm-fonts-inter.html"><code>(scm fonts inter)</code></a> (<a class="xref" href="scm-fonts-inter.html#e1"><code>inter-regular</code></a>, <a class="xref" href="scm-fonts-inter.html#e0"><code>inter-black</code></a>) and <a class="xref" href="scm-fonts-roboto-slab.html"><code>(scm fonts roboto-slab)</code></a> (<a class="xref" href="scm-fonts-roboto-slab.html#e1"><code>roboto-slab-regular</code></a>, <a class="xref" href="scm-fonts-roboto-slab.html#e0"><code>roboto-slab-bold</code></a>). They cover Latin, Greek and Cyrillic.</p>
-<pre><code class="language-scheme">(import (scheme base) (scheme write) (scm truetype) (scm fonts) (scm fonts inter)
+<p>One family is compiled into dabscm, so there is always a font without any files: <a class="xref" href="scm-fonts-dejavu.html"><code>(scm fonts dejavu)</code></a> has <a class="xref" href="scm-fonts-dejavu.html#e0"><code>dejavu-sans</code></a> and <a class="xref" href="scm-fonts-dejavu.html#e1"><code>dejavu-sans-bold</code></a>, which cover Latin, Greek and Cyrillic. Two more are <a href="tutorial-scm-packages.html">packages</a>: <code>scm install font-inter</code> adds <code>(scm fonts inter)</code> and <code>scm install font-roboto-slab</code> adds <code>(scm fonts roboto-slab)</code>.</p>
+<pre><code class="language-scheme">(import (scheme base) (scheme write) (scm truetype) (scm fonts) (scm fonts dejavu)
         (scm text layout) (scm raster) (scm image))
 
 (define (round2 x) (/ (round (* 100 x)) 100))</code></pre>
 <h2 id="measuring-text">Measuring text</h2>
-<pre><code class="language-scheme">(font? inter-regular)                       ;; =&gt; #t
-(round2 (font-text-width inter-regular 16 "Teashop")) ;; =&gt; 64.84
-(round2 (font-text-width inter-black 16 "Teashop"))   ;; =&gt; 69.27</code></pre>
+<pre><code class="language-scheme">(font? dejavu-sans)                       ;; =&gt; #t
+(round2 (font-text-width dejavu-sans 16 "Teashop")) ;; =&gt; 65.12
+(round2 (font-text-width dejavu-sans-bold 16 "Teashop"))   ;; =&gt; 73.8</code></pre>
 <p>The width is for a size in pixels (or points, or any unit) per em, the font's design square. Kerning is included: pairs like "AV" are moved closer than their glyphs' widths say:</p>
-<pre><code class="language-scheme">(font-units-per-em inter-regular)           ;; =&gt; 2048
-(font-kerning inter-regular #\A #\V)        ;; =&gt; -140
-(car (font-glyph inter-regular #\A))        ;; =&gt; 1413</code></pre>
-<p>A glyph is its advance width and its contours, in font units: at 16 pixels per em, Inter's "A" advances 1413 / 2048 × 16 ≈ 11 pixels. The ascent and descent tell how far the font reaches above and below the baseline:</p>
-<pre><code class="language-scheme">(list (font-ascent inter-regular) (font-descent inter-regular)) ;; =&gt; (1984 -494)</code></pre>
+<pre><code class="language-scheme">(font-units-per-em dejavu-sans)           ;; =&gt; 2048
+(font-kerning dejavu-sans #\A #\V)        ;; =&gt; -131
+(car (font-glyph dejavu-sans #\A))        ;; =&gt; 1401</code></pre>
+<p>A glyph is its advance width and its contours, in font units: at 16 pixels per em, the "A" of DejaVu Sans advances 1401 / 2048 × 16 ≈ 11 pixels. The ascent and descent tell how far the font reaches above and below the baseline:</p>
+<pre><code class="language-scheme">(list (font-ascent dejavu-sans) (font-descent dejavu-sans)) ;; =&gt; (1901 -483)</code></pre>
 <p>Measuring is what right-aligned table columns, centred titles and "does this label fit in the bar?" need.</p>
 <h2 id="installed-fonts">Installed fonts</h2>
 <p><a class="xref" href="scm-fonts.html"><code>(scm fonts)</code></a> looks for TrueType files along a search path (the user's <code>~/.local/share/dabscm/fonts</code>, then system directories) and picks a face by family, weight and style:</p>
@@ -172,26 +162,26 @@
 (define code-font (find-font "JetBrains Mono" 'bold 'italic))
 (font-license "JetBrains Mono")</code></pre>
 <p><a class="xref" href="scm-fonts.html#e0"><code>find-font</code></a> returns the nearest face, or <code>#f</code> when the family is missing, so a program can fall back to a built-in font:</p>
-<pre><code class="language-scheme">(define body-font (or (find-font "No Such Family") inter-regular))
-(eq? body-font inter-regular)               ;; =&gt; #t</code></pre>
+<pre><code class="language-scheme">(define body-font (or (find-font "No Such Family") dejavu-sans))
+(eq? body-font dejavu-sans)               ;; =&gt; #t</code></pre>
 <p><a class="xref" href="scm-truetype.html#e11"><code>read-truetype</code></a> reads any <code>.ttf</code> file given as a bytevector, with OpenType features such as tabular figures (<code>'((features "tnum"))</code>); <a class="xref" href="scm-truetype.html#e12"><code>truetype-info</code></a> reads only its names.</p>
 <h2 id="subsetting-for-embedding">Subsetting for embedding</h2>
 <p><a class="xref" href="scm-truetype.html#e0"><code>font-&gt;truetype</code></a> writes a font as a TrueType file, optionally with only the characters needed. That is how a PDF embeds a few kilobytes instead of a whole font:</p>
-<pre><code class="language-scheme">(define subset (font-&gt;truetype inter-regular "Inter" "Regular" "Teashop"))
-(truetype-info subset)                      ;; =&gt; ((family . "Inter") (style . "Regular") (weight . 400) (italic . #f))
+<pre><code class="language-scheme">(define subset (font-&gt;truetype dejavu-sans "DejaVu Sans" "Regular" "Teashop"))
+(truetype-info subset)                      ;; =&gt; ((family . "DejaVu Sans") (style . "Regular") (weight . 400) (italic . #f))
 (define back (read-truetype subset))
-(round2 (font-text-width back 16 "Teashop")) ;; =&gt; 65.94</code></pre>
+(round2 (font-text-width back 16 "Teashop")) ;; =&gt; 67.84</code></pre>
 <p>The subset measures a little wider: it has no kerning table, because a PDF positions the glyphs itself with the kerning of the original font. <a class="xref" href="scm-pdf.html#e16"><code>pdf-embed-truetype-font</code></a> in <a class="xref" href="scm-pdf.html"><code>(scm pdf)</code></a> takes such a file.</p>
 <h2 id="drawing-text-into-pixels">Drawing text into pixels</h2>
 <p><a class="xref" href="scm-truetype.html#e6"><code>font-text-path</code></a> turns text into a path for <a class="xref" href="scm-raster.html"><code>(scm raster)</code></a>; filled, it gives anti-aliased text in an image:</p>
 <pre><code class="language-scheme">(define c (make-canvas 200 40 (rgba 255 255 255)))
-(canvas-fill-path! c (font-text-path inter-regular 24 10 30 "Teashop") (rgba 30 60 40))
+(canvas-fill-path! c (font-text-path dejavu-sans 24 10 30 "Teashop") (rgba 30 60 40))
 (image-info (canvas-&gt;png c))                ;; =&gt; ((format . png) (width . 200) (height . 40) (orientation . 1))</code></pre>
 <p>The text starts at x = 10 on the baseline y = 30; canvas y points down. This is how <a class="xref" href="scm-svg-raster.html"><code>(scm svg raster)</code></a> renders the text of SVG charts.</p>
 <h2 id="breaking-paragraphs-into-lines">Breaking paragraphs into lines</h2>
 <p><a class="xref" href="scm-text-layout.html"><code>(scm text layout)</code></a> does the step between measuring and drawing: it breaks a paragraph into lines that fit a width. A paragraph is a list of <em>runs</em>, pieces of text in one style, each with a procedure that measures it:</p>
 <pre><code class="language-scheme">(define (run text size . data)
-  (make-text-run text (lambda (s) (font-text-width inter-regular size s))
+  (make-text-run text (lambda (s) (font-text-width dejavu-sans size s))
                  size (* size 0.97) (* size 0.24) (if (pair? data) (car data) #f)))
 
 (define lines
@@ -200,23 +190,23 @@
    200))
 
 (map (lambda (l) (apply string-append (map item-text (line-items l)))) lines)
-;; =&gt; ("Tea is the most consumed drink in" "the world after water, and it comes" "in many kinds.")
-(map (lambda (l) (round2 (line-width l))) lines) ;; =&gt; (193.21 196.21 80.84)
+;; =&gt; ("Tea is the most consumed drink" "in the world after water, and it" "comes in many kinds.")
+(map (lambda (l) (round2 (line-width l))) lines) ;; =&gt; (190.9 183.57 130.97)
 (round2 (layout-height lines))              ;; =&gt; 43.2</code></pre>
 <p>Each line holds <em>items</em>, pieces of text with their position from the start of the line, and has a height and a baseline. The line height is 1.2 times the font size by default, as in CSS (<code>(line-height . 1.5)</code> changes it). <code>(align . justify)</code> stretches the spaces, so every line but the last fills the width; its items are then single words, placed apart:</p>
 <pre><code class="language-scheme">(map (lambda (l) (map item-text (line-items l)))
      (layout-paragraph (list (run "Tea is the most consumed drink in the world after water." 12)) 200
                        '((align . justify))))
-;; =&gt; (("Tea" "is" "the" "most" "consumed" "drink" "in") ("the world after water."))</code></pre>
+;; =&gt; (("Tea" "is" "the" "most" "consumed" "drink") ("in the world after water."))</code></pre>
 <p>Runs of different styles share lines. The data given to a run (here the symbol <code>bold</code>) comes back with its items, to choose the font or colour when drawing; <code>"\n"</code> breaks a line:</p>
 <pre><code class="language-scheme">(define (bold text size)
-  (make-text-run text (lambda (s) (font-text-width inter-black size s)) size (* size 0.97) (* size 0.24) 'bold))
+  (make-text-run text (lambda (s) (font-text-width dejavu-sans-bold size s)) size (* size 0.97) (* size 0.24) 'bold))
 
 (define mixed (layout-paragraph (list (run "Order " 12) (bold "now" 12) (run " and save.\nThanks!" 12)) 300))
 (map (lambda (l) (map (lambda (i) (list (item-text i) (text-run-data (item-run i)) (round2 (item-x i))))
                       (line-items l)))
      mixed)
-;; =&gt; ((("Order " #f 0) ("now" bold 35.58) ("and save." #f 64.5)) (("Thanks!" #f 0)))
+;; =&gt; ((("Order " #f 0) ("now" bold 37.92) ("and save." #f 69.6)) (("Thanks!" #f 0)))
 (map line-hard-break? mixed)                ;; =&gt; (#t #f)</code></pre>
 <h2 id="drawing-a-laid-out-paragraph">Drawing a laid-out paragraph</h2>
 <p>Drawing is a loop over the lines and their items, here into a canvas (the same loop with <a class="xref" href="scm-pdf.html#e13"><code>pdf-draw-text</code></a> fills a PDF page):</p>
@@ -225,7 +215,7 @@
     (unless (null? lines)
       (let ((l (car lines)))
         (for-each (lambda (item)
-                    (let ((font (if (eq? (text-run-data (item-run item)) 'bold) inter-black inter-regular)))
+                    (let ((font (if (eq? (text-run-data (item-run item)) 'bold) dejavu-sans-bold dejavu-sans)))
                       (canvas-fill-path! canvas
                                          (font-text-path font (text-run-size (item-run item))
                                                          (+ left (item-x item)) (+ y (line-baseline l))
@@ -240,13 +230,13 @@
 <p>The layout follows the rules of a browser showing <code>white-space: pre-wrap</code> text, including CSS line heights, so a PDF can reproduce what a web page shows.</p>
 <h2 id="where-next">Where next</h2>
 <ul>
-<li><a href="tutorial-scm-pdf.html">PDF</a> for embedding fonts in documents, <a href="tutorial-scm-images.html">images</a> for <a class="xref" href="scm-raster.html"><code>(scm raster)</code></a> and SVG rendering, <a href="tutorial-scm-data-plot.html">charts</a> and <a href="tutorial-scm-data-report.html">reports</a>, which use all of this.</li>
+<li><a href="tutorial-scm-pdf.html">PDF</a> for embedding fonts in documents, <a href="tutorial-scm-images.html">images</a> for <a class="xref" href="scm-raster.html"><code>(scm raster)</code></a> and SVG rendering, the charts and reports of the <a href="tutorial-scm-packages.html">package</a> <code>data</code>, which use all of this.</li>
 <li>Reference: <a class="xref" href="scm-truetype.html"><code>(scm truetype)</code></a>, <a class="xref" href="scm-fonts.html"><code>(scm fonts)</code></a>, <a class="xref" href="scm-text-layout.html"><code>(scm text layout)</code></a>, <a class="xref" href="scm-raster.html"><code>(scm raster)</code></a>.</li>
 </ul>
 </div>
-<p class="tutorial-libs">Reference: <a href="scm-truetype.html"><code>(scm truetype)</code></a>, <a href="scm-fonts.html"><code>(scm fonts)</code></a>, <a href="scm-fonts-dejavu.html"><code>(scm fonts dejavu)</code></a>, <a href="scm-fonts-inter.html"><code>(scm fonts inter)</code></a>, <a href="scm-fonts-roboto-slab.html"><code>(scm fonts roboto-slab)</code></a>, <a href="scm-text-layout.html"><code>(scm text layout)</code></a>, <a href="scm-raster.html"><code>(scm raster)</code></a></p>
+<p class="tutorial-libs">Reference: <a href="scm-truetype.html"><code>(scm truetype)</code></a>, <a href="scm-fonts.html"><code>(scm fonts)</code></a>, <a href="scm-fonts-dejavu.html"><code>(scm fonts dejavu)</code></a>, <a href="scm-text-layout.html"><code>(scm text layout)</code></a>, <a href="scm-raster.html"><code>(scm raster)</code></a></p>
 <nav class="prev-next">
-  <a class="prev" href="tutorial-scm-geo.html">&larr; "(scm geo): features, polygons, shapefiles and TopoJSON"</a>
+  <a class="prev" href="tutorial-scm-net-remote.html">&larr; "(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
   <a class="next" href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages" &rarr;</a>
 </nav>
 

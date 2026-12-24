@@ -2,7 +2,7 @@
 title: Structured data: JSON, XML, TOML, YAML, INI, CSV
 part: techniques
 order: 8
-libraries: (scm json simple) (scm xml) (scm sxml) (scm toml) (scm yaml) (scm ini) (scm csv) (scm data io) (scm data frame)
+libraries: (scm json simple) (scm xml) (scm sxml) (scm toml) (scm yaml) (scm ini) (scm csv)
 summary: Parsing and writing JSON, walking parsed data, reading XML with a pull parser or as a tree, writing XML, TOML configuration files, YAML files such as Docker Compose or CI configuration, INI, .env and .properties files, CSV lines and CSV files as data frames.
 ---
 # Structured data: JSON, XML, TOML, YAML, INI, CSV
@@ -14,7 +14,7 @@ you work with alists, vectors, strings and numbers.
 (import (scheme base) (scheme file) (scheme write) (srfi 1)
         (scm json simple) (scm xml) (scm sxml) (scm toml) (scm yaml) (scm ini)
         (scm csv)
-        (scm fs) (scm data io) (scm data frame))
+        (scm fs))
 ```
 
 ## JSON
@@ -240,9 +240,7 @@ For one line, `csv-line->fields` splits at a separator and removes quotes:
 (csv-line->fields "a; b ;c" ";" 'trim)      ;; => #("a" "b" "c")
 ```
 
-For whole files, `read-csv` from `(scm data io)` handles everything RFC 4180
-allows (quoted separators, doubled quotes, line breaks in fields), detects
-the separator, and infers column types. The result is a *data frame*:
+A file is read line by line:
 
 ```scheme
 (define dir (mktempdir '(prefix . "csv")))
@@ -251,28 +249,32 @@ the separator, and infers column types. The result is a *data frame*:
 (call-with-output-file path
   (lambda (out)
     (display "name;born;city\n" out)
-    (display "\"Lovelace, Ada\";1815;London\n" out)
-    (display "Turing;1912;London\n" out)
+    (display "\"Ada Lovelace\";1815;London\n" out)
     (display "Hopper;1906;\"New York\"\n" out)))
 
-(define people (read-csv path))
-(df-nrow people)                            ;; => 3
-(df-names people)                           ;; => (name born city)
-(vector-ref (df-column people 'name) 0)     ;; => "Lovelace, Ada"
-(df-column people 'born)                    ;; => #(1815 1912 1906)
-(df-row people 2)                           ;; => ((name . "Hopper") (born . 1906) (city . "New York"))
+(define rows
+  (call-with-input-file path
+    (lambda (in)
+      (let loop ((rows '()))
+        (let ((line (read-line in)))
+          (if (eof-object? line)
+              (reverse rows)
+              (loop (cons (csv-line->fields line ";") rows))))))))
+
+(car rows)                                  ;; => #("name" "born" "city")
+(cadr rows)                                 ;; => #("Ada Lovelace" "1815" "London")
 
 (rm dir 'recursive)
 ```
 
-The semicolon was detected, the quoted comma stayed inside its field, and
-the `born` column became numbers. The [data tutorial](scm-data.md) shows
-what to do with frames: filtering, grouping, summarising, plotting and
-writing to Excel.
+The fields are strings. This is for simple files: a separator or a line break
+within quotes would still split the field. For all others, the package
+`data` ([how to install packages](scm-packages.md)) has `read-csv`, which reads
+everything RFC 4180 allows, detects the separator and infers column types. Its
+data frames can be filtered, grouped, summarised, plotted and written to Excel.
 
 ## Where next
 
 - [Command-line programs](techniques-09-command-line.md).
 - `(scm json simple)`, `(scm json)` for streaming, `(scm xml)`, `(scm toml)`,
-  `(scm yaml)`, `(scm ini)`, `(scm sxml)`,
-  `(scm data io)`.
+  `(scm yaml)`, `(scm ini)`, `(scm sxml)`, `(scm csv)`.

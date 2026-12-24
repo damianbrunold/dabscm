@@ -146,45 +146,6 @@
      .
      "PostgreSQL client — queries, cursors, pools, TLS (sslmode), postgres:// URIs")
     ((scm database sqlserver) . "SQL Server database connectivity")
-    ((scm data)
-     .
-     "Data analysis in one import — frames, verbs, stats, tests, IO, charts, maps, reports")
-    ((scm data core)
-     .
-     "Data-frame base — missing value na, calendar dates, type inference")
-    ((scm data cluster)
-     .
-     "Similarity, graphs and clustering — cosine/Jaccard, k-NN graphs, Louvain, hclust, k-means")
-    ((scm data expr)
-     .
-     "Column expressions for data-frame verbs — vocabulary and compiler")
-    ((scm data format)
-     .
-     "Number, percent and date formatting with thousands separators")
-    ((scm data frame)
-     .
-     "Column-oriented data frames — construction, access, printing")
-    ((scm data io)
-     .
-     "Data frames from and to CSV, XLSX, JSON, s-expression lines, SQL results, shapefiles, GeoJSON")
-    ((scm data plot)
-     .
-     "ggplot-style charts and maps rendered to SVG, PNG and PDF")
-    ((scm data r)
-     .
-     "Translating analysis code between R (tidyverse) and (scm data), both ways")
-    ((scm data report)
-     .
-     "Reports with tables and charts rendered to HTML, Markdown and PDF")
-    ((scm data stats)
-     .
-     "Descriptive statistics — quantiles, correlation, frequency tables, regression")
-    ((scm data tests)
-     .
-     "Distributions and hypothesis tests as in R — t, Wilcoxon, chi-squared, Fisher, lm, …")
-    ((scm data verbs)
-     .
-     "dplyr/tidyr-style data-frame verbs — where, mutate, summarise, joins, pivots")
     ((scm datetime) . "Date and time operations")
     ((scm dict) . "Dictionary / associative map operations")
     ((scm doc) . "Documentation access")
@@ -198,26 +159,10 @@
     ((scm fonts dejavu)
      .
      "DejaVu Sans and Sans Bold glyph outlines (Latin, Greek, Cyrillic), built in for text rendering")
-    ((scm fonts inter)
-     .
-     "Inter Regular and Black glyph outlines (Latin, Greek, Cyrillic) with ZH design features, built in for text rendering")
-    ((scm fonts roboto-slab)
-     .
-     "Roboto Slab Regular and Bold glyph outlines (Latin, Greek, Cyrillic), built in for text rendering")
     ((scm fs) . "Filesystem operations — paths, directories, files")
     ((scm fs-find)
      .
      "Filesystem traversal and reporting — find-file, tree, du, df, xargs")
-    ((scm geo)
-     .
-     "Planar geometry of features — rings, areas, simplification, label points, GeoJSON")
-    ((scm geo shapefile) . "Reading ESRI shapefiles and dBASE tables")
-    ((scm geo topology)
-     .
-     "Planar graphs of polygon layers — overlay, dissolve, gap and sliver cleanup")
-    ((scm geo topojson)
-     .
-     "TopoJSON: writing with shared arcs, simplification and quantization; reading")
     ((scm glob) . "Filename globbing and pattern matching")
     ((scm html) . "HTML escaping, unescaping and tag stripping")
     ((scm html builder) . "SXML-shaped HTML5 builder with automatic escaping")

@@ -122,7 +122,7 @@
                        (cst (source-read-file path)))
                   (test-assert name (string=? s (cst->string cst)))
                   (test-assert name (equal? (read-all s) (cst->datum cst)))))
-              '("scm-source.sld" "scm-toml.sld" "srfi-14.sld" "scm-data-r.sld"
+              '("scm-source.sld" "scm-toml.sld" "srfi-14.sld" "scm-package.sld"
                 "scm-net-http-server.sld" "scheme-base.sld"))))
 
 (test-group "import bindings"

@@ -35,32 +35,6 @@ extracted from the fonts by `notes/gen-font.scm dejavu`, so that
 allows such subsets as long as the fonts are not called "Bitstream" or
 "Vera", is reproduced in full at the top of the file.
 
-### Inter
-
-- **File:** `scm-lib/libraries/scm-fonts-inter.sld`
-- **Source:** Inter 4.1, Regular and Black, <https://github.com/rsms/inter>
-- **Author:** The Inter Project Authors
-- **License:** SIL Open Font License 1.1 (no Reserved Font Name)
-
-The glyph outlines, advances and GPOS kerning of the same characters as
-the DejaVu subset, with the OpenType features `ss07 ss08 cv03 cv04 cv10
-tnum` applied, extracted by `notes/gen-font.scm inter`. These are the
-features the canton of Zurich's web design system prescribes for Inter,
-plus tabular figures. The licence is reproduced in full at the top of the
-file; as Inter declares no Reserved Font Name, the subset keeps the name.
-
-### Roboto Slab
-
-- **File:** `scm-lib/libraries/scm-fonts-roboto-slab.sld`
-- **Source:** Roboto Slab 2.002, Regular and Bold, <https://github.com/googlefonts/robotoslab>
-- **Author:** The Roboto Slab Project Authors (Christian Robertson)
-- **License:** Apache License 2.0; Roboto Slab is a trademark of Google
-
-The glyph outlines, advances and GPOS kerning of those of the DejaVu
-subset's characters the fonts have (Roboto Slab has no arrows and only
-some superscript digits), extracted by `notes/gen-font.scm roboto-slab`.
-The licence is reproduced in full at the top of the file.
-
 ### dabscm-fonts
 
 - **Files:** `fonts/manifest.scm`, built by `package-fonts.scm` into the

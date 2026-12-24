@@ -108,8 +108,8 @@ Speaker notes are shown in the presenter view, not on the slide.
 ```
 
 Pictures are bytevectors or file names (PNG, JPEG or GIF). The
-description is the alternative text for screen readers. A chart from
-`(scm data plot)` or an SVG rendered with `(scm svg raster)` fits here.
+description is the alternative text for screen readers. A chart
+from the [package](scm-packages.md) `data` or an SVG rendered with `(scm svg raster)` fits here.
 
 ## Saving
 
@@ -155,5 +155,5 @@ A `.pptx` file is a ZIP archive with one XML part per slide.
 ## Where next
 
 - [Word documents](scm-word.md), [images](scm-images.md) for pictures,
-  `(scm data plot)` for charts.
+  the package `data` for charts.
 - Reference: `(scm ooxml presentation)`.
