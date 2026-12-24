@@ -53,7 +53,7 @@ libraries (this is also how to deploy it):
 ## Making packages
 
 A package is a directory with a description, `package.scm`, the libraries in
-`lib`, and if wanted `README.md` and `LICENSE`:
+`lib`, and if wanted `README.md`, `LICENSE`, `docs/` and `examples/`:
 
 ```scheme
 (package (name "geo")
@@ -65,7 +65,8 @@ A package is a directory with a description, `package.scm`, the libraries in
          (libraries (geo) (geo shapes)))  ; lib/geo.sld, lib/geo-shapes.sld
 ```
 
-Other files go below `lib/geo/`, for example for `include`. A repository is a
+Other files go below `lib/geo/`, for example for `include`. An installation has
+`README.md`, `LICENSE`, `docs/` and `examples/` there, too. A repository is a
 directory of static files that any web server can serve:
 
 ```sh
@@ -98,7 +99,8 @@ Library: (scm package)
 Description: Makes the archive <name>-<version>.slz in out-dir of the
   package in the directory dir and returns its path. dir has package.scm
   (the description), lib (the .sld files, and a directory with the package's
-  name for other files) and if wanted README.md and LICENSE. Raises an error
+  name for other files) and if wanted README.md, LICENSE, docs and examples;
+  these four are installed in lib/<name> with the other files. Raises an error
   if a library is missing, is built into dabscm, uses %primitive, or imports
   a library that is neither built in nor in the package or its
   dependencies (found in the directories next to dir, or installed).

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>"Packages: scm install, and making your own" — Dabscm Tutorials</title>
+<title>Packages: scm install, and making your own — Dabscm Tutorials</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -93,26 +93,27 @@
   <a href="tutorial-scm-images.html">(scm image), (scm png), (scm qr), (scm svg raster): images</a>
   <a href="tutorial-scm-http-server.html">(scm net http server) and (scm net http route): web servers</a>
   <a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a>
-  <a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a>
+  <a href="tutorial-scm-web-app.html">Web applications: forms, sessions, middleware, static files, uploads</a>
   <a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a>
   <a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a>
-  <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
-  <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
-  <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
-  <a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a>
-  <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
-  <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
-  <a href="tutorial-scm-binary.html">"(scm bytevector) and (scm random access): binary data"</a>
-  <a href="tutorial-scm-packages.html" class="active">"Packages: scm install, and making your own"</a>
+  <a href="tutorial-scm-database.html">(scm database postgres), sqlserver and migrations: SQL databases</a>
+  <a href="tutorial-scm-scaffold.html">(scm scaffold): starting a web application with scm new-app</a>
+  <a href="tutorial-scm-net-remote.html">(scm net-remote): ssh, scp, rsync, curl and wget from Scheme</a>
+  <a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a>
+  <a href="tutorial-scm-deb.html">(scm deb) and (scm deb webapp): Debian packages</a>
+  <a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a>
+  <a href="tutorial-scm-binary.html">(scm bytevector) and (scm random access): binary data</a>
+  <a href="tutorial-scm-packages.html" class="active">Packages: scm install, and making your own</a>
     <a class="sub" href="#installing">Installing</a>
     <a class="sub" href="#packages-to-install">Packages to install</a>
+    <a class="sub" href="#documentation-of-packages">Documentation of packages</a>
     <a class="sub" href="#the-packages-of-a-project">The packages of a project</a>
     <a class="sub" href="#without-internet-access">Without internet access</a>
     <a class="sub" href="#making-a-package">Making a package</a>
     <a class="sub" href="#publishing-it">Publishing it</a>
     <a class="sub" href="#using-the-repository">Using the repository</a>
     <a class="sub" href="#see-also">See also</a>
-  <a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a>
+  <a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a>
   <a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a>
   <h2><a href="index.html">Library reference</a></h2>
 </nav>
@@ -124,7 +125,7 @@
   <span class="sep">&rsaquo;</span>
   <a href="tutorials.html#libraries">Libraries</a>
   <span class="sep">&rsaquo;</span>
-  <span class="current">"Packages: scm install, and making your own"</span>
+  <span class="current">Packages: scm install, and making your own</span>
 </nav>
 
 <div class="lib-preamble tutorial-body">
@@ -146,13 +147,20 @@ scm remove geo</code></pre>
 <tr><th>package</th><th>libraries</th></tr>
 </thead>
 <tbody>
-<tr><td><code>data</code></td><td><code>(scm data)</code> and 12 more: data frames, statistics, tests, clustering, charts, reports, R translation</td></tr>
-<tr><td><code>geo</code></td><td><code>(scm geo)</code>, <code>(scm geo shapefile)</code>, <code>(scm geo topology)</code>, <code>(scm geo topojson)</code></td></tr>
-<tr><td><code>font-inter</code></td><td><code>(scm fonts inter)</code></td></tr>
-<tr><td><code>font-roboto-slab</code></td><td><code>(scm fonts roboto-slab)</code></td></tr>
+<tr><td><a href="https://scm-packages.dabr.ch/docs/package-data.html"><code>data</code></a></td><td><code>(scm data)</code> and 12 more: data frames, statistics, tests, clustering, charts, reports, R translation</td></tr>
+<tr><td><a href="https://scm-packages.dabr.ch/docs/package-geo.html"><code>geo</code></a></td><td><code>(scm geo)</code>, <code>(scm geo shapefile)</code>, <code>(scm geo topology)</code>, <code>(scm geo topojson)</code></td></tr>
+<tr><td><a href="https://scm-packages.dabr.ch/docs/package-font-inter.html"><code>font-inter</code></a></td><td><code>(scm fonts inter)</code></td></tr>
+<tr><td><a href="https://scm-packages.dabr.ch/docs/package-font-roboto-slab.html"><code>font-roboto-slab</code></a></td><td><code>(scm fonts roboto-slab)</code></td></tr>
 </tbody>
 </table>
-<p><code>scm pkg search ""</code> lists all packages, <code>scm pkg info data</code> shows one. Procedures of installed packages have the same docstrings as dabscm's own, and a package's README.md is installed next to its libraries, in the folder <code>lib/&lt;package&gt;</code> of <code>(package-root)</code>.</p>
+<p><code>scm pkg search ""</code> lists all packages, <code>scm pkg info data</code> shows one.</p>
+<h2 id="documentation-of-packages">Documentation of packages</h2>
+<p>The documentation of a package is not part of dabscm's, since it changes with the package. It is in two places:</p>
+<ul>
+<li><strong>On the web</strong>: <a href="https://scm-packages.dabr.ch/">https://scm-packages.dabr.ch/</a> lists the packages, each with a page of its own, its tutorials and the reference of its libraries.</li>
+<li><strong>Installed</strong>: the folder <code>lib/&lt;package&gt;</code> of <code>(package-root)</code>, on Linux <code>~/.local/share/dabscm/packages/lib/&lt;package&gt;</code>, has the <code>README.md</code> and, if the package has them, the tutorials in <code>docs/</code> and programs in <code>examples/</code>.</li>
+</ul>
+<p>Procedures have docstrings as in dabscm: after <code>(import (scm geo))</code>, the REPL shows one with <code>(doc name)</code>.</p>
 <h2 id="the-packages-of-a-project">The packages of a project</h2>
 <p>A project that others build, or that runs on a server, should not depend on what a user has installed. <code>--dir</code> installs into the project:</p>
 <pre><code class="language-sh">scm install --dir vendor geo</code></pre>
@@ -184,7 +192,7 @@ scm install geo</code></pre>
 (define (write-to file datum)
   (make-directory (directory-name file))
   (call-with-output-file file (lambda (port) (write datum port))))</code></pre>
-<p>A package is a directory with a description, <code>package.scm</code>, and its libraries in <code>lib</code>, each in the file the module system expects: <code>(tut greeting)</code> is <code>tut-greeting.sld</code>.</p>
+<p>A package is a directory with a description, <code>package.scm</code>, and its libraries in <code>lib</code>, each in the file the module system expects: <code>(tut greeting)</code> is <code>tut-greeting.sld</code>. If there are a <code>README.md</code>, a <code>LICENSE</code> and the directories <code>docs</code> and <code>examples</code>, they go into the package as well.</p>
 <pre><code class="language-scheme">(write-to (in "greeting" "package.scm")
           '(package (name "greeting")
                     (version "1.0.0")
@@ -239,8 +247,8 @@ scm install geo</code></pre>
 </div>
 <p class="tutorial-libs">Reference: <a href="scm-package.html"><code>(scm package)</code></a>, <a href="scm-module.html"><code>(scm module)</code></a></p>
 <nav class="prev-next">
-  <a class="prev" href="tutorial-scm-binary.html">&larr; "(scm bytevector) and (scm random access): binary data"</a>
-  <a class="next" href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more" &rarr;</a>
+  <a class="prev" href="tutorial-scm-binary.html">&larr; (scm bytevector) and (scm random access): binary data</a>
+  <a class="next" href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more &rarr;</a>
 </nav>
 
 </main>

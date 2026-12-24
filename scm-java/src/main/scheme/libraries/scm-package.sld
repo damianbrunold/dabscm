@@ -1481,7 +1481,8 @@ Library: (scm package)
 Description: Makes the archive <name>-<version>.slz in out-dir of the
   package in the directory dir and returns its path. dir has package.scm
   (the description), lib (the .sld files, and a directory with the package's
-  name for other files) and if wanted README.md and LICENSE. Raises an error
+  name for other files) and if wanted README.md, LICENSE, docs and examples;
+  these four are installed in lib/<name> with the other files. Raises an error
   if a library is missing, is built into dabscm, uses %primitive, or imports
   a library that is neither built in nor in the package or its
   dependencies (found in the directories next to dir, or installed).
@@ -1523,6 +1524,13 @@ Example:
                         (when (file-exists? (path dir f))
                           (add! (path name f) (path dir f))))
                       '("LICENSE" "README.md"))
+            (for-each (lambda (d)
+                        (when (directory-exists? (path dir d))
+                          (for-each (lambda (f)
+                                      (add! (path name d f) (path dir d f)))
+                                    (sort (tree-files (path dir d))
+                                          string<?))))
+                      '("docs" "examples"))
             (for-each (lambda (f) (add! f (path lib-dir f)))
                       (sort files string<?))))
         ;; what an installation will check

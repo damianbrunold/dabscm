@@ -58,7 +58,7 @@
 
 <div class="lib-title scm">(scm package)</div>
 <p class="lib-sub">Installing and publishing packages: scm install, scm pkg</p>
-<p class="lib-tutorials">Tutorials: <a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a></p>
+<p class="lib-tutorials">Tutorials: <a href="tutorial-scm-packages.html">Packages: scm install, and making your own</a></p>
 <div class="lib-preamble">
 <h2>Overview</h2>
 <p><a class="xref" href="scm-package.html"><code>(scm package)</code></a> installs, updates and removes packages: pure Scheme libraries that are not part of dabscm. The command line runs it:</p>
@@ -83,7 +83,7 @@ scm install --dir vendor        # after a checkout: exactly what the lock file s
 <pre><code class="language-scheme">(import (scheme base) (scm module))
 (module-search-path! (cons "vendor/lib" (module-search-path)))</code></pre>
 <h2>Making packages</h2>
-<p>A package is a directory with a description, <code>package.scm</code>, the libraries in <code>lib</code>, and if wanted <code>README.md</code> and <code>LICENSE</code>:</p>
+<p>A package is a directory with a description, <code>package.scm</code>, the libraries in <code>lib</code>, and if wanted <code>README.md</code>, <code>LICENSE</code>, <code>docs/</code> and <code>examples/</code>:</p>
 <pre><code class="language-scheme">(package (name "geo")
          (version "1.0.0")                ; major.minor.patch
          (description "Shapes and distances")
@@ -91,7 +91,7 @@ scm install --dir vendor        # after a checkout: exactly what the lock file s
          (dabscm "2.64.0")                ; the oldest dabscm it works with
          (depends ("vectors" "1.2.0"))    ; at least this, same major version
          (libraries (geo) (geo shapes)))  ; lib/geo.sld, lib/geo-shapes.sld</code></pre>
-<p>Other files go below <code>lib/geo/</code>, for example for <a class="xref" href="scheme-base.html#e94"><code>include</code></a>. A repository is a directory of static files that any web server can serve:</p>
+<p>Other files go below <code>lib/geo/</code>, for example for <a class="xref" href="scheme-base.html#e94"><code>include</code></a>. An installation has <code>README.md</code>, <code>LICENSE</code>, <code>docs/</code> and <code>examples/</code> there, too. A repository is a directory of static files that any web server can serve:</p>
 <pre><code class="language-sh">scm pkg keygen                                       # once
 scm pkg build geo --out dist                         # dist/geo-1.0.0.slz
 scm pkg publish dist/geo-1.0.0.slz --to site         # copies it, signs the index
@@ -115,7 +115,8 @@ Library: (scm package)
 Description: Makes the archive &lt;name&gt;-&lt;version&gt;.slz in out-dir of the
   package in the directory dir and returns its path. dir has package.scm
   (the description), lib (the .sld files, and a directory with the package's
-  name for other files) and if wanted README.md and LICENSE. Raises an error
+  name for other files) and if wanted README.md, LICENSE, docs and examples;
+  these four are installed in lib/&lt;name&gt; with the other files. Raises an error
   if a library is missing, is built into dabscm, uses %primitive, or imports
   a library that is neither built in nor in the package or its
   dependencies (found in the directories next to dir, or installed).

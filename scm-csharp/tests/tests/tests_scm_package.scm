@@ -135,6 +135,33 @@
 
 ;; --- building ----------------------------------------------------------------
 
+;; README.md, docs and examples are installed below lib/<package>
+(let
+    ((dir (source! "documented" "1.0.0"
+                   '()
+                   '(((documented) () documented "yes")))))
+  (write-text (join-path dir "docs" "tutorial.md") "# learn\n")
+  (write-text (join-path dir "docs" "images" "a.txt") "picture\n")
+  (write-text (join-path dir "examples" "show.scm") "(display 1)\n")
+  (write-text (join-path dir "tests" "test.scm") "(display 2)\n")
+  (publish-package (build-package dir (in "dist"))
+                   (in "docsite")
+                   key-file
+                   "secret")
+  (with-repos (list (make-repository "test" (in "docsite") (list public)))
+    (install-packages (in "docroot") '("documented")))
+  (let
+      ((there? (lambda parts
+                 (file-exists? (apply in "docroot" "lib" "documented"
+                                      parts)))))
+    (test-equal '(#t #t #t #t #f)
+                (list (there? "README.md")
+                      (there? "docs" "tutorial.md")
+                      (there? "docs" "images" "a.txt")
+                      (there? "examples" "show.scm")
+                      (there? "tests" "test.scm"))))
+  (test-equal '() (verify-packages (in "docroot"))))
+
 (define geo-libs '(((pkgt geo) () geo "geo 1.0.0")))
 (release! "geo" "1.0.0" '() geo-libs)
 (release! "maps" "1.0.0"

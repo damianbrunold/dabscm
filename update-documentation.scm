@@ -775,6 +775,20 @@
 (define (tutorial-html markdown)
   (linkify-preamble (rewrite-tutorial-links (markdown->html markdown 'heading-ids)) ""))
 
+;;; ── Packages (their documentation is on the package repository's site) ────────
+
+(define packages-url "https://scm-packages.dabr.ch/")
+
+;; (name description): the packages that were part of dabscm once
+(define packages
+  '(("data" "Data frames, statistics, plots and reports, R translation")
+    ("geo" "Features, polygons, shapefiles, topology, TopoJSON")
+    ("font-inter" "The font Inter, Regular and Black, for drawing and embedding text")
+    ("font-roboto-slab" "The font Roboto Slab, Regular and Bold, for drawing and embedding text")))
+
+(define (package-url name)
+  (string-append packages-url "docs/package-" name ".html"))
+
 ;;; ── Markdown and RTF helpers ─────────────────────────────────────────────────
 
 (define (docs-for-lib id)
@@ -905,7 +919,20 @@
                   (display ".md) | " port)
                   (display (md-escape desc) port)
                   (display " |\n" port)))
-              scm-libs)))
+              scm-libs)
+    (newline port)
+
+    (display "## Packages\n\n" port)
+    (display "More libraries, to install with `scm install <package>` (see [Packages](tutorials/scm-packages.md)). [All packages](" port)
+    (display packages-url port)
+    (display ") have their documentation on the site of the package repository.\n\n" port)
+    (display "| Package | Description |\n" port)
+    (display "|---------|-------------|\n" port)
+    (for-each (lambda (p)
+                (for-each (lambda (x) (display x port))
+                          (list "| [`" (car p) "`](" (package-url (car p)) ") | "
+                                (md-escape (cadr p)) " |\n")))
+              packages)))
 
 ;;; ── DOCX reference (reference.docx) ─────────────────────────────────────────
 
@@ -1253,6 +1280,7 @@
   (site-nav-section port "R7RS Standard" r7rs-libs active-id)
   (site-nav-section port "SRFI Libraries" srfi-libs active-id)
   (site-nav-section port "Scm Extensions" scm-libs active-id)
+  (display "  <h2><a href=\"index.html#sec-packages\">Packages</a></h2>\n" port)
   (display "</nav>\n\n" port))
 
 (define (category-crumb class)
@@ -1321,6 +1349,20 @@
             libs)
   (display "</div>\n\n" port))
 
+;; cards that lead to the pages of the packages on the repository's site
+(define (site-index-packages port)
+  (define (card href name desc)
+    (for-each (lambda (x) (display x port))
+              (list "  <a class=\"lib-card package\" href=\"" href "\">\n"
+                    "    <span class=\"name\">" (html-escape name) "</span>\n"
+                    "    <span class=\"desc\">" (html-escape desc) "</span>\n  </a>\n")))
+  (display "<div class=\"section-heading\" id=\"sec-packages\">\n  <h2>Packages</h2>\n  <hr>\n</div>\n\n" port)
+  (display "<p class=\"intro\">More libraries, to install with <code>scm install</code>: see the <a href=\"tutorial-scm-packages.html\">tutorial</a>. Their documentation is on the site of the package repository.</p>\n\n" port)
+  (display "<div class=\"lib-grid\">\n" port)
+  (for-each (lambda (p) (card (package-url (car p)) (car p) (cadr p))) packages)
+  (card packages-url "All packages" "The list of the package repository")
+  (display "</div>\n\n" port))
+
 (define (emit-site-index)
   (call-with-output-file (join-path site-dir "index.html")
     (lambda (port)
@@ -1348,6 +1390,7 @@
                           r7rs-libs)
       (site-index-section port "SRFI Libraries" "srfi" "SRFI" srfi-libs)
       (site-index-section port "Scm Extension Libraries" "scm" "scm" scm-libs)
+      (site-index-packages port)
       (display "</main>\n</div>\n\n" port)
       (site-scripts port))))
 

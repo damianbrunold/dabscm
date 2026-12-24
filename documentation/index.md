@@ -180,3 +180,14 @@ New to dabscm or Scheme? Start with the [tutorials](tutorials/README.md).
 | [`(scm xml)`](libraries/scm-xml.md) | XML file reading and navigation |
 | [`(scm yaml)`](libraries/scm-yaml.md) | YAML 1.2 reading and writing — mappings as alists, anchors, merge keys, documents |
 | [`(scm zip)`](libraries/scm-zip.md) | ZIP archive creation and entry writing |
+
+## Packages
+
+More libraries, to install with `scm install <package>` (see [Packages](tutorials/scm-packages.md)). [All packages](https://scm-packages.dabr.ch/) have their documentation on the site of the package repository.
+
+| Package | Description |
+|---------|-------------|
+| [`data`](https://scm-packages.dabr.ch/docs/package-data.html) | Data frames, statistics, plots and reports, R translation |
+| [`geo`](https://scm-packages.dabr.ch/docs/package-geo.html) | Features, polygons, shapefiles, topology, TopoJSON |
+| [`font-inter`](https://scm-packages.dabr.ch/docs/package-font-inter.html) | The font Inter, Regular and Black, for drawing and embedding text |
+| [`font-roboto-slab`](https://scm-packages.dabr.ch/docs/package-font-roboto-slab.html) | The font Roboto Slab, Regular and Bold, for drawing and embedding text |

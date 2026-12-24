@@ -69,6 +69,13 @@
     (define (tutorial-blocks t) (cadddr t))
     (define (tutorial-body t) (car (cddddr t)))
 
+    ;; a front matter value in quotes (YAML needs them around a colon)
+    (define (unquoted s)
+      (let ((n (string-length s)))
+        (if (and (>= n 2) (char=? (string-ref s 0) #\") (char=? (string-ref s (- n 1)) #\"))
+            (substring s 1 (- n 1))
+            s)))
+
     (define (read-tutorial path)
       (let* ((lines (list->vector (split-lines (read-text path))))
              (n (vector-length lines))
@@ -87,7 +94,7 @@
                                      (loop (+ i 1)
                                            (if c
                                                (cons (cons (string->symbol (string-trim-both (substring l 0 c)))
-                                                           (string-trim-both (substring l (+ c 1) (string-length l))))
+                                                           (unquoted (string-trim-both (substring l (+ c 1) (string-length l)))))
                                                      acc)
                                                acc))))))
                           (values '() 0))))

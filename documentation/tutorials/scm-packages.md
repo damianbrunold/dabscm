@@ -36,15 +36,26 @@ These were part of dabscm before 3.0.0:
 
 | package | libraries |
 |---|---|
-| `data` | `(scm data)` and 12 more: data frames, statistics, tests, clustering, charts, reports, R translation |
-| `geo` | `(scm geo)`, `(scm geo shapefile)`, `(scm geo topology)`, `(scm geo topojson)` |
-| `font-inter` | `(scm fonts inter)` |
-| `font-roboto-slab` | `(scm fonts roboto-slab)` |
+| [`data`](https://scm-packages.dabr.ch/docs/package-data.html) | `(scm data)` and 12 more: data frames, statistics, tests, clustering, charts, reports, R translation |
+| [`geo`](https://scm-packages.dabr.ch/docs/package-geo.html) | `(scm geo)`, `(scm geo shapefile)`, `(scm geo topology)`, `(scm geo topojson)` |
+| [`font-inter`](https://scm-packages.dabr.ch/docs/package-font-inter.html) | `(scm fonts inter)` |
+| [`font-roboto-slab`](https://scm-packages.dabr.ch/docs/package-font-roboto-slab.html) | `(scm fonts roboto-slab)` |
 
-`scm pkg search ""` lists all packages, `scm pkg info data` shows one. Procedures
-of installed packages have the same docstrings as dabscm's own, and a package's
-README.md is installed next to its libraries, in the folder `lib/<package>` of
-`(package-root)`.
+`scm pkg search ""` lists all packages, `scm pkg info data` shows one.
+
+## Documentation of packages
+
+The documentation of a package is not part of dabscm's, since it changes with the
+package. It is in two places:
+
+- **On the web**: <https://scm-packages.dabr.ch/> lists the packages, each with a
+  page of its own, its tutorials and the reference of its libraries.
+- **Installed**: the folder `lib/<package>` of `(package-root)`, on Linux
+  `~/.local/share/dabscm/packages/lib/<package>`, has the `README.md` and, if the
+  package has them, the tutorials in `docs/` and programs in `examples/`.
+
+Procedures have docstrings as in dabscm: after `(import (scm geo))`, the REPL shows
+one with `(doc name)`.
 
 ## The packages of a project
 
@@ -116,7 +127,8 @@ directory, with the procedures behind the commands.
 
 A package is a directory with a description, `package.scm`, and its libraries in
 `lib`, each in the file the module system expects: `(tut greeting)` is
-`tut-greeting.sld`.
+`tut-greeting.sld`. If there are a `README.md`, a `LICENSE` and the directories
+`docs` and `examples`, they go into the package as well.
 
 ```scheme
 (write-to (in "greeting" "package.scm")

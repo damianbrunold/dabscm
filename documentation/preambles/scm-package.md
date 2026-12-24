@@ -49,7 +49,7 @@ libraries (this is also how to deploy it):
 ## Making packages
 
 A package is a directory with a description, `package.scm`, the libraries in
-`lib`, and if wanted `README.md` and `LICENSE`:
+`lib`, and if wanted `README.md`, `LICENSE`, `docs/` and `examples/`:
 
 ```scheme
 (package (name "geo")
@@ -61,7 +61,8 @@ A package is a directory with a description, `package.scm`, the libraries in
          (libraries (geo) (geo shapes)))  ; lib/geo.sld, lib/geo-shapes.sld
 ```
 
-Other files go below `lib/geo/`, for example for `include`. A repository is a
+Other files go below `lib/geo/`, for example for `include`. An installation has
+`README.md`, `LICENSE`, `docs/` and `examples/` there, too. A repository is a
 directory of static files that any web server can serve:
 
 ```sh

@@ -83,7 +83,7 @@ the JVM, .NET and native implementations, so the code works as shown.
 | read a mailbox (IMAP) | [E-mail](scm-email.md#reading-mail-with-imap) |
 | query PostgreSQL safely | [Databases](scm-database.md#parameters) |
 | start a new web application | [Scaffold](scm-scaffold.md) |
-| filter, group and summarise tables, test hypotheses, draw charts and maps, write reports | the package `data`: [Packages](scm-packages.md#packages-to-install) |
+| filter, group and summarise tables, test hypotheses, draw charts and maps, write reports | the package [`data`](https://scm-packages.dabr.ch/docs/package-data.html), see [Packages](scm-packages.md#packages-to-install) |
 | handle an error and continue | [Errors and exceptions](basics-09-errors.md#catching-errors-with-guard) |
 | destructure data with patterns | [Macros and pattern matching](basics-11-macros.md#pattern-matching-with-match) |
 | write my own control construct | [Macros](basics-11-macros.md) |

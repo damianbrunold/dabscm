@@ -93,18 +93,18 @@
   <a href="tutorial-scm-images.html">(scm image), (scm png), (scm qr), (scm svg raster): images</a>
   <a href="tutorial-scm-http-server.html">(scm net http server) and (scm net http route): web servers</a>
   <a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a>
-  <a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a>
+  <a href="tutorial-scm-web-app.html">Web applications: forms, sessions, middleware, static files, uploads</a>
   <a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a>
   <a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a>
-  <a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a>
-  <a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a>
-  <a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a>
-  <a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a>
-  <a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a>
-  <a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a>
-  <a href="tutorial-scm-binary.html">"(scm bytevector) and (scm random access): binary data"</a>
-  <a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a>
-  <a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a>
+  <a href="tutorial-scm-database.html">(scm database postgres), sqlserver and migrations: SQL databases</a>
+  <a href="tutorial-scm-scaffold.html">(scm scaffold): starting a web application with scm new-app</a>
+  <a href="tutorial-scm-net-remote.html">(scm net-remote): ssh, scp, rsync, curl and wget from Scheme</a>
+  <a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a>
+  <a href="tutorial-scm-deb.html">(scm deb) and (scm deb webapp): Debian packages</a>
+  <a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a>
+  <a href="tutorial-scm-binary.html">(scm bytevector) and (scm random access): binary data</a>
+  <a href="tutorial-scm-packages.html">Packages: scm install, and making your own</a>
+  <a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a>
   <a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a>
   <h2><a href="index.html">Library reference</a></h2>
 </nav>
@@ -190,7 +190,7 @@
 <tr><td>read a mailbox (IMAP)</td><td><a href="tutorial-scm-email.html#reading-mail-with-imap">E-mail</a></td></tr>
 <tr><td>query PostgreSQL safely</td><td><a href="tutorial-scm-database.html#parameters">Databases</a></td></tr>
 <tr><td>start a new web application</td><td><a href="tutorial-scm-scaffold.html">Scaffold</a></td></tr>
-<tr><td>filter, group and summarise tables, test hypotheses, draw charts and maps, write reports</td><td>the package <code>data</code>: <a href="tutorial-scm-packages.html#packages-to-install">Packages</a></td></tr>
+<tr><td>filter, group and summarise tables, test hypotheses, draw charts and maps, write reports</td><td>the package <a href="https://scm-packages.dabr.ch/docs/package-data.html"><code>data</code></a>, see <a href="tutorial-scm-packages.html#packages-to-install">Packages</a></td></tr>
 <tr><td>handle an error and continue</td><td><a href="tutorial-basics-09-errors.html#catching-errors-with-guard">Errors and exceptions</a></td></tr>
 <tr><td>destructure data with patterns</td><td><a href="tutorial-basics-11-macros.html#pattern-matching-with-match">Macros and pattern matching</a></td></tr>
 <tr><td>write my own control construct</td><td><a href="tutorial-basics-11-macros.html">Macros</a></td></tr>
@@ -314,23 +314,23 @@
 <tr><td><a href="scheme-base.html"><code>(scheme base)</code></a></td><td><a href="tutorial-basics-01-getting-started.html">Getting started</a>, <a href="tutorial-basics-02-values.html">Expressions and values</a>, <a href="tutorial-basics-03-procedures.html">Definitions and procedures</a>, <a href="tutorial-basics-04-lists.html">Pairs and lists</a>, <a href="tutorial-basics-05-control.html">Control flow and recursion</a>, <a href="tutorial-basics-06-data.html">Vectors, bytevectors and other data</a>, <a href="tutorial-basics-07-higher-order.html">Higher-order programming</a>, <a href="tutorial-basics-08-records.html">Records</a>, <a href="tutorial-basics-09-errors.html">Errors and exceptions</a>, <a href="tutorial-basics-10-libraries.html">Libraries and programs</a>, <a href="tutorial-basics-11-macros.html">Macros and pattern matching</a>, <a href="tutorial-basics-12-continuations.html">Continuations, generators and laziness</a>, <a href="tutorial-techniques-01-strings.html">Strings and text</a>, <a href="tutorial-techniques-02-characters.html">Characters and Unicode</a>, <a href="tutorial-techniques-03-files.html">Files and directories</a>, <a href="tutorial-techniques-06-iteration.html">Iteration patterns</a></td></tr>
 <tr><td><a href="scheme-case-lambda.html"><code>(scheme case-lambda)</code></a></td><td><a href="tutorial-basics-03-procedures.html">Definitions and procedures</a></td></tr>
 <tr><td><a href="scheme-char.html"><code>(scheme char)</code></a></td><td><a href="tutorial-basics-06-data.html">Vectors, bytevectors and other data</a>, <a href="tutorial-techniques-01-strings.html">Strings and text</a>, <a href="tutorial-techniques-02-characters.html">Characters and Unicode</a></td></tr>
-<tr><td><a href="scheme-complex.html"><code>(scheme complex)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
-<tr><td><a href="scheme-cxr.html"><code>(scheme cxr)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
-<tr><td><a href="scheme-eval.html"><code>(scheme eval)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
+<tr><td><a href="scheme-complex.html"><code>(scheme complex)</code></a></td><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
+<tr><td><a href="scheme-cxr.html"><code>(scheme cxr)</code></a></td><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
+<tr><td><a href="scheme-eval.html"><code>(scheme eval)</code></a></td><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
 <tr><td><a href="scheme-file.html"><code>(scheme file)</code></a></td><td><a href="tutorial-techniques-03-files.html">Files and directories</a></td></tr>
-<tr><td><a href="scheme-inexact.html"><code>(scheme inexact)</code></a></td><td><a href="tutorial-basics-02-values.html">Expressions and values</a>, <a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
+<tr><td><a href="scheme-inexact.html"><code>(scheme inexact)</code></a></td><td><a href="tutorial-basics-02-values.html">Expressions and values</a>, <a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
 <tr><td><a href="scheme-lazy.html"><code>(scheme lazy)</code></a></td><td><a href="tutorial-basics-12-continuations.html">Continuations, generators and laziness</a></td></tr>
-<tr><td><a href="scheme-load.html"><code>(scheme load)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
+<tr><td><a href="scheme-load.html"><code>(scheme load)</code></a></td><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
 <tr><td><a href="scheme-process-context.html"><code>(scheme process-context)</code></a></td><td><a href="tutorial-basics-01-getting-started.html">Getting started</a>, <a href="tutorial-techniques-09-command-line.html">Command-line programs</a>, <a href="tutorial-techniques-12-system.html">The system: programs, environment, platform</a></td></tr>
-<tr><td><a href="scheme-r5rs.html"><code>(scheme r5rs)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
-<tr><td><a href="scheme-read.html"><code>(scheme read)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
-<tr><td><a href="scheme-repl.html"><code>(scheme repl)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
-<tr><td><a href="scheme-time.html"><code>(scheme time)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
+<tr><td><a href="scheme-r5rs.html"><code>(scheme r5rs)</code></a></td><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
+<tr><td><a href="scheme-read.html"><code>(scheme read)</code></a></td><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
+<tr><td><a href="scheme-repl.html"><code>(scheme repl)</code></a></td><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
+<tr><td><a href="scheme-time.html"><code>(scheme time)</code></a></td><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
 <tr><td><a href="scheme-write.html"><code>(scheme write)</code></a></td><td><a href="tutorial-basics-01-getting-started.html">Getting started</a>, <a href="tutorial-basics-02-values.html">Expressions and values</a>, <a href="tutorial-basics-09-errors.html">Errors and exceptions</a></td></tr>
 <tr><td><a href="scm-archive.html"><code>(scm archive)</code></a></td><td><a href="tutorial-techniques-03-files.html">Files and directories</a>, <a href="tutorial-scm-archive.html">(scm archive), (scm zip), (scm compression): archives</a></td></tr>
 <tr><td><a href="scm-args.html"><code>(scm args)</code></a></td><td><a href="tutorial-techniques-09-command-line.html">Command-line programs</a>, <a href="tutorial-scm-args.html">(scm args): command-line parsing</a></td></tr>
-<tr><td><a href="scm-bytevector.html"><code>(scm bytevector)</code></a></td><td><a href="tutorial-scm-binary.html">"(scm bytevector) and (scm random access): binary data"</a></td></tr>
-<tr><td><a href="scm-compile.html"><code>(scm compile)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
+<tr><td><a href="scm-bytevector.html"><code>(scm bytevector)</code></a></td><td><a href="tutorial-scm-binary.html">(scm bytevector) and (scm random access): binary data</a></td></tr>
+<tr><td><a href="scm-compile.html"><code>(scm compile)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
 <tr><td><a href="scm-compression.html"><code>(scm compression)</code></a></td><td><a href="tutorial-scm-archive.html">(scm archive), (scm zip), (scm compression): archives</a></td></tr>
 <tr><td><a href="scm-crypto-jwt.html"><code>(scm crypto jwt)</code></a></td><td><a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a></td></tr>
 <tr><td><a href="scm-crypto-keys.html"><code>(scm crypto keys)</code></a></td><td><a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a></td></tr>
@@ -339,21 +339,21 @@
 <tr><td><a href="scm-crypto-token.html"><code>(scm crypto token)</code></a></td><td><a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a></td></tr>
 <tr><td><a href="scm-crypto.html"><code>(scm crypto)</code></a></td><td><a href="tutorial-scm-crypto.html">(scm crypto): hashing, encryption, passwords, tokens</a></td></tr>
 <tr><td><a href="scm-csv.html"><code>(scm csv)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, INI, CSV</a></td></tr>
-<tr><td><a href="scm-database-migrations.html"><code>(scm database migrations)</code></a></td><td><a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a></td></tr>
-<tr><td><a href="scm-database-postgres.html"><code>(scm database postgres)</code></a></td><td><a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a></td></tr>
-<tr><td><a href="scm-database-sqlserver.html"><code>(scm database sqlserver)</code></a></td><td><a href="tutorial-scm-database.html">"(scm database postgres), sqlserver and migrations: SQL databases"</a></td></tr>
+<tr><td><a href="scm-database-migrations.html"><code>(scm database migrations)</code></a></td><td><a href="tutorial-scm-database.html">(scm database postgres), sqlserver and migrations: SQL databases</a></td></tr>
+<tr><td><a href="scm-database-postgres.html"><code>(scm database postgres)</code></a></td><td><a href="tutorial-scm-database.html">(scm database postgres), sqlserver and migrations: SQL databases</a></td></tr>
+<tr><td><a href="scm-database-sqlserver.html"><code>(scm database sqlserver)</code></a></td><td><a href="tutorial-scm-database.html">(scm database postgres), sqlserver and migrations: SQL databases</a></td></tr>
 <tr><td><a href="scm-datetime.html"><code>(scm datetime)</code></a></td><td><a href="tutorial-techniques-07-dates.html">Dates and times</a>, <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a></td></tr>
-<tr><td><a href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a></td><td><a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a></td></tr>
-<tr><td><a href="scm-deb.html"><code>(scm deb)</code></a></td><td><a href="tutorial-scm-deb.html">"(scm deb) and (scm deb webapp): Debian packages"</a></td></tr>
+<tr><td><a href="scm-deb-webapp.html"><code>(scm deb webapp)</code></a></td><td><a href="tutorial-scm-deb.html">(scm deb) and (scm deb webapp): Debian packages</a></td></tr>
+<tr><td><a href="scm-deb.html"><code>(scm deb)</code></a></td><td><a href="tutorial-scm-deb.html">(scm deb) and (scm deb webapp): Debian packages</a></td></tr>
 <tr><td><a href="scm-dict.html"><code>(scm dict)</code></a></td><td><a href="tutorial-techniques-04-hash-tables.html">Hash tables and dictionaries</a></td></tr>
-<tr><td><a href="scm-doc.html"><code>(scm doc)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
+<tr><td><a href="scm-doc.html"><code>(scm doc)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
 <tr><td><a href="scm-duration.html"><code>(scm duration)</code></a></td><td><a href="tutorial-techniques-07-dates.html">Dates and times</a>, <a href="tutorial-scm-datetime.html">(scm datetime) and (scm duration): timestamps and durations</a></td></tr>
 <tr><td><a href="scm-feed.html"><code>(scm feed)</code></a></td><td><a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a></td></tr>
-<tr><td><a href="scm-fonts-dejavu.html"><code>(scm fonts dejavu)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
-<tr><td><a href="scm-fonts.html"><code>(scm fonts)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
+<tr><td><a href="scm-fonts-dejavu.html"><code>(scm fonts dejavu)</code></a></td><td><a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a></td></tr>
+<tr><td><a href="scm-fonts.html"><code>(scm fonts)</code></a></td><td><a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a></td></tr>
 <tr><td><a href="scm-fs-find.html"><code>(scm fs-find)</code></a></td><td><a href="tutorial-techniques-03-files.html">Files and directories</a>, <a href="tutorial-scm-fs.html">(scm fs), (scm fs-find), (scm glob): the file system</a></td></tr>
 <tr><td><a href="scm-fs.html"><code>(scm fs)</code></a></td><td><a href="tutorial-techniques-03-files.html">Files and directories</a>, <a href="tutorial-techniques-12-system.html">The system: programs, environment, platform</a>, <a href="tutorial-scm-fs.html">(scm fs), (scm fs-find), (scm glob): the file system</a></td></tr>
-<tr><td><a href="scm-geiser.html"><code>(scm geiser)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
+<tr><td><a href="scm-geiser.html"><code>(scm geiser)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
 <tr><td><a href="scm-glob.html"><code>(scm glob)</code></a></td><td><a href="tutorial-techniques-03-files.html">Files and directories</a>, <a href="tutorial-scm-fs.html">(scm fs), (scm fs-find), (scm glob): the file system</a></td></tr>
 <tr><td><a href="scm-html-builder.html"><code>(scm html builder)</code></a></td><td><a href="tutorial-scm-html.html">(scm html), builder and parser: writing and reading HTML</a></td></tr>
 <tr><td><a href="scm-html-parser.html"><code>(scm html parser)</code></a></td><td><a href="tutorial-scm-html.html">(scm html), builder and parser: writing and reading HTML</a></td></tr>
@@ -368,22 +368,22 @@
 <tr><td><a href="scm-macro.html"><code>(scm macro)</code></a></td><td><a href="tutorial-scm-list.html">(scm list) and (scm macro): small helpers</a></td></tr>
 <tr><td><a href="scm-markdown.html"><code>(scm markdown)</code></a></td><td><a href="tutorial-scm-markdown.html">(scm markdown): Markdown to HTML and beyond</a></td></tr>
 <tr><td><a href="scm-match.html"><code>(scm match)</code></a></td><td><a href="tutorial-basics-11-macros.html">Macros and pattern matching</a>, <a href="tutorial-scm-match.html">(scm match): pattern matching</a></td></tr>
-<tr><td><a href="scm-math.html"><code>(scm math)</code></a></td><td><a href="tutorial-r7rs-libraries.html">"The R7RS libraries: eval, read, load, time, complex numbers and more"</a></td></tr>
-<tr><td><a href="scm-module.html"><code>(scm module)</code></a></td><td><a href="tutorial-basics-10-libraries.html">Libraries and programs</a>, <a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a></td></tr>
+<tr><td><a href="scm-math.html"><code>(scm math)</code></a></td><td><a href="tutorial-r7rs-libraries.html">The R7RS libraries: eval, read, load, time, complex numbers and more</a></td></tr>
+<tr><td><a href="scm-module.html"><code>(scm module)</code></a></td><td><a href="tutorial-basics-10-libraries.html">Libraries and programs</a>, <a href="tutorial-scm-packages.html">Packages: scm install, and making your own</a></td></tr>
 <tr><td><a href="scm-net-email.html"><code>(scm net email)</code></a></td><td><a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a></td></tr>
 <tr><td><a href="scm-net-http-client.html"><code>(scm net http client)</code></a></td><td><a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a></td></tr>
-<tr><td><a href="scm-net-http-cookies.html"><code>(scm net http cookies)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
-<tr><td><a href="scm-net-http-forms.html"><code>(scm net http forms)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
-<tr><td><a href="scm-net-http-middleware.html"><code>(scm net http middleware)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
-<tr><td><a href="scm-net-http-multipart.html"><code>(scm net http multipart)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
+<tr><td><a href="scm-net-http-cookies.html"><code>(scm net http cookies)</code></a></td><td><a href="tutorial-scm-web-app.html">Web applications: forms, sessions, middleware, static files, uploads</a></td></tr>
+<tr><td><a href="scm-net-http-forms.html"><code>(scm net http forms)</code></a></td><td><a href="tutorial-scm-web-app.html">Web applications: forms, sessions, middleware, static files, uploads</a></td></tr>
+<tr><td><a href="scm-net-http-middleware.html"><code>(scm net http middleware)</code></a></td><td><a href="tutorial-scm-web-app.html">Web applications: forms, sessions, middleware, static files, uploads</a></td></tr>
+<tr><td><a href="scm-net-http-multipart.html"><code>(scm net http multipart)</code></a></td><td><a href="tutorial-scm-web-app.html">Web applications: forms, sessions, middleware, static files, uploads</a></td></tr>
 <tr><td><a href="scm-net-http-request.html"><code>(scm net http request)</code></a></td><td><a href="tutorial-scm-http-server.html">(scm net http server) and (scm net http route): web servers</a>, <a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a></td></tr>
 <tr><td><a href="scm-net-http-response.html"><code>(scm net http response)</code></a></td><td><a href="tutorial-scm-http-server.html">(scm net http server) and (scm net http route): web servers</a>, <a href="tutorial-scm-http-client.html">(scm net http client): HTTP requests</a></td></tr>
 <tr><td><a href="scm-net-http-route.html"><code>(scm net http route)</code></a></td><td><a href="tutorial-scm-http-server.html">(scm net http server) and (scm net http route): web servers</a></td></tr>
 <tr><td><a href="scm-net-http-server.html"><code>(scm net http server)</code></a></td><td><a href="tutorial-scm-http-server.html">(scm net http server) and (scm net http route): web servers</a></td></tr>
-<tr><td><a href="scm-net-http-session.html"><code>(scm net http session)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
-<tr><td><a href="scm-net-http-static.html"><code>(scm net http static)</code></a></td><td><a href="tutorial-scm-web-app.html">"Web applications: forms, sessions, middleware, static files, uploads"</a></td></tr>
+<tr><td><a href="scm-net-http-session.html"><code>(scm net http session)</code></a></td><td><a href="tutorial-scm-web-app.html">Web applications: forms, sessions, middleware, static files, uploads</a></td></tr>
+<tr><td><a href="scm-net-http-static.html"><code>(scm net http static)</code></a></td><td><a href="tutorial-scm-web-app.html">Web applications: forms, sessions, middleware, static files, uploads</a></td></tr>
 <tr><td><a href="scm-net-imap.html"><code>(scm net imap)</code></a></td><td><a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a></td></tr>
-<tr><td><a href="scm-net-remote.html"><code>(scm net-remote)</code></a></td><td><a href="tutorial-scm-net-remote.html">"(scm net-remote): ssh, scp, rsync, curl and wget from Scheme"</a></td></tr>
+<tr><td><a href="scm-net-remote.html"><code>(scm net-remote)</code></a></td><td><a href="tutorial-scm-net-remote.html">(scm net-remote): ssh, scp, rsync, curl and wget from Scheme</a></td></tr>
 <tr><td><a href="scm-net-smtp.html"><code>(scm net smtp)</code></a></td><td><a href="tutorial-scm-email.html">(scm net email), (scm net smtp) and (scm net imap): sending and reading e-mail</a></td></tr>
 <tr><td><a href="scm-net-sockets.html"><code>(scm net sockets)</code></a></td><td><a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a></td></tr>
 <tr><td><a href="scm-net-websocket.html"><code>(scm net websocket)</code></a></td><td><a href="tutorial-scm-websocket.html">(scm net sockets) and (scm net websocket): TCP and WebSockets</a></td></tr>
@@ -396,23 +396,23 @@
 <tr><td><a href="scm-ooxml-presentation.html"><code>(scm ooxml presentation)</code></a></td><td><a href="tutorial-scm-presentation.html">(scm ooxml presentation): PowerPoint slides</a></td></tr>
 <tr><td><a href="scm-ooxml-word-reader.html"><code>(scm ooxml word-reader)</code></a></td><td><a href="tutorial-scm-word.html">(scm ooxml word) and friends: Word and OpenDocument texts</a></td></tr>
 <tr><td><a href="scm-ooxml-word.html"><code>(scm ooxml word)</code></a></td><td><a href="tutorial-scm-word.html">(scm ooxml word) and friends: Word and OpenDocument texts</a></td></tr>
-<tr><td><a href="scm-package.html"><code>(scm package)</code></a></td><td><a href="tutorial-scm-packages.html">"Packages: scm install, and making your own"</a></td></tr>
+<tr><td><a href="scm-package.html"><code>(scm package)</code></a></td><td><a href="tutorial-scm-packages.html">Packages: scm install, and making your own</a></td></tr>
 <tr><td><a href="scm-pdf-edit.html"><code>(scm pdf edit)</code></a></td><td><a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a></td></tr>
 <tr><td><a href="scm-pdf-reader.html"><code>(scm pdf reader)</code></a></td><td><a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a></td></tr>
 <tr><td><a href="scm-pdf-text.html"><code>(scm pdf text)</code></a></td><td><a href="tutorial-scm-pdf-edit.html">(scm pdf reader), edit and text: working with existing PDFs</a></td></tr>
 <tr><td><a href="scm-pdf.html"><code>(scm pdf)</code></a></td><td><a href="tutorial-scm-pdf.html">(scm pdf) and (scm svg pdf): PDF documents</a></td></tr>
 <tr><td><a href="scm-png.html"><code>(scm png)</code></a></td><td><a href="tutorial-scm-images.html">(scm image), (scm png), (scm qr), (scm svg raster): images</a></td></tr>
-<tr><td><a href="scm-profiling.html"><code>(scm profiling)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
+<tr><td><a href="scm-profiling.html"><code>(scm profiling)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
 <tr><td><a href="scm-qr.html"><code>(scm qr)</code></a></td><td><a href="tutorial-scm-images.html">(scm image), (scm png), (scm qr), (scm svg raster): images</a></td></tr>
-<tr><td><a href="scm-random-access.html"><code>(scm random access)</code></a></td><td><a href="tutorial-scm-binary.html">"(scm bytevector) and (scm random access): binary data"</a></td></tr>
-<tr><td><a href="scm-raster.html"><code>(scm raster)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
-<tr><td><a href="scm-reloader.html"><code>(scm reloader)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
-<tr><td><a href="scm-repl.html"><code>(scm repl)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
-<tr><td><a href="scm-scaffold-starters.html"><code>(scm scaffold starters)</code></a></td><td><a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a></td></tr>
-<tr><td><a href="scm-scaffold.html"><code>(scm scaffold)</code></a></td><td><a href="tutorial-scm-scaffold.html">"(scm scaffold): starting a web application with scm new-app"</a></td></tr>
-<tr><td><a href="scm-source-format.html"><code>(scm source format)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
-<tr><td><a href="scm-source-lint.html"><code>(scm source lint)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
-<tr><td><a href="scm-source.html"><code>(scm source)</code></a></td><td><a href="tutorial-scm-tooling.html">"Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading"</a></td></tr>
+<tr><td><a href="scm-random-access.html"><code>(scm random access)</code></a></td><td><a href="tutorial-scm-binary.html">(scm bytevector) and (scm random access): binary data</a></td></tr>
+<tr><td><a href="scm-raster.html"><code>(scm raster)</code></a></td><td><a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a></td></tr>
+<tr><td><a href="scm-reloader.html"><code>(scm reloader)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
+<tr><td><a href="scm-repl.html"><code>(scm repl)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
+<tr><td><a href="scm-scaffold-starters.html"><code>(scm scaffold starters)</code></a></td><td><a href="tutorial-scm-scaffold.html">(scm scaffold): starting a web application with scm new-app</a></td></tr>
+<tr><td><a href="scm-scaffold.html"><code>(scm scaffold)</code></a></td><td><a href="tutorial-scm-scaffold.html">(scm scaffold): starting a web application with scm new-app</a></td></tr>
+<tr><td><a href="scm-source-format.html"><code>(scm source format)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
+<tr><td><a href="scm-source-lint.html"><code>(scm source lint)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
+<tr><td><a href="scm-source.html"><code>(scm source)</code></a></td><td><a href="tutorial-scm-tooling.html">Developer tools: scm fmt, scm lint, (scm source), docs, REPL, profiling, reloading</a></td></tr>
 <tr><td><a href="scm-store.html"><code>(scm store)</code></a></td><td><a href="tutorial-scm-store.html">(scm store): an indexed record store</a></td></tr>
 <tr><td><a href="scm-string.html"><code>(scm string)</code></a></td><td><a href="tutorial-techniques-01-strings.html">Strings and text</a>, <a href="tutorial-techniques-02-characters.html">Characters and Unicode</a>, <a href="tutorial-techniques-03-files.html">Files and directories</a>, <a href="tutorial-scm-string.html">(scm string): regular expressions and splitting</a></td></tr>
 <tr><td><a href="scm-svg-core.html"><code>(scm svg core)</code></a></td><td><a href="tutorial-scm-images.html">(scm image), (scm png), (scm qr), (scm svg raster): images</a></td></tr>
@@ -424,11 +424,11 @@
 <tr><td><a href="scm-templating.html"><code>(scm templating)</code></a></td><td><a href="tutorial-techniques-01-strings.html">Strings and text</a>, <a href="tutorial-scm-templating.html">(scm templating) and (scm uri): templates and URLs</a></td></tr>
 <tr><td><a href="scm-terminal.html"><code>(scm terminal)</code></a></td><td><a href="tutorial-techniques-09-command-line.html">Command-line programs</a>, <a href="tutorial-scm-terminal.html">(scm terminal) and (scm log): terminal output and logging</a></td></tr>
 <tr><td><a href="scm-test.html"><code>(scm test)</code></a></td><td><a href="tutorial-techniques-10-testing.html">Testing your code</a>, <a href="tutorial-srfi-64.html">SRFI 64: unit tests</a></td></tr>
-<tr><td><a href="scm-text-layout.html"><code>(scm text layout)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
+<tr><td><a href="scm-text-layout.html"><code>(scm text layout)</code></a></td><td><a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a></td></tr>
 <tr><td><a href="scm-text.html"><code>(scm text)</code></a></td><td><a href="tutorial-scm-text.html">(scm text): Unix text tools in Scheme</a></td></tr>
 <tr><td><a href="scm-timezone.html"><code>(scm timezone)</code></a></td><td><a href="tutorial-techniques-07-dates.html">Dates and times</a></td></tr>
 <tr><td><a href="scm-toml.html"><code>(scm toml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, INI, CSV</a>, <a href="tutorial-scm-toml.html">(scm toml): configuration files</a></td></tr>
-<tr><td><a href="scm-truetype.html"><code>(scm truetype)</code></a></td><td><a href="tutorial-scm-fonts.html">"(scm truetype), (scm fonts) and (scm text layout): fonts and text"</a></td></tr>
+<tr><td><a href="scm-truetype.html"><code>(scm truetype)</code></a></td><td><a href="tutorial-scm-fonts.html">(scm truetype), (scm fonts) and (scm text layout): fonts and text</a></td></tr>
 <tr><td><a href="scm-uri.html"><code>(scm uri)</code></a></td><td><a href="tutorial-scm-templating.html">(scm templating) and (scm uri): templates and URLs</a></td></tr>
 <tr><td><a href="scm-xml.html"><code>(scm xml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, INI, CSV</a>, <a href="tutorial-scm-xml.html">(scm xml), (scm sxml) and (scm feed): XML and news feeds</a></td></tr>
 <tr><td><a href="scm-yaml.html"><code>(scm yaml)</code></a></td><td><a href="tutorial-techniques-08-structured-data.html">Structured data: JSON, XML, TOML, YAML, INI, CSV</a></td></tr>
